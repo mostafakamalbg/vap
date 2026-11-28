@@ -7,6 +7,7 @@ import SearchableRecordSelect from './SearchableRecordSelect';
 import { formatDealerCode } from '../../../shared/codes';
 import DistributorForms from './DistributorForms';
 import CompanyLetterhead from './CompanyLetterhead';
+import { formatBDNumber } from '../../utils/bengali';
 
 const DEFAULT_AGREEMENT_START_SESSION = 'জানুয়ারি - জুন ২০২৭';
 const DEFAULT_AGREEMENT_END_SESSION = 'জুলাই - ডিসেম্বর ২০২৭';
@@ -82,13 +83,13 @@ function getAgreementRange(agreement) {
 }
 
 function amount(value) {
-  return `৳${(Number(value) || 0).toLocaleString('bn-BD', { maximumFractionDigits: 2 })}`;
+  return `৳${formatBDNumber(value)}`;
 }
 
 function AgreementAmount({ value, words }) {
   const hasAmount = value !== '' && value !== null && value !== undefined;
   const formattedAmount = hasAmount
-    ? `=${Number(value).toLocaleString('bn-BD', { maximumFractionDigits: 2 })}/- টাকা`
+    ? `=${formatBDNumber(value)}/- টাকা`
     : '............................................';
   return (
     <>

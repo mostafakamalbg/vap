@@ -15,8 +15,9 @@ import {
 } from '../../../shared/salesReports';
 import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
+import { formatBDNumber } from '../../utils/bengali';
 
-const amount = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
+const amount = (value) => formatBDNumber(value);
 const emptyParty = () => ({
   slNo: 1,
   nameOfTheParty: '',

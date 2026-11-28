@@ -17,6 +17,7 @@ import { useAgro } from '../../context/AgroContext';
 import { createOfficerCode, formatOfficerCode, getNextOfficerCode, OFFICER_DESIGNATIONS, normalizeOfficerCode } from '../../../shared/codes';
 import { getInvoicePackageCount } from '../../../shared/invoiceCartons';
 import { getInvoiceSalesAmount } from '../../../shared/invoiceTotals';
+import { formatBDNumber } from '../../utils/bengali';
 
 export default function OfficerPerformance() {
   const { officers, addNewOfficer, getOfficerSummary } = useAgro();
@@ -168,7 +169,7 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট কার্টুন বিক্রয় (Total Cartons)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1 font-mono">{totalCompanyCartons.toLocaleString()} কার্টুন</p>
+            <p className="text-2xl font-black text-emerald-700 mt-1 font-mono">{formatBDNumber(totalCompanyCartons)} কার্টুন</p>
             <p className="text-[11px] text-emerald-600 mt-0.5">সকল টেরিটরি মিলে সরবরাহকৃত কার্টুন</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -179,7 +180,7 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট ইনভয়েস সেলস ভ্যালু</p>
-            <p className="text-2xl font-black text-slate-800 mt-1 font-mono">৳{totalCompanySales.toLocaleString()}</p>
+            <p className="text-2xl font-black text-slate-800 mt-1 font-mono">৳{formatBDNumber(totalCompanySales)}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">রিটার্নের আগে ইনভয়েস বিক্রয়</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -190,7 +191,7 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট পণ্য ফেরত</p>
-            <p className="text-2xl font-black text-rose-700 mt-1 font-mono">৳{totalCompanyReturns.toLocaleString()}</p>
+            <p className="text-2xl font-black text-rose-700 mt-1 font-mono">৳{formatBDNumber(totalCompanyReturns)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
             <TrendingUp className="w-5 h-5" />
@@ -200,7 +201,7 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট আদায়কৃত কালেকশন</p>
-            <p className="text-2xl font-black text-emerald-800 mt-1 font-mono">৳{totalCompanyCollected.toLocaleString()}</p>
+            <p className="text-2xl font-black text-emerald-800 mt-1 font-mono">৳{formatBDNumber(totalCompanyCollected)}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">নগদ ও ব্যাংক পরিশোধ</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
@@ -211,7 +212,7 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট খরচ</p>
-            <p className="text-2xl font-black text-slate-800 mt-1 font-mono">৳{totalCompanyExpenses.toLocaleString()}</p>
+            <p className="text-2xl font-black text-slate-800 mt-1 font-mono">৳{formatBDNumber(totalCompanyExpenses)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
             <TrendingUp className="w-5 h-5" />
@@ -317,33 +318,33 @@ export default function OfficerPerformance() {
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-slate-800">
-                    ৳{off.salesAmount.toLocaleString()}
+                    ৳{formatBDNumber(off.salesAmount)}
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-rose-700">
-                    ৳{off.returnAmount.toLocaleString()}
+                    ৳{formatBDNumber(off.returnAmount)}
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-blue-800">
-                    ৳{((Number(off.salesAmount) || 0) - (Number(off.returnAmount) || 0)).toLocaleString()}
+                    ৳{formatBDNumber((Number(off.salesAmount) || 0) - (Number(off.returnAmount) || 0))}
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-emerald-700">
-                    ৳{Math.round(off.totalCollected).toLocaleString()}
+                    ৳{formatBDNumber(off.totalCollected)}
                   </td>
 
                   {['officePayment', 'salary', 'fare', 'lc'].map((field) => (
                     <td key={field} className="px-1.5 py-1 text-right font-mono">
-                      ৳{Math.round(off.paymentAndExpense[field]).toLocaleString()}
+                      ৳{formatBDNumber(off.paymentAndExpense[field])}
                     </td>
                   ))}
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold">
-                    ৳{Math.round(off.totalExpenses).toLocaleString()}
+                    ৳{formatBDNumber(off.totalExpenses)}
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-rose-700">
-                    ৳{Math.round(off.totalAmountDues).toLocaleString()}
+                    ৳{formatBDNumber(off.totalAmountDues)}
                   </td>
 
                   <td className="px-1.5 py-1 text-center font-mono font-bold text-slate-700">
@@ -366,16 +367,16 @@ export default function OfficerPerformance() {
                 <td colSpan="5" className="px-1.5 py-1 text-right">মোট</td>
                 <td className="px-1.5 py-1 text-center">{tableTotals.invoices}</td>
                 <td className="px-1.5 py-1 text-center">{Math.round(tableTotals.cartons)}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.sales).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.returns).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.netSales).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.collected).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.officePayment).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.salary).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.fare).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.lc).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.expenses).toLocaleString()}</td>
-                <td className="px-1.5 py-1 text-right">৳{Math.round(tableTotals.due).toLocaleString()}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.sales)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.returns)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.netSales)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.collected)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.officePayment)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.salary)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.fare)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.lc)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.expenses)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.due)}</td>
                 <td className="px-1.5 py-1 text-center">—</td>
                 <td className="no-print px-1.5 py-1">—</td>
               </tr>
@@ -413,19 +414,19 @@ export default function OfficerPerformance() {
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট সেলস ভ্যালু</p>
-                <p className="text-base font-black text-slate-800 font-mono">৳{selectedOfficerDetail.totalSalesAmount.toLocaleString()}</p>
+                <p className="text-base font-black text-slate-800 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalSalesAmount)}</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">আদায়কৃত কালেকশন</p>
-                <p className="text-base font-black text-emerald-700 font-mono">৳{selectedOfficerDetail.totalCollected.toLocaleString()}</p>
+                <p className="text-base font-black text-emerald-700 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalCollected)}</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট পাওনা</p>
-                <p className="text-base font-black text-rose-700 font-mono">৳{Math.round(selectedOfficerDetail.totalAmountDues).toLocaleString()}</p>
+                <p className="text-base font-black text-rose-700 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalAmountDues)}</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট খরচ</p>
-                <p className="text-base font-black text-slate-800 font-mono">৳{selectedOfficerDetail.totalExpenses.toLocaleString()}</p>
+                <p className="text-base font-black text-slate-800 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalExpenses)}</p>
               </div>
               <div className="col-span-2 sm:col-span-3">
                 <p className="text-slate-500 font-medium">বিক্রয় / খরচ / পেমেন্ট হার</p>
@@ -442,7 +443,7 @@ export default function OfficerPerformance() {
                 ].map(([label, amount]) => (
                   <div key={label} className="rounded border border-emerald-200 bg-white p-2">
                     <p className="text-slate-500">{label}</p>
-                    <p className="font-bold text-slate-800">৳{Math.round(amount).toLocaleString()}</p>
+                    <p className="font-bold text-slate-800">৳{formatBDNumber(amount)}</p>
                   </div>
                 ))}
               </div>
@@ -472,8 +473,8 @@ export default function OfficerPerformance() {
                         <td className="p-2">{inv.date}</td>
                         <td className="p-2 font-medium">{inv.dealerName}</td>
                         <td className="p-2 text-center font-bold text-emerald-800 font-mono">{getInvoicePackageCount(inv)} কার্টুন</td>
-                        <td className="p-2 text-right font-mono font-bold">৳{getInvoiceSalesAmount(inv).toLocaleString()}</td>
-                        <td className="p-2 text-right font-mono text-emerald-700">৳{(Number(inv.paidAmount) || 0).toLocaleString()}</td>
+                        <td className="p-2 text-right font-mono font-bold">৳{formatBDNumber(getInvoiceSalesAmount(inv))}</td>
+                        <td className="p-2 text-right font-mono text-emerald-700">৳{formatBDNumber(inv.paidAmount)}</td>
                       </tr>
                     ))}
                     {selectedOfficerDetail.invoices.length === 0 && (

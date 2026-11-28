@@ -9,6 +9,7 @@ import {
 import { useAgro } from '../../context/AgroContext';
 import { readJsonResponse } from '../../utils/api';
 import CompanyLetterhead from './CompanyLetterhead';
+import { formatBDNumber } from '../../utils/bengali';
 import {
   isAdminRole,
   LOGISTIC_OFFICER_ROLE,
@@ -18,8 +19,8 @@ import {
 
 const currentMonth = new Date().toISOString().slice(0, 7);
 const currentYear = String(new Date().getFullYear());
-const amount = (value) => `৳${Math.round(Number(value) || 0).toLocaleString('en-US')}`;
-const number = (value) => Math.round(Number(value) || 0).toLocaleString('en-US');
+const amount = (value) => `৳${formatBDNumber(value)}`;
+const number = (value) => formatBDNumber(value);
 const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const percentage = (numerator, denominator) => (
   Number.isFinite(numerator)

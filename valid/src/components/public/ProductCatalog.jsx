@@ -13,6 +13,7 @@ import { useAgro } from '../../context/AgroContext';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { toBn } from '../../utils/bengali';
 import { sortProductsByCode } from '../../../shared/productSorting';
+import { formatBDNumber } from '../../utils/bengali';
 
 const categoryDefinitions = [
   { value: 'pesticide', label: 'কীটনাশক', aliases: ['কীটনাশক', 'pesticide', 'pesticides', 'insecticide'] },
@@ -162,7 +163,7 @@ export default function ProductCatalog({
                       className="bg-slate-50 border border-slate-200/80 rounded p-1.5 text-[11px] flex justify-between items-center"
                     >
                       <span className="font-bold text-slate-800">{v.size}</span>
-                      <span className="text-slate-500 font-mono">× {Number(v.packPerBox).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {t('catalog.units')}</span>
+                      <span className="text-slate-500 font-mono">× {formatBDNumber(v.packPerBox)} {t('catalog.units')}</span>
                     </div>
                   ))}
                 </div>
@@ -251,9 +252,9 @@ export default function ProductCatalog({
                       {activeModalProduct.variants.map((v) => (
                         <tr key={v.sku}>
                           <td className="p-2 font-bold text-slate-800">{v.size}</td>
-                          <td className="p-2 text-center">{Number(v.packPerBox).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {v.unit} / {t('catalog.box')}</td>
-                          <td className="p-2 text-right font-mono font-semibold">৳{Number(v.tp || 0).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                          <td className="p-2 text-right font-mono text-slate-500">৳{v.mrp ? Number(v.mrp).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US') : '-'}</td>
+                          <td className="p-2 text-center">{formatBDNumber(v.packPerBox)} {v.unit} / {t('catalog.box')}</td>
+                          <td className="p-2 text-right font-mono font-semibold">৳{formatBDNumber(v.tp)}</td>
+                          <td className="p-2 text-right font-mono text-slate-500">৳{v.mrp ? formatBDNumber(v.mrp) : '-'}</td>
                         </tr>
                       ))}
                     </tbody>

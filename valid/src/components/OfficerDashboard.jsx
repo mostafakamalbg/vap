@@ -26,6 +26,7 @@ import { sortProductItemsByInventory } from '../../shared/productSorting';
 import { readJsonResponse } from '../utils/api';
 import OfficerPaymentSubmission from './OfficerPaymentSubmission';
 import { isSalesOfficerRole } from '../../shared/roles';
+import { formatBDNumber, formatBDT } from '../utils/bengali';
 
 async function requestJson(url, options) {
   return readJsonResponse(await fetch(url, { cache: 'no-store', ...options }));
@@ -505,14 +506,14 @@ export default function OfficerDashboard() {
       setBusy(false);
     }
   };
-  const formatMoney = (value) => `৳${Math.round(Number(value) || 0).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}`;
+  const formatMoney = (value) => formatBDT(value);
   const targetSummaryCards = [
     { label: 'জুলাই–ডিসেম্বর 2026 টার্গেট ও অর্জন', value: formatMoney(targetJulyDec2026), detail: `অর্জন ${formatMoney(salesJulyDec2026)} • ${julyDecAchievement}%`, Icon: Target },
     { label: 'জানুয়ারি–জুন 2027 টার্গেট ও অর্জন', value: formatMoney(targetJanJune2027), detail: `অর্জন ${formatMoney(salesJanJune2027)} • ${janJuneAchievement}%`, Icon: Target },
     { label: 'টোটাল বার্ষিক টার্গেট ও অর্জন', value: formatMoney(yearlyTarget), detail: `অর্জন ${formatMoney(yearlySalesAmount)} • ${yearlyAchievement}%`, Icon: Target }
   ];
   const transactionSummaryCards = [
-    { label: 'মোট বিক্রয় চালান', value: filteredSalesInvoices.length.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US'), Icon: ClipboardList },
+    { label: 'মোট বিক্রয় চালান', value: formatBDNumber(filteredSalesInvoices.length), Icon: ClipboardList },
     { label: 'মোট বিক্রয় মূল্য', value: formatMoney(financeSummary.salesAmount), Icon: TrendingUp },
     { label: 'মোট ফেরত মূল্য', value: formatMoney(financeSummary.returnAmount), Icon: TrendingUp },
     { label: 'মোট নিট বিক্রয়', value: formatMoney(financeSummary.totalNetSales), Icon: TrendingUp },
@@ -615,17 +616,17 @@ export default function OfficerDashboard() {
                       <td className="px-4 py-3 font-bold text-emerald-800">{invoice.id}</td>
                       <td className="px-4 py-3">{invoice.date}<p className="text-[10px] text-slate-500">{invoice.session}</p>{isReturn && <span className="text-[10px] font-bold text-rose-700">পণ্য ফেরত</span>}</td>
                       <td className="px-4 py-3">{invoice.dealerName || '—'}</td>
-                      <td className="px-4 py-3 text-right">{getInvoicePackageCount(invoice).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} প্যাক</td>
-                      <td className={`px-4 py-3 text-right font-bold ${isReturn ? 'text-rose-700' : ''}`}>{isReturn ? '− ' : ''}৳{salesAmount.toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                      <td className="px-4 py-3 text-right font-semibold text-rose-700">৳{isReturn ? '0' : Math.max(0, salesAmount - (Number(invoice.paidAmount) || 0)).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                      <td className="px-4 py-3 text-right">{formatBDNumber(getInvoicePackageCount(invoice))} প্যাক</td>
+                      <td className={`px-4 py-3 text-right font-bold ${isReturn ? 'text-rose-700' : ''}`}>{isReturn ? '− ' : ''}৳{formatBDNumber(salesAmount)}</td>
+                      <td className="px-4 py-3 text-right font-semibold text-rose-700">৳{formatBDNumber(isReturn ? 0 : Math.max(0, salesAmount - (Number(invoice.paidAmount) || 0)))}</td>
                     </tr>
                   );})}
                   {!visibleInvoices.length && <tr><td colSpan="6" className="px-4 py-8 text-center text-slate-500">{t('officer.noInvoices')}</td></tr>}
                   <tr className="bg-emerald-50 font-black text-slate-900">
                     <td colSpan="3" className="px-4 py-2 text-right">মোট</td>
-                    <td className="px-4 py-2 text-right">{Math.round(salesHistoryTotals.cartons).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-4 py-2 text-right">৳{Math.round(salesHistoryTotals.sales).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-4 py-2 text-right">৳{Math.round(salesHistoryTotals.due).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                    <td className="px-4 py-2 text-right">{formatBDNumber(salesHistoryTotals.cartons)}</td>
+                    <td className="px-4 py-2 text-right">৳{formatBDNumber(salesHistoryTotals.sales)}</td>
+                    <td className="px-4 py-2 text-right">৳{formatBDNumber(salesHistoryTotals.due)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -654,23 +655,23 @@ export default function OfficerDashboard() {
                   {officerDealerLedgers.map((ledger) => (
                     <tr key={ledger.dealerId}>
                       <td className="px-3 py-2 font-semibold">{ledger.dealerName}</td>
-                      <td className="px-3 py-2 text-right">৳{Math.round(ledger.lastSessionDue).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}
+                      <td className="px-3 py-2 text-right">৳{formatBDNumber(ledger.lastSessionDue)}
                         {(ledger.lastSessionDueDate || ledger.lastSessionDueSession) && <span className="block text-[10px] font-normal text-slate-500">{ledger.lastSessionDueDate || ledger.lastSessionDueSession}{ledger.lastSessionDueDate && ledger.lastSessionDueSession ? ` • ${ledger.lastSessionDueSession}` : ''}</span>}
                       </td>
-                      <td className="px-3 py-2 text-right">৳{Math.round(ledger.sales).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                      <td className="px-3 py-2 text-right text-rose-700">৳{Math.round(ledger.returns).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                      <td className="px-3 py-2 text-right text-emerald-800">৳{Math.round(ledger.received).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                      <td className="px-3 py-2 text-right font-bold text-rose-700">৳{Math.round(ledger.due).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                      <td className="px-3 py-2 text-right">৳{formatBDNumber(ledger.sales)}</td>
+                      <td className="px-3 py-2 text-right text-rose-700">৳{formatBDNumber(ledger.returns)}</td>
+                      <td className="px-3 py-2 text-right text-emerald-800">৳{formatBDNumber(ledger.received)}</td>
+                      <td className="px-3 py-2 text-right font-bold text-rose-700">৳{formatBDNumber(ledger.due)}</td>
                     </tr>
                   ))}
                   {!officerDealerLedgers.length && <tr><td colSpan="6" className="px-3 py-6 text-center text-slate-500">এই সময়সীমায় কোনো ডিলার হিসাব নেই।</td></tr>}
                   <tr className="bg-emerald-50 font-black">
                     <td className="px-3 py-2">মোট</td>
-                    <td className="px-3 py-2 text-right">৳{Math.round(dealerLedgerTotals.lastSessionDue).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-3 py-2 text-right">৳{Math.round(dealerLedgerTotals.sales).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-3 py-2 text-right">৳{Math.round(dealerLedgerTotals.returns).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-3 py-2 text-right">৳{Math.round(dealerLedgerTotals.received).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-3 py-2 text-right">৳{Math.round(dealerLedgerTotals.due).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                    <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.lastSessionDue)}</td>
+                    <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.sales)}</td>
+                    <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.returns)}</td>
+                    <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.received)}</td>
+                    <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.due)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -702,7 +703,7 @@ export default function OfficerDashboard() {
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-500">{label}</p>
-                  <p className="mt-1 font-black text-slate-900">{label === 'ইনভয়েস' || label === 'মোট পেমেন্ট পার্সেন্টেজ' ? value : `৳${Math.round(Number(value) || 0).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}`}</p>
+                  <p className="mt-1 font-black text-slate-900">{label === 'ইনভয়েস' || label === 'মোট পেমেন্ট পার্সেন্টেজ' ? value : formatBDT(value)}</p>
                 </div>
               ))}
             </div>
@@ -720,8 +721,8 @@ export default function OfficerDashboard() {
                         <td className="px-4 py-3 font-semibold">{report.monthOfReport}<p className="text-[10px] text-slate-500">{report.reportingDate}</p></td>
                         <td className="px-4 py-3">{report.session}</td>
                         <td className="px-4 py-3 text-right">{report.parties?.length || 0}</td>
-                        <td className="px-4 py-3 text-right font-bold">৳{Math.round(netSales).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                        <td className="px-4 py-3 text-right">৳{Math.round(dues).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                        <td className="px-4 py-3 text-right font-bold">৳{formatBDNumber(netSales)}</td>
+                        <td className="px-4 py-3 text-right">৳{formatBDNumber(dues)}</td>
                       </tr>
                     );
                   })}
@@ -729,8 +730,8 @@ export default function OfficerDashboard() {
                     <td className="px-4 py-3">মোট</td>
                     <td className="px-4 py-3">—</td>
                     <td className="px-4 py-3 text-right">{dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties?.length || 0), 0)}</td>
-                    <td className="px-4 py-3 text-right">৳{Math.round(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonth?.netSales) || 0), 0), 0)).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-4 py-3 text-right">৳{Math.round(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonthNetDues) || 0), 0), 0)).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                    <td className="px-4 py-3 text-right">৳{formatBDNumber(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonth?.netSales) || 0), 0), 0))}</td>
+                    <td className="px-4 py-3 text-right">৳{formatBDNumber(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonthNetDues) || 0), 0), 0))}</td>
                   </tr>
                   {!dashboardMonthlyReports.length && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">এই সেশন/মাসে কোনো রিপোর্ট নেই।</td></tr>}
                 </tbody>
@@ -757,17 +758,17 @@ export default function OfficerDashboard() {
                       <td className="px-4 py-2.5 font-bold">{item.productCode || '—'}</td>
                       <td className="px-4 py-2.5 font-semibold">{item.productName}</td>
                       <td className="px-4 py-2.5">{item.size}</td>
-                      <td className="px-4 py-2.5 text-right font-bold">{Math.round(item.cartons).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {item.quantityUnit}</td>
-                      <td className="px-4 py-2.5 text-right">{Math.round(item.pieces).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {item.unit}</td>
-                      <td className="px-4 py-2.5 text-right font-semibold">৳{Math.round(item.amount).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                      <td className="px-4 py-2.5 text-right font-bold">{formatBDNumber(item.cartons)} {item.quantityUnit}</td>
+                      <td className="px-4 py-2.5 text-right">{formatBDNumber(item.pieces)} {item.unit}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold">৳{formatBDNumber(item.amount)}</td>
                     </tr>
                   ))}
                   {!officerProductSales.length && <tr><td colSpan="6" className="px-4 py-8 text-center text-slate-500">{t('officer.noProductSales')}</td></tr>}
                   <tr className="bg-emerald-50 font-black">
                     <td colSpan="3" className="px-4 py-2">মোট</td>
-                    <td className="px-4 py-2 text-right">{Math.round(productSalesTotals.cartons).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-4 py-2 text-right">{Math.round(productSalesTotals.units).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
-                    <td className="px-4 py-2 text-right">৳{Math.round(productSalesTotals.amount).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')}</td>
+                    <td className="px-4 py-2 text-right">{formatBDNumber(productSalesTotals.cartons)}</td>
+                    <td className="px-4 py-2 text-right">{formatBDNumber(productSalesTotals.units)}</td>
+                    <td className="px-4 py-2 text-right">৳{formatBDNumber(productSalesTotals.amount)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -809,7 +810,7 @@ export default function OfficerDashboard() {
                   <option value="">{t('officer.selectProduct')}</option>
                   {allProductVariants.map((variant) => (
                     <option key={variant.key} value={variant.key}>
-                      {variant.productName} — {variant.size} ({t('officer.stock')} {Math.round(Number(variant.stockCartons || 0)).toLocaleString(language === 'bn' ? 'bn-BD' : 'en-US')} {getPackageQuantityUnit(variant)}{getVariantShortage(variant) > 0 ? ` • ঘাটতি ${Math.round(getVariantShortage(variant))} ${getPackageQuantityUnit(variant)}` : ''})
+                      {variant.productName} — {variant.size} ({t('officer.stock')} {formatBDNumber(variant.stockCartons)} {getPackageQuantityUnit(variant)}{getVariantShortage(variant) > 0 ? ` • ঘাটতি ${formatBDNumber(getVariantShortage(variant))} ${getPackageQuantityUnit(variant)}` : ''})
                     </option>
                   ))}
                 </select>

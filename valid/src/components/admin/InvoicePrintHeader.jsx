@@ -9,10 +9,11 @@ import { getInvoiceItemAmounts, getInvoiceSalesAmount, roundCurrency } from '../
 import { sortInvoiceItems } from '../../../shared/invoiceSorting';
 import { normalizeHotlineNumber } from '../../../shared/companyContact';
 import { useAgro } from '../../context/AgroContext';
+import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
 
 const money = (value) => {
-  return `৳${roundCurrency(value).toLocaleString('bn-BD')}`;
+  return `৳${formatBDNumber(roundCurrency(value))}`;
 };
 
 function getItemValues(item) {

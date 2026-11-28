@@ -27,6 +27,7 @@ import {
 } from '../../../shared/sessions';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE, RSM_ROLE } from '../../../shared/roles';
 import { readJsonResponse } from '../../utils/api';
+import { formatBDNumber } from '../../utils/bengali';
 
 const today = getBangladeshBusinessDate();
 const currentSession = getInvoiceSessionForDate(today);
@@ -36,7 +37,7 @@ const finiteAmount = (value) => {
   const amount = Number(value);
   return Number.isFinite(amount) ? amount : 0;
 };
-const money = (value) => `৳${Math.round(finiteAmount(value)).toLocaleString('bn-BD')}`;
+const money = (value) => `৳${formatBDNumber(finiteAmount(value))}`;
 const dealerAliasValues = (record) => {
   const values = [
     record?.shopName ? record?.id : '',

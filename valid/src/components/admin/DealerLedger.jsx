@@ -43,6 +43,7 @@ import {
 } from '../../../shared/roles';
 import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
+import { formatBDNumber } from '../../utils/bengali';
 
 const createPaymentEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
   paymentType: value,
@@ -256,8 +257,9 @@ function findDealerOfficer(dealer, officers) {
 }
 
 function formatBalanceAmount(amount) {
-  const balance = Math.round(Number(amount) || 0);
-  return `${balance < 0 ? '− ' : ''}৳${Math.abs(balance).toLocaleString()}`;
+  const parsedBalance = Number(amount);
+  const balance = Number.isFinite(parsedBalance) ? parsedBalance : 0;
+  return `${balance < 0 ? '− ' : ''}৳${formatBDNumber(Math.abs(balance))}`;
 }
 
 function getBalanceLabel(amount) {
@@ -580,7 +582,7 @@ export default function DealerLedger() {
     }
 
     const total = Math.round(entriesToSave.reduce((sum, entry) => sum + Number(entry.amount), 0));
-    window.alert(`${d?.shopName || 'ডিলার'}-এর ${entriesToSave.length}টি পেমেন্ট পোস্টিং, মোট ৳${total.toLocaleString()} সংরক্ষণ হয়েছে।`);
+    window.alert(`${d?.shopName || 'ডিলার'}-এর ${entriesToSave.length}টি পেমেন্ট পোস্টিং, মোট ৳${formatBDNumber(total)} সংরক্ষণ হয়েছে।`);
     const resetForm = createPaymentForm(
       paymentForm.dealerId,
       findDealerOfficer(d, availableOfficers)?.id || ''
@@ -816,7 +818,7 @@ export default function DealerLedger() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট চালানের মাল বিক্রি</p>
-            <p className="text-2xl font-black text-slate-800 mt-1">৳{totalSalesToDealers.toLocaleString()}</p>
+            <p className="text-2xl font-black text-slate-800 mt-1">৳{formatBDNumber(totalSalesToDealers)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
             <TrendingUp className="w-5 h-5" />
@@ -826,7 +828,7 @@ export default function DealerLedger() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট ইনভয়েসের পণ্য ফেরত</p>
-            <p className="text-2xl font-black text-rose-700 mt-1">৳{totalReturnCredits.toLocaleString()}</p>
+            <p className="text-2xl font-black text-rose-700 mt-1">৳{formatBDNumber(totalReturnCredits)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
             <TrendingDown className="w-5 h-5" />
@@ -836,7 +838,7 @@ export default function DealerLedger() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট আদায়কৃত টাকা (পরিশোধ)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">৳{totalPaidByDealers.toLocaleString()}</p>
+            <p className="text-2xl font-black text-emerald-700 mt-1">৳{formatBDNumber(totalPaidByDealers)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <CheckCircle className="w-5 h-5" />
@@ -857,7 +859,7 @@ export default function DealerLedger() {
         </div>
       </div>
       <p className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs font-semibold text-slate-700 dealer-ledger-equation">
-        মোট ইনভয়েস বিক্রি ৳{totalSalesToDealers.toLocaleString()} − ফেরত ৳{totalReturnCredits.toLocaleString()} = নিট সেলস ৳{totalNetSales.toLocaleString()} • Last Session Due ৳{totalLastSessionDue.toLocaleString()} + নিট সেলস − আদায়/ব্যয় সমন্বয় ৳{totalPaidByDealers.toLocaleString()} = নিট বকেয়া ৳{totalOutstandingDue.toLocaleString()} • ডেমেজ মূল্য লেজার থেকে বাদ নয়
+        মোট ইনভয়েস বিক্রি ৳{formatBDNumber(totalSalesToDealers)} − ফেরত ৳{formatBDNumber(totalReturnCredits)} = নিট সেলস ৳{formatBDNumber(totalNetSales)} • Last Session Due ৳{formatBDNumber(totalLastSessionDue)} + নিট সেলস − আদায়/ব্যয় সমন্বয় ৳{formatBDNumber(totalPaidByDealers)} = নিট বকেয়া ৳{formatBDNumber(totalOutstandingDue)} • ডেমেজ মূল্য লেজার থেকে বাদ নয়
       </p>
 
       {/* Dealers Table Card */}
@@ -921,19 +923,19 @@ export default function DealerLedger() {
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono font-bold text-slate-700">
-                      ৳{d.totalPurchases.toLocaleString()}
+                      ৳{formatBDNumber(d.totalPurchases)}
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono font-bold text-rose-700">
-                      ৳{d.totalReturnCredits.toLocaleString()}
+                      ৳{formatBDNumber(d.totalReturnCredits)}
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                      ৳{(Number(d.totalPurchases) - Number(d.totalReturnCredits)).toLocaleString()}
+                      ৳{formatBDNumber(Number(d.totalPurchases) - Number(d.totalReturnCredits))}
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700">
-                      ৳{d.totalPaid.toLocaleString()}
+                      ৳{formatBDNumber(d.totalPaid)}
                     </td>
 
                     <td className="py-3 px-3 text-right font-mono">
@@ -1238,7 +1240,7 @@ export default function DealerLedger() {
               <div>
                 <h3 id="previous-due-confirmation-title" className="text-lg font-black text-slate-900">পূর্বের বকেয়া সংরক্ষিত হয়েছে</h3>
                 <p className="mt-2 text-sm text-slate-700">{previousDueConfirmation.dealerName}</p>
-                <p className="mt-1 text-sm font-bold text-slate-900">৳{previousDueConfirmation.amount.toLocaleString()}</p>
+                <p className="mt-1 text-sm font-bold text-slate-900">৳{formatBDNumber(previousDueConfirmation.amount)}</p>
                 <p className="mt-1 text-xs text-slate-600">তারিখ: {previousDueConfirmation.date} • {previousDueConfirmation.session}</p>
                 <p className="mt-2 text-xs text-slate-500">তারিখসহ পোস্টিংটি সংরক্ষিত হয়েছে।</p>
               </div>
@@ -1435,10 +1437,10 @@ export default function DealerLedger() {
               </div>
               <div className="text-right">
                 <p><span className="font-bold">ডিলার কোড:</span> {formatDealerCode(selectedDealerForLedger.code)}</p>
-                <p><span className="font-bold">Last Session Due:</span> ৳{selectedDealerForLedger.lastSessionDue.toLocaleString()}</p>
+                <p><span className="font-bold">Last Session Due:</span> ৳{formatBDNumber(selectedDealerForLedger.lastSessionDue)}</p>
                 {selectedDealerForLedger.previousDueDate && <p><span className="font-bold">পূর্বের বকেয়ার তারিখ:</span> {selectedDealerForLedger.previousDueDate}</p>}
-                <p><span className="font-bold text-emerald-700">মোট পরিশোধ:</span> ৳{selectedDealerForLedger.totalPaid.toLocaleString()}</p>
-                <p><span className="font-bold text-sky-700">মোট রিটার্ন ক্রেডিট:</span> − ৳{selectedDealerForLedger.totalReturnCredits.toLocaleString()}</p>
+                <p><span className="font-bold text-emerald-700">মোট পরিশোধ:</span> ৳{formatBDNumber(selectedDealerForLedger.totalPaid)}</p>
+                <p><span className="font-bold text-sky-700">মোট রিটার্ন ক্রেডিট:</span> − ৳{formatBDNumber(selectedDealerForLedger.totalReturnCredits)}</p>
                 <p className={`mt-1 text-sm font-extrabold ${selectedDealerForLedger.currentDue < 0 ? 'text-sky-700' : 'text-rose-700'}`}>
                   {getBalanceLabel(selectedDealerForLedger.currentDue)}: {formatBalanceAmount(selectedDealerForLedger.currentDue)}
                 </p>
@@ -1458,7 +1460,7 @@ export default function DealerLedger() {
                         <td className="p-2 font-mono">{entry.date}</td>
                         <td className="p-2">{entry.session || '—'}</td>
                         <td className="p-2">{availableOfficers.find((officer) => officer.id === entry.officerId)?.name || entry.officerId || '—'}</td>
-                        <td className="p-2 text-right font-mono font-bold">৳{Number(entry.amount || 0).toLocaleString()}</td>
+                        <td className="p-2 text-right font-mono font-bold">৳{formatBDNumber(entry.amount)}</td>
                       </tr>
                     ))}
                     {previousDueHistory.length === 0 && <tr><td colSpan={4} className="p-3 text-center text-slate-400">কোনো পোস্টিং হিস্ট্রি নেই</td></tr>}

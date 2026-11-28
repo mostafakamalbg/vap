@@ -23,6 +23,7 @@ import {
 import { sortProductsByCode } from '../../../shared/productSorting';
 import { getStockInChallanNumber, groupStockInEntries } from '../../../shared/stockInChallans';
 import { canEditStockInDirectly } from '../../../shared/stockInPermissions';
+import { formatBDNumber } from '../../utils/bengali';
 
 const MINIMUM_STOCK_LEVEL = 20;
 
@@ -570,7 +571,7 @@ export default function StockManagement({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট বর্তমান স্টক</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">{currentStockPackages.toLocaleString('bn-BD')} প্যাকেজ</p>
+            <p className="text-2xl font-black text-emerald-700 mt-1">{formatBDNumber(currentStockPackages)} প্যাকেজ</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
             <Package className="w-5 h-5" />
@@ -580,7 +581,7 @@ export default function StockManagement({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট স্টক মূল্য (টিপি)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">৳{totalStockValue.toLocaleString()}</p>
+            <p className="text-2xl font-black text-emerald-700 mt-1">৳{formatBDNumber(totalStockValue)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
             <span className="text-base font-bold">৳</span>
@@ -721,11 +722,11 @@ export default function StockManagement({
                         </td>
 
                         <td className="py-2.5 px-3 text-right font-mono text-xs font-semibold text-slate-700">
-                          ৳{(Number(v.tp) || 0).toLocaleString()}
+                          ৳{formatBDNumber(v.tp)}
                         </td>
 
                         <td className="py-2.5 px-3 text-right font-mono text-xs text-slate-500">
-                          ৳{(Number(v.mrp) || 0).toLocaleString()}
+                          ৳{formatBDNumber(v.mrp)}
                         </td>
 
                         <td className="py-2.5 px-3 text-center">
@@ -737,7 +738,7 @@ export default function StockManagement({
                         </td>
 
                         <td className="py-3 px-3 text-center text-xs font-semibold text-rose-700">
-                          {(Number(v.damageStock) || 0).toLocaleString('bn-BD')} {v.unit}
+                          {formatBDNumber(v.damageStock)} {v.unit}
                         </td>
 
                         <td className="py-2.5 px-2 text-center text-xs whitespace-nowrap">
@@ -780,7 +781,7 @@ export default function StockManagement({
             <section aria-label="লাইভ স্টক-ইন মোট" aria-live="polite" className="sticky top-0 z-20 grid grid-cols-2 gap-2 rounded-lg border border-emerald-200 bg-emerald-50/95 p-2 shadow-sm backdrop-blur sm:grid-cols-3">
               <div>
                 <p className="text-[11px] font-semibold text-slate-600">মোট প্যাকেজ (পিস বাদে)</p>
-                <p className="text-base font-black text-emerald-800">{stockInInputTotal.toLocaleString('bn-BD')}</p>
+                <p className="text-base font-black text-emerald-800">{formatBDNumber(stockInInputTotal)}</p>
               </div>
               <p className="col-span-1 self-center text-[11px] text-slate-500 sm:col-span-2">
                 কার্টুন, জার, বস্তা বা অন্য প্যাকেজ ইউনিট—সব একই মোটে গণনা হবে
@@ -959,7 +960,7 @@ export default function StockManagement({
                     ].map(([label, count]) => (
                       <div key={label} className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
                         <p className="text-xs font-semibold text-slate-600">{label}</p>
-                        <p className="mt-0.5 text-lg font-black text-emerald-800">{count.toLocaleString('bn-BD')} প্যাকেজ</p>
+                        <p className="mt-0.5 text-lg font-black text-emerald-800">{formatBDNumber(count)} প্যাকেজ</p>
                       </div>
                     ))}
                   </div>
@@ -978,7 +979,7 @@ export default function StockManagement({
                         <tr key={`${entry.productId}-${entry.sku}`}>
                           <td className="p-2 font-semibold text-slate-800">{entry.productName}</td>
                           <td className="p-2 text-slate-600">{entry.size}</td>
-                          <td className="p-2 text-right font-bold text-emerald-800">{entry.quantity.toLocaleString('bn-BD')} {entry.quantityUnit}</td>
+                          <td className="p-2 text-right font-bold text-emerald-800">{formatBDNumber(entry.quantity)} {entry.quantityUnit}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1034,12 +1035,12 @@ export default function StockManagement({
                         : stockInSuccess.unchanged
                           ? 'চালান ও পণ্যের মজুত আগের মতোই আছে; কোনো অনুমোদনের অনুরোধ তৈরি হয়নি।'
                           : stockInSuccess.action === 'delete'
-                            ? `${stockInSuccess.productLines.toLocaleString('bn-BD')}টি পণ্য সফট-ডিলিট হয়েছে; রেকর্ড সংরক্ষিত আছে।`
-                            : `${stockInSuccess.productLines.toLocaleString('bn-BD')}টি পণ্য চালানে সংরক্ষণ হয়েছে।`}
+                            ? `${formatBDNumber(stockInSuccess.productLines)}টি পণ্য সফট-ডিলিট হয়েছে; রেকর্ড সংরক্ষিত আছে।`
+                            : `${formatBDNumber(stockInSuccess.productLines)}টি পণ্য চালানে সংরক্ষণ হয়েছে।`}
                     </p>
                     {!stockInSuccess.pendingApproval && !stockInSuccess.unchanged && (
                       <p className="mt-2 text-sm font-semibold text-emerald-800">
-                        চালানের মোট {stockInSuccess.packages.toLocaleString('bn-BD')}টি প্যাকেজ।
+                        চালানের মোট {formatBDNumber(stockInSuccess.packages)}টি প্যাকেজ।
                       </p>
                     )}
                     {stockInSuccess.refreshError && (
@@ -1065,7 +1066,7 @@ export default function StockManagement({
             <div>
               <h2 className="text-lg font-bold text-slate-800">স্টক ইন চালান / ইনভয়েস হিস্ট্রি</h2>
               <p className="mt-1 text-xs text-slate-500">
-                মোট {stockInChallanGroups.length.toLocaleString('bn-BD')}টি চালান
+                মোট {formatBDNumber(stockInChallanGroups.length)}টি চালান
               </p>
             </div>
             <label className="relative w-full sm:max-w-xs">
@@ -1104,7 +1105,7 @@ export default function StockManagement({
                     <td className="px-3 py-3">
                       <details>
                         <summary className="cursor-pointer font-semibold text-emerald-800">
-                          {group.totalProducts.toLocaleString('bn-BD')}টি পণ্য
+                          {formatBDNumber(group.totalProducts)}টি পণ্য
                         </summary>
                         <ul className="mt-2 space-y-1 text-[11px] text-slate-600">
                           {group.entries.map((entry) => (
@@ -1117,7 +1118,7 @@ export default function StockManagement({
                       </details>
                     </td>
                     <td className="px-3 py-3 text-center font-semibold">
-                      {group.totalCartons.toLocaleString('bn-BD')}
+                      {formatBDNumber(group.totalCartons)}
                     </td>
                     <td className="px-3 py-3">
                       {group.status === 'deleted'

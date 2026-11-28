@@ -13,6 +13,7 @@ import {
 import { useAgro } from '../../context/AgroContext';
 import { formatDealerCode, formatOfficerCode, normalizeOfficerCode } from '../../../shared/codes';
 import { sortProductsByCode } from '../../../shared/productSorting';
+import { formatBDNumber } from '../../utils/bengali';
 
 function formatDamageQuantity(log, products) {
   const product = products.find((entry) => entry.id === log.productId);
@@ -178,7 +179,7 @@ export default function DamageReturns() {
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট ডেমেজ ফেরত পণ্য</p>
             <p className="text-xl font-black text-rose-700 mt-1">
-              {damageQuantityTotals.cartons.toLocaleString('bn-BD')} কার্টুন + {damageQuantityTotals.looseUnits.toLocaleString('bn-BD')} পিস/বোতল
+              {formatBDNumber(damageQuantityTotals.cartons)} কার্টুন + {formatBDNumber(damageQuantityTotals.looseUnits)} পিস/বোতল
             </p>
             <p className="mt-1 text-[10px] text-slate-500">প্যাক সাইজ অনুযায়ী অবশিষ্ট ইউনিটসহ</p>
           </div>
@@ -190,7 +191,7 @@ export default function DamageReturns() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট ডেমেজ আর্থিক ক্ষতি</p>
-            <p className="text-2xl font-black text-slate-800 mt-1">৳{totalDamageFinancialValue.toLocaleString()}</p>
+            <p className="text-2xl font-black text-slate-800 mt-1">৳{formatBDNumber(totalDamageFinancialValue)}</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
             <span className="font-bold">৳</span>
@@ -200,7 +201,7 @@ export default function DamageReturns() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">ডিলার লেজারে প্রভাব নেই</p>
-            <p className="text-2xl font-black text-slate-700 mt-1">{damageLogs.length.toLocaleString('bn-BD')} টি রেকর্ড</p>
+            <p className="text-2xl font-black text-slate-700 mt-1">{formatBDNumber(damageLogs.length)} টি রেকর্ড</p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <CheckCircle className="w-5 h-5" />
@@ -439,7 +440,7 @@ export default function DamageReturns() {
                     {formatDamageQuantity(log, products)}
                   </td>
                   <td className="py-3 px-3 text-right font-mono font-bold text-slate-800">
-                    ৳{(Number(log.totalDamageValue) || 0).toLocaleString()}
+                    ৳{formatBDNumber(log.totalDamageValue)}
                   </td>
                   <td className="py-3 px-3 text-slate-600 max-w-[200px]">
                     {log.reason}

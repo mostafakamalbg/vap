@@ -3,6 +3,7 @@ import { Check, ClipboardCheck, KeyRound, Pencil, Plus, RefreshCw, ShieldX, Tras
 import { useAgro } from '../../context/AgroContext';
 import { formatOfficerCode } from '../../../shared/codes';
 import LivePresenceBoard from './LivePresenceBoard';
+import { formatBDNumber } from '../../utils/bengali';
 import {
   ASM_ROLE,
   LOGISTIC_OFFICER_ROLE,
@@ -62,7 +63,7 @@ function getStockInEntrySummary(entry, emptyLabel) {
   const pieces = Number(entry.quantityPieces) || 0;
   return [
     `${product}${variant ? ` • ${variant}` : ''}`,
-    `${quantity.toLocaleString('bn-BD')} ${unit}${pieces ? ` (${pieces.toLocaleString('bn-BD')} পিস)` : ''}`,
+    `${formatBDNumber(quantity)} ${unit}${pieces ? ` (${formatBDNumber(pieces)} পিস)` : ''}`,
     entry.date ? `তারিখ: ${entry.date}` : ''
   ].filter(Boolean).join(' • ');
 }
@@ -582,7 +583,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                     const variant = product?.variants.find((entry) => entry.sku === item.sku);
                     return (
                       <span key={`${order.id}-${item.sku}`} className="rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                        {item.productName} • {item.size} • {item.cartons} কার্টুন • ডিপোতে {Number(variant?.stockCartons) || 0} • ৳{(Number(item.cartonPrice) * Number(item.cartons)).toLocaleString('bn-BD')}
+                        {item.productName} • {item.size} • {formatBDNumber(item.cartons)} কার্টুন • ডিপোতে {formatBDNumber(variant?.stockCartons)} • ৳{formatBDNumber(Number(item.cartonPrice) * Number(item.cartons))}
                       </span>
                     );
                   })}
