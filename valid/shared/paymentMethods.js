@@ -100,13 +100,30 @@ export const PAYMENT_TYPE_FIELDS = Object.freeze([
   'type'
 ]);
 
+const OFFICE_PAYMENT_AMOUNT_FIELDS = Object.freeze(['officePayment', 'officePay']);
+const SALARY_AMOUNT_FIELDS = Object.freeze(['salary']);
+export const LC_AMOUNT_FIELDS = Object.freeze([
+  'lc',
+  'LC',
+  'Lc',
+  'l/c',
+  'L/C',
+  'l_c',
+  'lcCommission',
+  'lc_commission'
+]);
 export const FARE_AMOUNT_FIELDS = Object.freeze([
   'fare',
+  'Fare',
+  'FARE',
   'travelFare',
+  'TravelFare',
   'journey',
   'journeyFare',
   'ta',
+  'TA',
   'travel',
+  'Travel',
   'ভাড়া',
   'ভাড়া',
   'যাতায়াত',
@@ -114,6 +131,14 @@ export const FARE_AMOUNT_FIELDS = Object.freeze([
   'ফেয়ার',
   'ফেয়ার'
 ]);
+
+function getNamedAmount(payment, fields) {
+  for (const field of fields) {
+    const value = Number(payment?.[field] ?? payment?.paymentAndExpense?.[field]);
+    if (Number.isFinite(value) && value !== 0) return value;
+  }
+  return 0;
+}
 
 function normalizePaymentTypeAlias(type) {
   return String(type || '')
@@ -147,19 +172,26 @@ export function resolvePaymentRecordType(payment) {
     const resolved = resolvePaymentType(payment?.[field]);
     if (resolved) return resolved;
   }
-  if (!getPaymentRecordTypeValue(payment) && FARE_AMOUNT_FIELDS.some((field) => (
-    Number(payment?.[field] ?? payment?.paymentAndExpense?.[field]) > 0
-  ))) return 'vehicle_rent';
+  if (getPaymentRecordTypeValue(payment)) return '';
+  if (getNamedAmount(payment, OFFICE_PAYMENT_AMOUNT_FIELDS)) return 'office_payment';
+  if (getNamedAmount(payment, SALARY_AMOUNT_FIELDS)) return 'salary';
+  if (getNamedAmount(payment, FARE_AMOUNT_FIELDS)) return 'vehicle_rent';
+  if (getNamedAmount(payment, LC_AMOUNT_FIELDS)) return 'lc_commission';
   return '';
 }
 
 export function getPaymentAmount(payment) {
-  const amount = Number(payment?.amount) || Number(payment?.totalAmount) || 0;
+  const paymentAmount = Number(payment?.amount);
+  const totalAmount = Number(payment?.totalAmount);
+  const amount = (Number.isFinite(paymentAmount) ? paymentAmount : 0)
+    || (Number.isFinite(totalAmount) ? totalAmount : 0);
   if (amount) return amount;
-  if (resolvePaymentRecordType(payment) !== 'vehicle_rent') return 0;
-  return FARE_AMOUNT_FIELDS.reduce((sum, field) => (
-    sum || Number(payment?.[field] ?? payment?.paymentAndExpense?.[field]) || 0
-  ), 0);
+  const type = resolvePaymentRecordType(payment);
+  if (type === 'office_payment') return getNamedAmount(payment, OFFICE_PAYMENT_AMOUNT_FIELDS);
+  if (type === 'salary') return getNamedAmount(payment, SALARY_AMOUNT_FIELDS);
+  if (type === 'vehicle_rent') return getNamedAmount(payment, FARE_AMOUNT_FIELDS);
+  if (type === 'lc_commission') return getNamedAmount(payment, LC_AMOUNT_FIELDS);
+  return 0;
 }
 
 export function getPaymentRecordTypeValue(payment) {

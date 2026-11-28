@@ -1,4 +1,5 @@
 import {
+  getPaymentAmount,
   isDealerBalanceCredit,
   isDealerCollection,
   PAYMENT_TYPES,
@@ -45,7 +46,7 @@ export function getDealerCollectionAmount(invoices = [], payments = []) {
   let standalonePayments = 0;
   const linkedPaymentsByInvoice = new Map();
   payments.filter(isDealerCollection).forEach((payment) => {
-    const amount = Math.abs(amountOrZero(payment.amount));
+    const amount = Math.abs(amountOrZero(getPaymentAmount(payment)));
     if (!amount) return;
     const linkedInvoiceId = getLinkedInvoiceId(payment);
     if (linkedInvoiceId && invoiceById.has(linkedInvoiceId)) {
@@ -121,7 +122,7 @@ export function getDealerLedgerTransactions(summary = {}) {
       source: payment,
       description: paymentLabel,
       debit: 0,
-      credit: Math.abs(amountOrZero(payment.amount)),
+      credit: Math.abs(amountOrZero(getPaymentAmount(payment))),
       priority: 3
     });
   });

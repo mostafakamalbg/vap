@@ -2,7 +2,7 @@ import { getDealerCollectionAmount } from './dealerLedger.js';
 import { formatDealerCode, normalizeOfficerCode } from './codes.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
 import { getInvoiceSalesAmount, roundCurrency } from './invoiceTotals.js';
-import { isDealerCollection } from './paymentMethods.js';
+import { getPaymentAmount, isDealerCollection, resolvePaymentRecordType } from './paymentMethods.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
 
 const MONEY_FIELDS = [
@@ -211,7 +211,8 @@ export function buildMonthlySalesReports({
   ));
   const matchingPayments = payments.filter((payment) => (
     matchesFilters(payment, monthFilter, sessionFilter)
-    && isDealerCollection(payment)
+    && (isDealerCollection(payment)
+      || ['salary', 'vehicle_rent', 'lc_commission'].includes(resolvePaymentRecordType(payment)))
   ));
   const invoicesById = new Map(matchingInvoices.map((invoice) => [
     String(invoice.id || invoice.invoiceNo || ''),
@@ -326,12 +327,20 @@ export function buildMonthlySalesReports({
           : 0)
       ), 0);
       const collection = getDealerCollectionAmount(party.invoices, party.payments);
+      const expenseAmount = (type) => party.payments
+        .filter((payment) => resolvePaymentRecordType(payment) === type)
+        .reduce((sum, payment) => sum + roundAmount(getPaymentAmount(payment)), 0);
       return {
         slNo: index + 1,
         nameOfTheParty: party.name,
         lastMonthDues: party.lastMonthDues,
         presentMonth: { sales, return: returned },
-        lastAndPresent: { collection }
+        lastAndPresent: {
+          salary: expenseAmount('salary'),
+          collection,
+          fare: expenseAmount('vehicle_rent'),
+          l_c: expenseAmount('lc_commission')
+        }
       };
     });
     const normalized = normalizeMonthlySalesReport({

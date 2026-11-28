@@ -199,6 +199,34 @@ test('master payment aggregation resolves Fare aliases, amount fallbacks, and ow
   assert.equal([...groups.values()].reduce((sum, group) => sum + group.fare, 0), 195);
 });
 
+test('legacy dashboard reports group case-variant Fare and L/C amount fields into total expense categories', () => {
+  const groups = new Map();
+  const rows = [
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', Fare: '100' },
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', paymentAndExpense: { FARE: '25' } },
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', LC: '300' },
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', paymentAndExpense: { 'l/c': '50' } }
+  ];
+
+  addPaymentRows(groups, rows, {
+    period: 'all',
+    periodValue: 'ALL',
+    periodRange: getPeriodRange('all', 'ALL'),
+    beforePeriod: false,
+    scope: { global: true }
+  });
+
+  const summary = [...groups.values()][0];
+  assert.equal(summary.fare, 125);
+  assert.equal(summary.lc, 350);
+  assert.equal(summary.collection, 0);
+
+  const serializedPipeline = JSON.stringify(paymentPipeline({}));
+  for (const field of ['Fare', 'FARE', 'LC', 'L/C', 'l_c']) {
+    assert.ok(serializedPipeline.includes(field), `expected amount-field aggregation for ${field}`);
+  }
+});
+
 test('legacy invoice pipeline reads scoped legacy records without overlapping typed invoices', () => {
   const pipeline = legacyInvoicePipeline({
     $and: [

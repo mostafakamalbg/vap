@@ -15,6 +15,7 @@ import {
   normalizeOfficerCode
 } from '../../shared/codes';
 import {
+  getPaymentAmount,
   isDealerBalanceCredit,
   isDealerCollection,
   normalizePaymentMethod
@@ -973,7 +974,7 @@ export function AgroProvider({ children }) {
     ));
     const totalPaid = roundCurrency(dealerPayments
       .filter(isDealerBalanceCredit)
-      .reduce((acc, curr) => acc + (Number(curr.amount) || 0), 0));
+      .reduce((acc, curr) => acc + getPaymentAmount(curr), 0));
 
     const damageCredits = roundCurrency(damageLogs
       .filter((d) => (d.dealerId === dealer.id || d.dealerName === dealer.shopName) && d.actionType === 'ledger_credit' && !d.invoiceRef)

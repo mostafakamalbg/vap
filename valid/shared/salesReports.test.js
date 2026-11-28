@@ -111,3 +111,32 @@ test('all-month reports are grouped from source records without a stored report'
   assert.equal(generated.length, 2);
   assert.deepEqual(generated.map((report) => report.reportingDate), ['2026-08-31', '2026-10-31']);
 });
+
+test('generated monthly reports include aliased Salary, Fare and L/C amounts in combined totals', () => {
+  const generated = buildMonthlySalesReports({
+    invoices: [{
+      id: 'INV-1',
+      date: '2026-10-10',
+      session: 'জুলাই - ডিসেম্বর 2026',
+      officerId: 'OFF-1',
+      dealerId: 'DL-1',
+      dealerName: 'Dealer One',
+      grandTotal: 1000,
+      invoiceType: 'regular'
+    }],
+    payments: [
+      { id: 'PAY-SALARY', date: '2026-10-10', officerId: 'OFF-1', dealerId: 'DL-1', paymentType: 'salary', amount: '30' },
+      { id: 'PAY-FARE', date: '2026-10-10', officerId: 'OFF-1', dealerId: 'DL-1', paymentType: 'Fare', amount: 'invalid', Fare: '20' },
+      { id: 'PAY-LC', date: '2026-10-10', officerId: 'OFF-1', dealerId: 'DL-1', LC: '10' }
+    ],
+    officers: [{ id: 'OFF-1', name: 'Officer One', designation: 'SO' }],
+    monthFilter: 'October/26',
+    sessionFilter: 'July-December 2026'
+  });
+
+  assert.equal(generated[0].parties[0].lastAndPresent.salary, 30);
+  assert.equal(generated[0].parties[0].lastAndPresent.fare, 20);
+  assert.equal(generated[0].parties[0].lastAndPresent.l_c, 10);
+  assert.equal(generated[0].parties[0].presentMonthTotalCollection, 60);
+  assert.equal(generated[0].parties[0].presentMonthNetDues, 940);
+});

@@ -70,6 +70,23 @@ test('officer summary includes Fare aliases and named amount fallbacks in expens
   assert.equal(summary.totalReceivedAmount, 175);
 });
 
+test('officer summary combines case-variant Fare and L/C fields in total expenses', () => {
+  const summary = calculateOfficerFinancials({
+    payments: [
+      { Fare: '100' },
+      { paymentAndExpense: { FARE: '25' } },
+      { LC: '300' },
+      { paymentAndExpense: { 'l/c': '50' } },
+      { paymentType: 'LC', amount: 'invalid', l_c: '20' }
+    ]
+  });
+
+  assert.equal(summary.paymentAndExpense.fare, 125);
+  assert.equal(summary.paymentAndExpense.lc, 370);
+  assert.equal(summary.totalExpenses, 495);
+  assert.equal(summary.totalReceivedAmount, 495);
+});
+
 test('collected payments produce the expected ratio for a positive receivable', () => {
   const summary = calculateOfficerFinancials({
     invoices: [{ invoiceType: 'regular', grandTotal: 20 }],

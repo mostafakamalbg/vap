@@ -5,6 +5,7 @@ import { normalizeOfficerCode } from '../shared/codes.js';
 import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
 import {
   FARE_AMOUNT_FIELDS,
+  LC_AMOUNT_FIELDS,
   getPaymentAmount,
   getPaymentRecordTypeValue,
   getPaymentTypeAliases,
@@ -452,35 +453,34 @@ export function paymentPipeline(match) {
       onNull: 0
     }
   });
-  const namedFieldAmount = (field) => ({
-    $add: [
-      numericExpression(`$${field}`),
-      numericExpression(`$paymentAndExpense.${field}`)
+  const choosePositiveAmount = (first, second) => ({
+    $cond: [
+      { $gt: [numericExpression(first), 0] },
+      numericExpression(first),
+      numericExpression(second)
     ]
   });
+  const namedFieldsAmount = (fields) => fields.reduceRight(
+    (value, field) => choosePositiveAmount(
+      `$${field}`,
+      choosePositiveAmount(`$paymentAndExpense.${field}`, value)
+    ),
+    0
+  );
   const blankCategoryFields = PAYMENT_TYPE_FIELDS
     .filter((field) => field !== 'type')
     .map((field) => ({ $eq: [normalizeTypeField(field), ''] }));
   const namedExpenseBranches = [
-    ['office_payment', 'officePayment'],
-    ['office_payment', 'officePay'],
-    ['salary', 'salary'],
-    ['lc_commission', 'lc'],
-    ['lc_commission', 'l/c']
-  ].map(([type, field]) => ({
+    ['office_payment', ['officePayment', 'officePay']],
+    ['salary', ['salary']],
+    ['vehicle_rent', FARE_AMOUNT_FIELDS],
+    ['lc_commission', LC_AMOUNT_FIELDS]
+  ].map(([type, fields]) => ({
     case: {
-      $gt: [namedFieldAmount(field), 0]
+      $gt: [namedFieldsAmount(fields), 0]
     },
     then: type
   }));
-  FARE_AMOUNT_FIELDS.forEach((field) => {
-    namedExpenseBranches.push({
-      case: {
-        $gt: [namedFieldAmount(field), 0]
-      },
-      then: 'vehicle_rent'
-    });
-  });
   const resolvedPaymentType = {
     $switch: {
       branches: [...paymentTypeBranches, ...namedExpenseBranches],
@@ -493,33 +493,15 @@ export function paymentPipeline(match) {
       }
     }
   };
-  const choosePositiveAmount = (first, second) => ({
-    $cond: [
-      { $gt: [numericExpression(first), 0] },
-      numericExpression(first),
-      numericExpression(second)
-    ]
-  });
   const amountFieldExpression = (field) => {
-    if (field === 'officePayment') {
-      return choosePositiveAmount(
-        '$officePayment',
-        choosePositiveAmount(
-          '$officePay',
-          choosePositiveAmount('$paymentAndExpense.officePayment', '$paymentAndExpense.officePay')
-        )
-      );
-    }
-    if (field === 'fare') {
-      return FARE_AMOUNT_FIELDS.reduceRight(
-        (value, alias) => choosePositiveAmount(`$${alias}`, value),
-        FARE_AMOUNT_FIELDS.reduceRight(
-          (value, alias) => choosePositiveAmount(`$paymentAndExpense.${alias}`, value),
-          choosePositiveAmount('$fare', '$paymentAndExpense.fare')
-        )
-      );
-    }
-    return choosePositiveAmount(`$${field}`, `$paymentAndExpense.${field}`);
+    const fields = field === 'officePayment'
+      ? ['officePayment', 'officePay']
+      : field === 'fare'
+        ? FARE_AMOUNT_FIELDS
+        : field === 'lc'
+          ? LC_AMOUNT_FIELDS
+          : [field];
+    return namedFieldsAmount(fields);
   };
   const amountExpression = (field) => ({
     $cond: [
@@ -718,22 +700,10 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
       fare: 0,
       lc: 0
     };
-    const namedAmount = (field) => Number(
-      payment[field] ?? payment.paymentAndExpense?.[field]
-    ) || 0;
     const type = resolvePaymentRecordType(payment)
-      || (namedAmount('officePayment') || namedAmount('officePay') ? 'office_payment' : '')
-      || (namedAmount('salary') ? 'salary' : '')
-      || (getPaymentAmount(payment) ? 'vehicle_rent' : '')
-      || (namedAmount('lc') || namedAmount('l/c') ? 'lc_commission' : '')
       || (!getPaymentRecordTypeValue(payment) ? 'dealer_collection' : '');
     const typeField = EXPENSE_FIELDS[type];
-    const typeAmount = type === 'office_payment'
-      ? namedAmount('officePayment') || namedAmount('officePay')
-      : namedAmount(typeField || '');
-    const amount = Number(payment.amount)
-      || Number(payment.totalAmount)
-      || (type === 'vehicle_rent' ? getPaymentAmount(payment) : typeAmount);
+    const amount = getPaymentAmount(payment);
     if (RECEIPT_TYPES.has(type)) group.collection += amount;
     if (typeField) group[typeField] += amount;
     groups.set(key, group);

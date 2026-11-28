@@ -64,6 +64,7 @@ test('Fare amount aliases identify and safely amount legacy payments', () => {
     { journey: '125' },
     { ta: 125 },
     { travel: 125 },
+    { Fare: '125' },
     { ভাড়া: 125 },
     { 'যাতায়াত': 125 },
     { paymentAndExpense: { ফেয়ার: 125 } }
@@ -77,6 +78,20 @@ test('Fare amount aliases identify and safely amount legacy payments', () => {
     category: 'unrecognized',
     travelFare: 125
   }), '');
+});
+
+test('L/C amount aliases identify and safely amount legacy payments', () => {
+  [
+    { lc: '125' },
+    { LC: '125' },
+    { 'l/c': 125 },
+    { l_c: 125 },
+    { paymentAndExpense: { LC: '125' } }
+  ].forEach((payment) => {
+    assert.equal(resolvePaymentRecordType(payment), 'lc_commission');
+    assert.equal(getPaymentAmount(payment), 125);
+  });
+  assert.equal(getPaymentAmount({ paymentType: 'L/C', amount: 'invalid', LC: '90' }), 90);
 });
 
 test('the first recognized category wins and unknown populated categories are not defaulted', () => {

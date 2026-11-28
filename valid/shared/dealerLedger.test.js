@@ -63,3 +63,23 @@ test('legacy purpose labels resolve to the saved payment category in dealer ledg
   assert.equal(payment.description, 'অফিস পেমেন্ট');
   assert.equal(transactions[transactions.length - 1].balance, 75);
 });
+
+test('named Fare and L/C amounts are applied to dealer-ledger balances', () => {
+  const transactions = getDealerLedgerTransactions({
+    openingDue: 100,
+    payments: [
+      { id: 'fare', Fare: '25' },
+      { id: 'lc', paymentAndExpense: { 'l/c': '10' } }
+    ]
+  });
+
+  assert.equal(transactions.find((entry) => entry.id === 'payment-fare').credit, 25);
+  assert.equal(transactions.find((entry) => entry.id === 'payment-lc').credit, 10);
+  assert.equal(transactions[transactions.length - 1].balance, 65);
+});
+
+test('named office-payment aliases contribute to monthly collection totals', () => {
+  assert.equal(getDealerCollectionAmount([], [
+    { paymentAndExpense: { officePay: '15' } }
+  ]), 15);
+});
