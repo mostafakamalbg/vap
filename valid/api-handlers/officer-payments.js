@@ -13,6 +13,7 @@ import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import { normalizeSessionText } from '../shared/sessions.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { HIERARCHY_ROLE_VALUES, isSalesOfficerRole } from '../shared/roles.js';
+import { LEDGER_PAYMENT_TYPES, PAYMENT_METHODS, resolvePaymentType } from '../shared/paymentMethods.js';
 
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -31,16 +32,41 @@ export default async function handler(req, res) {
 
   try {
     const dealerId = String(req.body?.dealerId || '').trim();
-    const amount = Number(req.body?.amount);
     const date = String(req.body?.date || '');
     const session = normalizeSessionText(req.body?.session);
     const paymentMethod = String(req.body?.paymentMethod || 'cash').trim();
     const note = String(req.body?.note || '').trim().slice(0, 500);
-    const proof = readImageDataUrl(req.body?.proofDataUrl);
-    if (!dealerId || !Number.isFinite(amount) || amount <= 0 || roundCurrency(amount) <= 0 || !validDate(date)
-      || !session || !parseSessionDateRange(session) || !proof
-      || !['cash', 'bank', 'mobile_banking', 'cheque'].includes(paymentMethod)) {
-      return res.status(400).json({ error: 'ডিলার, সঠিক তারিখ/সেশন, পেমেন্টের পরিমাণ, মাধ্যম ও ছবির প্রমাণ দিন।' });
+    const reference = String(req.body?.reference || '').trim().slice(0, 200);
+    const receivedBy = String(req.body?.receivedBy || user.name || '').trim().slice(0, 200);
+    const submittedOfficerId = String(req.body?.officerId || '').trim();
+    const hasEntries = Array.isArray(req.body?.entries);
+    const rawProof = String(req.body?.proofDataUrl || '');
+    const proof = rawProof ? readImageDataUrl(rawProof) : null;
+    const entries = hasEntries
+      ? req.body.entries
+      : [{ paymentType: 'dealer_collection', amount: req.body?.amount }];
+    const seenTypes = new Set();
+    const normalizedEntries = [];
+    for (const entry of entries) {
+      const amount = Number(entry?.amount);
+      const paymentType = resolvePaymentType(entry?.paymentType);
+      if (!Number.isFinite(amount) || amount < 0
+        || !paymentType
+        || (hasEntries && !LEDGER_PAYMENT_TYPES.some((type) => type.value === paymentType))) {
+        return res.status(400).json({ error: 'পেমেন্টের খাত ও পরিমাণ সঠিকভাবে দিন।' });
+      }
+      if (seenTypes.has(paymentType)) {
+        return res.status(400).json({ error: 'একই পেমেন্টের খাত একাধিকবার দেওয়া যাবে না।' });
+      }
+      seenTypes.add(paymentType);
+      if (amount > 0) normalizedEntries.push({ paymentType, amount: roundCurrency(amount) });
+    }
+    if (!dealerId || !validDate(date) || !session || !parseSessionDateRange(session)
+      || !normalizedEntries.length || normalizedEntries.some((entry) => entry.amount <= 0)
+      || (rawProof && !proof)
+      || (!PAYMENT_METHODS.some((method) => method.value === paymentMethod)
+        && paymentMethod !== 'cheque')) {
+      return res.status(400).json({ error: 'ডিলার, সঠিক তারিখ/সেশন, অন্তত একটি পেমেন্টের পরিমাণ এবং পেমেন্ট মেথড দিন।' });
     }
 
     const [dealerRecord, officerRecords] = await Promise.all([
@@ -57,26 +83,31 @@ export default async function handler(req, res) {
     if (!officer || !isDealerAssignedToOfficer(dealer, user.officerCode, officer.designation)) {
       return res.status(403).json({ error: 'এই ডিলারের পেমেন্ট জমা দেওয়ার অনুমতি নেই।' });
     }
+    const authorizedOfficerId = String(officer.id || officer.officerId || user.officerId || '');
+    if (submittedOfficerId && submittedOfficerId !== authorizedOfficerId) {
+      return res.status(403).json({ error: 'শুধু নিজের দায়িত্বপ্রাপ্ত অফিসার পরিচয়ে পেমেন্ট জমা দেওয়া যাবে।' });
+    }
 
     const id = `PAY-SUB-${randomUUID()}`;
+    const payments = normalizedEntries.map((entry) => ({
+      id: `PAY-${randomUUID()}`,
+      date,
+      session,
+      paymentType: entry.paymentType,
+      amount: entry.amount,
+      paymentMethod,
+      dealerId: dealer.id,
+      dealerName: dealer.shopName || '',
+      officerId: authorizedOfficerId,
+      officerCode: user.officerCode,
+      officerName: user.name,
+      receivedBy,
+      reference: reference || id,
+      note: note || LEDGER_PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label || ''
+    }));
     const proposed = {
-      payment: {
-        id: `PAY-${randomUUID()}`,
-        date,
-        session,
-        paymentType: 'dealer_collection',
-        amount: roundCurrency(amount),
-        paymentMethod,
-        dealerId: dealer.id,
-        dealerName: dealer.shopName || '',
-        officerId: user.officerId || officer.id || '',
-        officerCode: user.officerCode,
-        officerName: user.name,
-        receivedBy: user.name,
-        reference: id,
-        note
-      },
-      proof: { dataUrl: proof.dataUrl, mimeType: proof.mimeType }
+      payments,
+      ...(proof ? { proof: { dataUrl: proof.dataUrl, mimeType: proof.mimeType } } : {})
     };
     const request = await createApprovalRequest({
       requestType: 'officer_payment_submission',

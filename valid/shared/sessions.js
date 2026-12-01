@@ -1,3 +1,5 @@
+import { parseSessionDateRange } from './reportDateFilters.js';
+
 const currentYear = new Date().getFullYear();
 
 const FIRST_SESSION_YEAR = 2025;
@@ -20,6 +22,23 @@ export function sortSessionsNewestFirst(sessions) {
   return [...new Set(sessions.filter(Boolean))]
     .sort((left, right) => getSessionOrder(right) - getSessionOrder(left)
       || String(right).localeCompare(String(left)));
+}
+
+export function getInvoiceSessionsForDealer(invoices, dealerId) {
+  if (!dealerId) return [];
+  const sessions = (Array.isArray(invoices) ? invoices : [])
+    .filter((invoice) => String(invoice.dealerId || '') === String(dealerId))
+    .map((invoice) => {
+      const session = normalizeSessionText(invoice.session);
+      const range = parseSessionDateRange(session)
+        || parseSessionDateRange(getInvoiceSessionForDate(invoice.date));
+      if (!range) return '';
+      const year = range.start.slice(0, 4);
+      return range.start.endsWith('-01-01')
+        ? `জানুয়ারি - জুন ${year}`
+        : `জুলাই - ডিসেম্বর ${year}`;
+    });
+  return sortSessionsNewestFirst(sessions);
 }
 
 export const INVOICE_SESSIONS = Array.from(

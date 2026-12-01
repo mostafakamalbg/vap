@@ -191,14 +191,18 @@ async function applyRequest(request, session) {
   }
 
   if (requestType === 'officer_payment_submission') {
-    const payment = proposed?.payment;
-    if (!payment?.id || !Number.isFinite(Number(payment.amount)) || Number(payment.amount) <= 0) {
+    const payments = Array.isArray(proposed?.payments)
+      ? proposed.payments
+      : proposed?.payment ? [proposed.payment] : [];
+    if (!payments.length || payments.some((payment) => (
+      !payment?.id || !Number.isFinite(Number(payment.amount)) || Number(payment.amount) <= 0
+    )) || new Set(payments.map((payment) => payment.id)).size !== payments.length) {
       fail(400, 'অফিসার পেমেন্টের প্রস্তাবটি সঠিক নয়।');
     }
-    const existingQuery = Payment.findOne({ id: payment.id });
+    const existingQuery = Payment.find({ id: { $in: payments.map((payment) => payment.id) } });
     if (session) existingQuery.session(session);
-    if (await existingQuery.lean()) fail(409, 'এই পেমেন্টটি ইতোমধ্যে পোস্ট হয়েছে।');
-    await Payment.create([payment], transactionCreateOptions(session));
+    if ((await existingQuery.lean()).length) fail(409, 'এই পেমেন্টটি ইতোমধ্যে পোস্ট হয়েছে।');
+    await Payment.create(payments, transactionCreateOptions(session));
     return;
   }
 

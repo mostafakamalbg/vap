@@ -203,16 +203,19 @@ export default function OfficerDashboard() {
   }, [monthFilter, sessionFilter]);
 
   const isOfficerInvoice = matchesCurrentOfficer;
-  const salesInvoices = useMemo(
-    () => invoices.filter((invoice) => (
-      !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
-      && isOfficerInvoice(invoice)
-    )),
+  const officerInvoices = useMemo(
+    () => invoices.filter(isOfficerInvoice),
     [invoices, isOfficerInvoice]
   );
+  const salesInvoices = useMemo(
+    () => officerInvoices.filter((invoice) => (
+      !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
+    )),
+    [officerInvoices]
+  );
   const returnInvoices = useMemo(
-    () => invoices.filter((invoice) => invoice.invoiceType === 'dealer_return' && isOfficerInvoice(invoice)),
-    [invoices, isOfficerInvoice]
+    () => officerInvoices.filter((invoice) => invoice.invoiceType === 'dealer_return'),
+    [officerInvoices]
   );
   const availableDealers = useMemo(() => {
     return dealers.filter((dealer) => isDealerAssignedToOfficer(
@@ -559,6 +562,7 @@ export default function OfficerDashboard() {
   const paymentSummaryCards = [
     { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp },
     { label: 'সমন্বিত পেমেন্ট', value: formatMoney(financeSummary.adjustedPaymentAmount), Icon: TrendingUp },
+    { label: 'ডিলার কালেকশন', value: formatMoney(financeSummary.totalCollectedAmount), Icon: TrendingUp },
     { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
     { label: 'মোট খরচ%', value: `${financeSummary.salaryAndLcExpensePercentage}%`, Icon: Target }
   ];
@@ -668,7 +672,7 @@ export default function OfficerDashboard() {
           <div data-dashboard-print="dealer-ledger" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
               <div>
-                <h2 className="font-black text-slate-900">ফিল্টার করা ডিলার লেজার</h2>
+                <h2 className="font-black text-slate-900">ডিলার লেজার</h2>
                 <p className="text-xs text-slate-500">নির্বাচিত সেশন/মাসের ইনভয়েস, পণ্য ফেরত ও কালেকশন</p>
               </div>
               <button type="button" onClick={() => printDashboardSection('dealer-ledger')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">প্রিন্ট</button>
@@ -705,69 +709,6 @@ export default function OfficerDashboard() {
                     <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.received)}</td>
                     <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.due)}</td>
                   </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <div data-dashboard-print="monthly-summary" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-              <div>
-                <h2 className="font-black text-slate-900">ফিল্টার করা মাসিক রিপোর্টের সারাংশ</h2>
-                <p className="text-xs text-slate-500">নির্বাচিত মাস/সেশনের সেভড ও স্বয়ংক্রিয় রিপোর্ট</p>
-              </div>
-              <button type="button" onClick={() => printDashboardSection('monthly-summary')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">প্রিন্ট</button>
-            </div>
-            <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                ['ইনভয়েস', visibleInvoices.length],
-                ['সেলস', financeSummary.salesAmount],
-                ['রিটার্ন', financeSummary.returnAmount],
-                ['নিট সেলস', financeSummary.totalNetSales],
-                ['বকেয়া', financeSummary.totalAmountDues],
-                ['মোট খরচ', financeSummary.totalExpenses],
-                ['অফিস পেমেন্ট', financeSummary.paymentAndExpense.officePayment],
-                ['বেতন', financeSummary.paymentAndExpense.salary],
-                ['ভাড়া / Fare', financeSummary.paymentAndExpense.fare],
-                ['L/C খরচ', financeSummary.paymentAndExpense.lc],
-                ['মোট পেমেন্ট অর্জন', financeSummary.totalPaymentAchievement],
-                ['সমন্বিত পেমেন্ট', financeSummary.adjustedPaymentAmount],
-                ['মোট পেমেন্ট%', `${financeSummary.collectionPercentage}%`],
-                ['মোট খরচ%', `${financeSummary.salaryAndLcExpensePercentage}%`]
-              ].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-slate-50 p-3">
-                  <p className="text-xs font-semibold text-slate-500">{label}</p>
-                  <p className="mt-1 font-black text-slate-900">{label === 'ইনভয়েস' || String(label).endsWith('%') ? value : formatBDT(value)}</p>
-                </div>
-              ))}
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[640px] text-left text-xs">
-                <thead className="bg-slate-50 text-slate-600"><tr>
-                  <th className="px-4 py-3">রিপোর্ট</th><th className="px-4 py-3">সেশন</th><th className="px-4 py-3 text-right">পার্টি</th><th className="px-4 py-3 text-right">রিটার্ন বাদে নিট বিক্রয়</th><th className="px-4 py-3 text-right">নিট বকেয়া</th>
-                </tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {dashboardMonthlyReports.map((report) => {
-                    const netSales = (report.parties || []).reduce((sum, party) => sum + (Number(party.presentMonth?.netSales) || 0), 0);
-                    const dues = (report.parties || []).reduce((sum, party) => sum + (Number(party.presentMonthNetDues) || 0), 0);
-                    return (
-                      <tr key={report._id || report.autoKey}>
-                        <td className="px-4 py-3 font-semibold">{report.monthOfReport}<p className="text-[10px] text-slate-500">{report.reportingDate}</p></td>
-                        <td className="px-4 py-3">{report.session}</td>
-                        <td className="px-4 py-3 text-right">{report.parties?.length || 0}</td>
-                        <td className="px-4 py-3 text-right font-bold">৳{formatBDNumber(netSales)}</td>
-                        <td className="px-4 py-3 text-right">৳{formatBDNumber(dues)}</td>
-                      </tr>
-                    );
-                  })}
-                  <tr className="bg-emerald-50 font-black">
-                    <td className="px-4 py-3">মোট</td>
-                    <td className="px-4 py-3">—</td>
-                    <td className="px-4 py-3 text-right">{dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties?.length || 0), 0)}</td>
-                    <td className="px-4 py-3 text-right">৳{formatBDNumber(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonth?.netSales) || 0), 0), 0))}</td>
-                    <td className="px-4 py-3 text-right">৳{formatBDNumber(dashboardMonthlyReports.reduce((sum, report) => sum + (report.parties || []).reduce((partySum, party) => partySum + (Number(party.presentMonthNetDues) || 0), 0), 0))}</td>
-                  </tr>
-                  {!dashboardMonthlyReports.length && <tr><td colSpan="5" className="px-4 py-6 text-center text-slate-500">এই সেশন/মাসে কোনো রিপোর্ট নেই।</td></tr>}
                 </tbody>
               </table>
             </div>
@@ -811,7 +752,11 @@ export default function OfficerDashboard() {
         </div>
 
         <div className="no-print space-y-6">
-          <OfficerPaymentSubmission dealers={availableDealers} officer={currentOfficer} />
+          <OfficerPaymentSubmission
+            dealers={availableDealers}
+            officer={currentOfficerIdentity}
+            invoices={officerInvoices}
+          />
           <form onSubmit={submitOrder} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
               <h2 className="flex items-center gap-2 font-black text-slate-900"><ShoppingCart className="h-5 w-5 text-emerald-700" /> {t('officer.newOrder')}</h2>

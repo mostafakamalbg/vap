@@ -647,7 +647,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                       {[
                         ['মূল তথ্য', request.original],
                         ['প্রস্তাবিত পরিবর্তন', request.requestType === 'officer_payment_submission'
-                          ? request.proposed?.payment
+                          ? request.proposed?.payments || request.proposed?.payment
                           : request.proposed]
                       ].map(([label, values]) => (
                         <div key={label} className="min-w-0 rounded-lg border border-slate-200 bg-slate-50 p-3">
