@@ -19,6 +19,7 @@ import {
 } from '../lib/stockInMutations.js';
 import { applyStockInRevisionChanges } from '../shared/stockInRevisions.js';
 import { canonicalizePaymentType, resolvePaymentRecordType } from '../shared/paymentMethods.js';
+import { LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 
 function fail(statusCode, message) {
   const error = new Error(message);
@@ -69,10 +70,43 @@ async function applyRequest(request, session) {
     const currentQuery = Payment.findOne({ id: targetId });
     if (session) currentQuery.session(session);
     const current = await currentQuery.lean();
+    let legacy;
+    if (!current) {
+      const legacyQuery = BusinessRecord.findOne({
+        type: 'payments',
+        $or: [{ recordId: targetId }, { 'data.id': targetId }]
+      });
+      if (session) legacyQuery.session(session);
+      legacy = await legacyQuery.lean();
+    }
+    const currentPayment = current || legacy?.data;
+    if (!currentPayment || !revisionMatches(current || legacy, original, originalUpdatedAt)) {
+      fail(409, 'অনুরোধ জমা হওয়ার পর পেমেন্ট পরিবর্তিত হয়েছে; নতুন করে পর্যালোচনা করুন।');
+    }
+
+    if (currentPayment.sourceInvoiceId) {
+      const invoiceQuery = Invoice.findOne({ id: currentPayment.sourceInvoiceId });
+      if (session) invoiceQuery.session(session);
+      const invoice = await invoiceQuery.lean();
+      if (!invoice) fail(409, 'পেমেন্টের সঙ্গে যুক্ত ইনভয়েস পাওয়া যায়নি।');
+      const updatedInvoice = await Invoice.findOneAndUpdate(
+        { id: invoice.id },
+        {
+          $set: {
+            date: proposed.date,
+            session: proposed.session,
+            paidAmount: proposed.paymentMethod === 'credit' ? 0 : proposed.amount,
+            paymentMethod: proposed.paymentMethod
+          }
+        },
+        { ...options, new: true, runValidators: true }
+      ).lean();
+      if (!updatedInvoice) fail(409, 'ইনভয়েসের পেমেন্ট আর হালনাগাদ করা যায়নি।');
+      await syncInvoicePayment(updatedInvoice, session);
+      return;
+    }
+
     if (current) {
-      if (!revisionMatches(current, original, originalUpdatedAt)) {
-        fail(409, 'অনুরোধ জমা হওয়ার পর পেমেন্ট পরিবর্তিত হয়েছে; নতুন করে পর্যালোচনা করুন।');
-      }
       const filter = { id: targetId };
       if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
       const saved = await Payment.findOneAndUpdate(
@@ -90,16 +124,6 @@ async function applyRequest(request, session) {
         options
       );
     } else {
-      const legacyFilter = {
-        type: 'payments',
-        $or: [{ recordId: targetId }, { 'data.id': targetId }]
-      };
-      const legacyQuery = BusinessRecord.findOne(legacyFilter);
-      if (session) legacyQuery.session(session);
-      const legacy = await legacyQuery.lean();
-      if (!legacy || !revisionMatches(legacy, original, originalUpdatedAt)) {
-        fail(409, 'অনুরোধ জমা হওয়ার পর পেমেন্ট পরিবর্তিত হয়েছে; নতুন করে পর্যালোচনা করুন।');
-      }
       const filter = { type: 'payments', recordId: legacy.recordId };
       if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
       const saved = await BusinessRecord.findOneAndUpdate(
@@ -220,7 +244,14 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: 'Method Not Allowed' });
   }
   if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
-  const user = await authorize(req, res, ['SuperAdmin', 'Admin', 'General Admin', 'MD', 'Chairman']);
+  const user = await authorize(req, res, [
+    'SuperAdmin',
+    'Admin',
+    'General Admin',
+    'MD',
+    'Chairman',
+    LOGISTIC_OFFICER_ROLE
+  ]);
   if (!user) return;
   try {
     if (req.method === 'GET') {
@@ -231,7 +262,9 @@ export default async function handler(req, res) {
         }
       };
       if (!await hasSuperAdminAccess(user)) {
-        filter['data.requestType'] = 'officer_payment_submission';
+        filter['data.requestType'] = {
+          $in: ['officer_payment_submission', 'payment_update']
+        };
       }
       const requests = await BusinessRecord.find(filter).sort({ createdAt: 1 }).lean();
       return res.status(200).json(requests.map((record) => record.data));
@@ -258,10 +291,15 @@ export default async function handler(req, res) {
       if (!record) {
         fail(404, 'অপেক্ষমাণ অনুমোদনের অনুরোধটি পাওয়া যায়নি।');
       }
-      if (
-        record.data.requestType !== 'officer_payment_submission'
-        && !await hasSuperAdminAccess(user)
-      ) {
+      const isPaymentApproval = [
+        'officer_payment_submission',
+        'payment_update'
+      ].includes(record.data.requestType);
+      const canApprovePayments = isAdminRole(user.role)
+        || user.role === LOGISTIC_OFFICER_ROLE
+        || await hasSuperAdminAccess(user);
+      if ((!isPaymentApproval && !await hasSuperAdminAccess(user))
+        || (isPaymentApproval && !canApprovePayments)) {
         fail(403, 'এই পরিবর্তন শুধু সুপার অ্যাডমিন অনুমোদন করতে পারবেন।');
       }
       if (record.data?.status === decision) {

@@ -26,6 +26,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_TYPES,
   LEDGER_PAYMENT_TYPES,
+  canonicalizePaymentType,
   deduplicatePayments,
   isDealerBalanceCredit,
   normalizePaymentMethod,
@@ -294,6 +295,7 @@ export default function DealerLedger() {
     addNewDealer,
     addDealerPayment,
     updatePayment,
+    updateInvoice,
     getDealerSummary,
     invoices,
     payments,
@@ -481,6 +483,73 @@ export default function DealerLedger() {
     setShowPaymentModal(true);
   };
 
+  const openPaymentEdit = (payment) => {
+    setPaymentEdit({
+      original: payment,
+      invoiceLinked: Boolean(payment.sourceInvoiceId),
+      date: payment.date || '',
+      session: payment.session || '',
+      amount: String(payment.amount ?? ''),
+      paymentType: canonicalizePaymentType(
+        resolvePaymentRecordType(payment) || payment.paymentType
+      ) || 'office_payment',
+      paymentMethod: normalizePaymentMethod(payment.paymentMethod),
+      reference: payment.reference || '',
+      receivedBy: payment.receivedBy || '',
+      note: payment.note || ''
+    });
+    setPaymentEditError('');
+  };
+
+  const handlePaymentEditSubmit = async (event) => {
+    event.preventDefault();
+    if (!paymentEdit || !Number.isFinite(Number(paymentEdit.amount)) || Number(paymentEdit.amount) < 0) {
+      setPaymentEditError('পেমেন্টের পরিমাণ সঠিকভাবে দিন।');
+      return;
+    }
+    setPaymentEditBusy(true);
+    setPaymentEditError('');
+    try {
+      let result;
+      if (paymentEdit.invoiceLinked) {
+        const invoice = invoices.find(
+          (entry) => entry.id === paymentEdit.original.sourceInvoiceId
+        );
+        if (!invoice) throw new Error('পেমেন্টের সঙ্গে যুক্ত ইনভয়েস পাওয়া যায়নি।');
+        result = await updateInvoice({
+          ...invoice,
+          date: paymentEdit.date,
+          session: paymentEdit.session,
+          paidAmount: Number(paymentEdit.amount),
+          paymentMethod: paymentEdit.paymentMethod
+        });
+      } else {
+        result = await updatePayment({
+          ...paymentEdit.original,
+          date: paymentEdit.date,
+          session: paymentEdit.session,
+          amount: Number(paymentEdit.amount),
+          paymentType: paymentEdit.paymentType,
+          paymentMethod: paymentEdit.paymentMethod,
+          reference: paymentEdit.reference,
+          receivedBy: paymentEdit.receivedBy,
+          note: paymentEdit.note
+        });
+      }
+      setPaymentEdit(null);
+      const successMessage = result.pendingApproval
+        ? 'পেমেন্ট সংশোধনের অনুরোধ অনুমোদনের জন্য জমা হয়েছে।'
+        : 'পেমেন্ট সংশোধন সফলভাবে সংরক্ষিত হয়েছে।';
+      setSuccessMsg(successMessage);
+      window.alert(successMessage);
+      setTimeout(() => setSuccessMsg(''), 5000);
+    } catch (error) {
+      setPaymentEditError(error.message);
+    } finally {
+      setPaymentEditBusy(false);
+    }
+  };
+
   // Submit Payment
   const handlePaymentSubmit = async (e) => {
     e.preventDefault();
@@ -515,65 +584,20 @@ export default function DealerLedger() {
     const newPayments = entriesToSave.map((entry) => {
       const paymentType = normalizePaymentType(entry.paymentType);
       return {
-          date: paymentForm.date,
-          session: paymentForm.session,
-          paymentType,
-          dealerId: paymentForm.dealerId,
-          dealerName: d?.shopName || 'ডিলার',
-          officerId: paymentForm.officerId,
-          officerCode: o?.code || '',
-          officerName: o?.name || 'অফিসার',
-          amount: Math.round(Number(entry.amount)),
-          paymentMethod: paymentForm.paymentMethod,
-          reference: paymentForm.reference || 'নগদ রসিদ',
-          receivedBy: paymentForm.receivedBy,
-          note: paymentForm.note || PAYMENT_TYPES.find((type) => type.value === paymentType)?.label || ''
-        };
-
-        const openPaymentEdit = (payment) => {
-          setPaymentEdit({
-            original: payment,
-            date: payment.date || '',
-            session: payment.session || '',
-            amount: String(payment.amount ?? ''),
-            paymentMethod: normalizePaymentMethod(payment.paymentMethod),
-            reference: payment.reference || '',
-            receivedBy: payment.receivedBy || '',
-            note: payment.note || ''
-          });
-          setPaymentEditError('');
-        };
-
-        const handlePaymentEditSubmit = async (event) => {
-          event.preventDefault();
-          if (!paymentEdit || !Number.isFinite(Number(paymentEdit.amount)) || Number(paymentEdit.amount) < 0) {
-            setPaymentEditError('পেমেন্টের পরিমাণ সঠিকভাবে দিন।');
-            return;
-          }
-          setPaymentEditBusy(true);
-          setPaymentEditError('');
-          try {
-            const result = await updatePayment({
-              ...paymentEdit.original,
-              date: paymentEdit.date,
-              session: paymentEdit.session,
-              amount: Number(paymentEdit.amount),
-              paymentMethod: paymentEdit.paymentMethod,
-              reference: paymentEdit.reference,
-              receivedBy: paymentEdit.receivedBy,
-              note: paymentEdit.note
-            });
-            setPaymentEdit(null);
-            setSuccessMsg(result.pendingApproval
-              ? 'পেমেন্ট সংশোধনের অনুরোধ সুপার অ্যাডমিন অনুমোদনের জন্য জমা হয়েছে।'
-              : 'পেমেন্ট সংশোধন সংরক্ষিত হয়েছে।');
-            setTimeout(() => setSuccessMsg(''), 5000);
-          } catch (error) {
-            setPaymentEditError(error.message);
-          } finally {
-            setPaymentEditBusy(false);
-          }
-        };
+        date: paymentForm.date,
+        session: paymentForm.session,
+        paymentType,
+        dealerId: paymentForm.dealerId,
+        dealerName: d?.shopName || 'ডিলার',
+        officerId: paymentForm.officerId,
+        officerCode: o?.code || '',
+        officerName: o?.name || 'অফিসার',
+        amount: Math.round(Number(entry.amount)),
+        paymentMethod: paymentForm.paymentMethod,
+        reference: paymentForm.reference || 'নগদ রসিদ',
+        receivedBy: paymentForm.receivedBy,
+        note: paymentForm.note || PAYMENT_TYPES.find((type) => type.value === paymentType)?.label || ''
+      };
     });
     try {
       await addDealerPayment(newPayments);
@@ -724,7 +748,7 @@ export default function DealerLedger() {
               <form onSubmit={handlePaymentEditSubmit} className="w-full max-w-xl space-y-4 rounded-xl bg-white p-5 shadow-2xl">
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div>
-                    <h3 className="font-black text-slate-900">পেমেন্ট সংশোধনের অনুরোধ</h3>
+                    <h3 className="font-black text-slate-900">পেমেন্ট সংশোধন</h3>
                     <p className="text-xs text-slate-500">{paymentEdit.original.id} • অনুমোদনের আগে মূল রেকর্ড অপরিবর্তিত থাকবে</p>
                   </div>
                   <button type="button" onClick={() => setPaymentEdit(null)} aria-label="বন্ধ করুন" className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
@@ -746,21 +770,27 @@ export default function DealerLedger() {
                   <label className="text-xs font-semibold text-slate-600">পরিমাণ
                     <input required type="number" min="0" step="0.01" value={paymentEdit.amount} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, amount: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2" />
                   </label>
+                  <label className="text-xs font-semibold text-slate-600">পেমেন্টের ধরন
+                    <select required disabled={paymentEdit.invoiceLinked} value={paymentEdit.paymentType} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, paymentType: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2 disabled:bg-slate-100">
+                      {LEDGER_PAYMENT_TYPES.map((type) => <option key={type.value} value={type.value}>{type.label}</option>)}
+                    </select>
+                  </label>
                   <label className="text-xs font-semibold text-slate-600">পেমেন্ট পদ্ধতি
                     <select value={paymentEdit.paymentMethod} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, paymentMethod: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2">
                       {PAYMENT_METHODS.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
                     </select>
                   </label>
                   <label className="text-xs font-semibold text-slate-600">রেফারেন্স
-                    <input value={paymentEdit.reference} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, reference: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2" />
+                    <input disabled={paymentEdit.invoiceLinked} value={paymentEdit.reference} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, reference: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2 disabled:bg-slate-100" />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">রিসিভ করেছেন
-                    <input value={paymentEdit.receivedBy} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, receivedBy: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2" />
+                    <input disabled={paymentEdit.invoiceLinked} value={paymentEdit.receivedBy} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, receivedBy: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2 disabled:bg-slate-100" />
                   </label>
                   <label className="text-xs font-semibold text-slate-600 sm:col-span-2">নোট
-                    <input value={paymentEdit.note} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, note: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2" />
+                    <input disabled={paymentEdit.invoiceLinked} value={paymentEdit.note} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, note: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2 disabled:bg-slate-100" />
                   </label>
                 </div>
+                {paymentEdit.invoiceLinked && <p className="rounded bg-sky-50 p-2 text-xs text-sky-800">এই পেমেন্টটি ইনভয়েসের সঙ্গে যুক্ত। পরিমাণ, তারিখ, সেশন ও পদ্ধতি ইনভয়েসের মাধ্যমে সংশোধন হবে; মূল ইনভয়েস ও পেমেন্ট সংযোগ অক্ষত থাকবে।</p>}
                 {paymentEditError && <p role="alert" className="rounded bg-rose-50 p-2 text-xs font-semibold text-rose-700">{paymentEditError}</p>}
                 <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
                   <button type="button" onClick={() => setPaymentEdit(null)} className="rounded border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">বাতিল</button>
@@ -1510,13 +1540,13 @@ export default function DealerLedger() {
                         <td className="no-print p-2">
                           {canEditPayments
                             && transaction.sourceType === 'payment'
-                            && !transaction.source?.sourceInvoiceId
-                            && !/(?:invoice|চালান)\s*#/i.test(String(transaction.source?.reference || ''))
                             && (
                               <button
                                 type="button"
                                 onClick={() => openPaymentEdit(transaction.source)}
-                                title="সুপার অ্যাডমিন অনুমোদনের জন্য পেমেন্ট সংশোধন"
+                                title={transaction.source?.sourceInvoiceId
+                                  ? 'ইনভয়েস-সংযুক্ত পেমেন্ট সংশোধন'
+                                  : 'পেমেন্ট সংশোধন'}
                                 className="inline-flex items-center gap-1 rounded border border-amber-200 bg-amber-50 px-2 py-1 font-semibold text-amber-800"
                               >
                                 <Pencil className="h-3 w-3" /> সংশোধন

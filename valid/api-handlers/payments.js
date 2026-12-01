@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dbConnect from '../lib/mongodb.js';
-import { BusinessRecord, Dealer, Payment } from '../lib/models.js';
+import { BusinessRecord, Dealer, Invoice, Payment } from '../lib/models.js';
 import { authorize, hasSuperAdminAccess } from '../lib/auth.js';
 import {
   normalizePaymentMethod,
@@ -15,6 +15,7 @@ import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import { normalizeSessionText } from '../shared/sessions.js';
 import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
+import { syncInvoicePayment } from './invoices.js';
 
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -92,32 +93,29 @@ export default async function handler(req, res) {
       || !parseSessionDateRange(normalizeSessionText(update.session))) {
       return res.status(400).json({ error: 'তারিখ ও সেশন নির্বাচন করুন।' });
     }
+    if (!Number.isFinite(Number(update.amount)) || Number(update.amount) < 0) {
+      return res.status(400).json({ error: 'পেমেন্টের পরিমাণ সঠিকভাবে দিন।' });
+    }
     try {
+      const currentPayment = await Payment.findOne({ id }).lean();
+      const legacyRecord = currentPayment ? null : await BusinessRecord.findOne({
+        type: 'payments',
+        $or: [{ recordId: id }, { 'data.id': id }]
+      }).select('recordId data updatedAt').lean();
+      const existing = currentPayment || legacyRecord?.data;
+      const originalUpdatedAt = currentPayment?.updatedAt || legacyRecord?.updatedAt || null;
+      if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
+
+      const existingValues = Object.fromEntries(Object.entries(existing).filter(([key]) => (
+        !['_id', '__v', 'createdAt', 'updatedAt'].includes(key)
+      )));
+      const proposed = {
+        ...existingValues,
+        ...paymentValues({ ...existing, ...update, id }),
+        sourceInvoiceId: existing.sourceInvoiceId || ''
+      };
+
       if (!await hasSuperAdminAccess(user)) {
-        let existing = await Payment.findOne({ id }).lean();
-        let originalUpdatedAt = existing?.updatedAt || null;
-        if (!existing) {
-          const legacy = await BusinessRecord.findOne({
-            type: 'payments',
-            $or: [{ recordId: id }, { 'data.id': id }]
-          }).select('recordId data updatedAt').lean();
-          if (legacy?.data) {
-            existing = legacy.data;
-            originalUpdatedAt = legacy.updatedAt || null;
-          }
-        }
-        if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
-        if (existing.sourceInvoiceId) {
-          return res.status(409).json({ error: 'ইনভয়েসের সঙ্গে যুক্ত পেমেন্ট সংশোধন করতে ইনভয়েস আপডেট অনুরোধ দিন।' });
-        }
-        const existingValues = Object.fromEntries(Object.entries(existing).filter(([key]) => (
-          !['_id', '__v', 'createdAt', 'updatedAt'].includes(key)
-        )));
-        const proposed = {
-          ...existingValues,
-          ...paymentValues({ ...existing, ...update, id }),
-          sourceInvoiceId: existing.sourceInvoiceId || ''
-        };
         const approvalRequest = await createApprovalRequest({
           requestType: 'payment_update',
           targetId: id,
@@ -128,14 +126,99 @@ export default async function handler(req, res) {
         });
         return res.status(202).json({ pendingApproval: true, approvalRequest });
       }
-      const saved = await Payment.findOneAndUpdate(
-        { id },
-        { $set: { ...paymentValues({ ...update, id }), session: String(update.session).trim() } },
-        { new: true, runValidators: true }
-      ).lean();
-      if (!saved) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
+
+      if (existing.sourceInvoiceId) {
+        let savedPayment;
+        await withTransactionFallback(async (session) => {
+          const invoiceQuery = Invoice.findOne({ id: existing.sourceInvoiceId });
+          if (session) invoiceQuery.session(session);
+          const invoice = await invoiceQuery.lean();
+          if (!invoice) {
+            const error = new Error('পেমেন্টের সঙ্গে যুক্ত ইনভয়েস পাওয়া যায়নি।');
+            error.statusCode = 409;
+            throw error;
+          }
+          const updatedInvoice = await Invoice.findOneAndUpdate(
+            { id: invoice.id },
+            {
+              $set: {
+                date: proposed.date,
+                session: proposed.session,
+                paidAmount: proposed.paymentMethod === 'credit' ? 0 : proposed.amount,
+                paymentMethod: proposed.paymentMethod
+              }
+            },
+            { ...transactionOptions(session), new: true, runValidators: true }
+          ).lean();
+          if (!updatedInvoice) {
+            const error = new Error('ইনভয়েসের পেমেন্ট আর হালনাগাদ করা যায়নি।');
+            error.statusCode = 409;
+            throw error;
+          }
+          await syncInvoicePayment(updatedInvoice, session);
+          const paymentQuery = Payment.findOne({ id });
+          if (session) paymentQuery.session(session);
+          savedPayment = await paymentQuery.lean();
+          if (!savedPayment) {
+            const legacyQuery = BusinessRecord.findOne({
+              type: 'payments',
+              $or: [{ recordId: id }, { 'data.id': id }]
+            });
+            if (session) legacyQuery.session(session);
+            savedPayment = (await legacyQuery.lean())?.data;
+          }
+        });
+        if (!savedPayment) return res.status(409).json({ error: 'ইনভয়েসের পেমেন্ট আর হালনাগাদ করা যায়নি।' });
+        return res.status(200).json(savedPayment);
+      }
+
+      let saved;
+      await withTransactionFallback(async (session) => {
+        if (currentPayment) {
+          const filter = { id };
+          if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
+          let updateQuery = Payment.findOneAndUpdate(
+            filter,
+            { $set: { ...proposed, session: String(update.session).trim() } },
+            { ...transactionOptions(session), new: true, runValidators: true }
+          );
+          if (session) updateQuery = updateQuery.session(session);
+          saved = await updateQuery.lean();
+          if (!saved) {
+            const error = new Error('পেমেন্টটি ইতোমধ্যে পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+            error.statusCode = 409;
+            throw error;
+          }
+          await BusinessRecord.updateMany(
+            {
+              type: 'payments',
+              $or: [{ recordId: id }, { 'data.id': id }]
+            },
+            { $set: { data: saved } },
+            transactionOptions(session)
+          );
+          return;
+        }
+
+        const filter = { type: 'payments', recordId: legacyRecord.recordId };
+        if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
+        let legacyQuery = BusinessRecord.findOneAndUpdate(
+          filter,
+          { $set: { data: proposed } },
+          { ...transactionOptions(session), new: true }
+        );
+        if (session) legacyQuery = legacyQuery.session(session);
+        const updatedLegacy = await legacyQuery.lean();
+        if (!updatedLegacy) {
+          const error = new Error('পেমেন্টটি ইতোমধ্যে পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+          error.statusCode = 409;
+          throw error;
+        }
+        saved = updatedLegacy.data;
+      });
       return res.status(200).json(saved);
     } catch (error) {
+      if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
       console.error('Payment update failed:', error);
       if (error?.name === 'ValidationError') {
         return res.status(400).json({ error: 'পেমেন্টের তথ্য সঠিক নয়।' });

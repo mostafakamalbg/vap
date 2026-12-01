@@ -124,6 +124,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
   const { products, refreshSharedRecords, currentUser } = useAgro();
   const isSuperAdmin = isSuperAdminRole(currentUser?.role) || currentUser?.isSuperAdmin;
   const canManageUsers = isAdminRole(currentUser?.role);
+  const canReviewPayments = canManageUsers || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canApproveOrders = isSuperAdmin
     || currentUser?.role === LOGISTIC_OFFICER_ROLE
     || currentUser?.role === ASM_ROLE;
@@ -149,7 +150,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
         canManageUsers ? requestJson('/api/users') : Promise.resolve([]),
         canManageUsers ? requestJson('/api/users?status=active') : Promise.resolve([]),
         requestJson('/api/orders'),
-        canManageUsers ? requestJson('/api/approvals') : Promise.resolve([]),
+        canReviewPayments ? requestJson('/api/approvals') : Promise.resolve([]),
         canManageUsers ? requestJson('/api/farmer-opinions?queue=1') : Promise.resolve([])
       ]);
       setPendingUsers(users);
@@ -162,7 +163,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
     } finally {
       setLoading(false);
     }
-  }, [canManageUsers, isSuperAdmin]);
+  }, [canManageUsers, canReviewPayments, isSuperAdmin]);
 
   useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
@@ -303,6 +304,11 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
         body: JSON.stringify({ id: request.id, decision, reason })
       });
       if (decision === 'approved') {
+        if (['officer_payment_submission', 'payment_update'].includes(request.requestType)) {
+          window.alert(request.requestType === 'payment_update'
+            ? 'পেমেন্ট সংশোধন সফলভাবে অনুমোদিত ও হালনাগাদ হয়েছে।'
+            : 'অফিসার জমাকৃত পেমেন্ট অনুমোদিত ও সংরক্ষিত হয়েছে।');
+        }
         const isStockInRequest = ['stock_in_update', 'stock_in_delete'].includes(request.requestType);
         const recordTypes = isStockInRequest
           ? ['products', 'stockInLogs']
@@ -604,13 +610,13 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
         </div>
       </section>
 
-      {canManageUsers && (
+      {canReviewPayments && (
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
             <div className="flex items-center gap-2">
               <ClipboardCheck className="h-5 w-5 text-amber-700" />
               <div>
-                <h2 className="font-black text-slate-900">{isSuperAdmin ? 'সুপার অ্যাডমিন অনুমোদন কিউ' : 'অফিসার পেমেন্ট অনুমোদন কিউ'}</h2>
+                <h2 className="font-black text-slate-900">{isSuperAdmin ? 'সুপার অ্যাডমিন অনুমোদন কিউ' : 'পেমেন্ট অনুমোদন ও সংশোধন কিউ'}</h2>
                 <p className="text-xs text-slate-500">{approvalRequests.length}টি পরিবর্তন পর্যালোচনার অপেক্ষায়</p>
               </div>
             </div>
