@@ -1,5 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Printer, RefreshCw } from 'lucide-react';
+import {
+  Building2,
+  ClipboardList,
+  Percent,
+  Printer,
+  RefreshCw,
+  Target,
+  TrendingUp,
+  Wallet
+} from 'lucide-react';
 import {
   INVOICE_SESSIONS,
   getInvoiceSessionForDate,
@@ -22,6 +31,22 @@ const currentYear = String(new Date().getFullYear());
 const amount = (value) => `৳${formatBDNumber(value)}`;
 const number = (value) => formatBDNumber(value);
 const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const TARGET_SESSION_REPORTS = [
+  {
+    key: 'julyDecember2026',
+    period: 'session',
+    value: 'জুলাই - ডিসেম্বর 2026',
+    targetField: 'sessionTarget',
+    label: 'জুলাই-ডিসেম্বর ২০২৬ টার্গেট ও অর্জন'
+  },
+  {
+    key: 'januaryJune2026',
+    period: 'session',
+    value: 'জানুয়ারি - জুন 2026',
+    targetField: 'sessionTarget',
+    label: 'জানুয়ারি-জুন ২০২৬ টার্গেট ও অর্জন'
+  }
+];
 const percentage = (numerator, denominator) => (
   Number.isFinite(numerator)
   && Number.isFinite(denominator)
@@ -80,6 +105,8 @@ export default function DashboardReports() {
   const [selectedOfficer, setSelectedOfficer] = useState('');
   const [selectedAsm, setSelectedAsm] = useState('');
   const [report, setReport] = useState({ officers: [], asms: [] });
+  const [targetReportsState, setTargetReportsState] = useState({ scope: '', reports: {} });
+  const [targetReportError, setTargetReportError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
@@ -98,6 +125,50 @@ export default function DashboardReports() {
     if (selectedOfficer) params.set('officer', selectedOfficer);
     return params.toString();
   }, [endDate, endSession, period, selectedAsm, selectedOfficer, startDate, startSession, value]);
+  const targetScope = `${selectedAsm}|${selectedOfficer}`;
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadTargetReports = async () => {
+      setTargetReportError('');
+      try {
+        const results = await Promise.all(TARGET_SESSION_REPORTS.map(async (targetReport) => {
+          const params = new URLSearchParams({
+            period: targetReport.period,
+            value: targetReport.value
+          });
+          if (selectedAsm) params.set('asm', selectedAsm);
+          if (selectedOfficer) params.set('officer', selectedOfficer);
+          const result = await requestReport(params.toString());
+          if (!Array.isArray(result?.officers) || result.warnings?.length) {
+            throw new Error('টার্গেট সারাংশের লাইভ তথ্য সম্পূর্ণ পাওয়া যায়নি।');
+          }
+          return [targetReport.key, {
+            target: result.officers.reduce(
+              (sum, officer) => sum + numeric(officer[targetReport.targetField]),
+              0
+            ),
+            achievement: result.officers.reduce(
+              (sum, officer) => sum + numeric(officer.totalNetSales),
+              0
+            )
+          }];
+        }));
+        if (!cancelled) {
+          setTargetReportsState({ scope: targetScope, reports: Object.fromEntries(results) });
+          setTargetReportError('');
+        }
+      } catch (requestError) {
+        if (!cancelled) setTargetReportError(requestError.message);
+      }
+    };
+    loadTargetReports();
+    const intervalId = window.setInterval(loadTargetReports, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [query, refreshIndex, selectedAsm, selectedOfficer, targetScope]);
 
   useEffect(() => {
     let cancelled = false;
@@ -133,6 +204,9 @@ export default function DashboardReports() {
 
   const officers = Array.isArray(report?.officers) ? report.officers : [];
   const asms = Array.isArray(report?.asms) ? report.asms : [];
+  const targetReports = targetReportsState.scope === targetScope
+    ? targetReportsState.reports
+    : {};
   const canSelectOfficer = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE
     || [RSM_ROLE, ASM_ROLE].includes(currentUser?.role);
@@ -176,24 +250,35 @@ export default function DashboardReports() {
     salary: sum.salary + numeric(officer.paymentAndExpense?.salary),
     lc: sum.lc + numeric(officer.paymentAndExpense?.lc),
     received: sum.received + numeric(officer.totalReceivedAmount),
+    companyCollection: sum.companyCollection + numeric(officer.paymentAndExpense?.officePayment),
     dues: sum.dues + numeric(officer.totalAmountDues),
     salesDues: sum.salesDues + numeric(officer.totalSalesDues)
   }), {
     target: 0, lastDue: 0, sales: 0, returns: 0, netSales: 0, previousPlusNetSales: 0,
-    officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0,
+    officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0, companyCollection: 0,
     received: 0, dues: 0,
     salesDues: 0
   });
-  const orderTotals = officers.reduce((sum, officer) => ({
-    total: sum.total + numeric(officer.orderCount),
-    pending: sum.pending + numeric(officer.pendingOrderCount),
-    approved: sum.approved + numeric(officer.approvedOrderCount),
-    rejected: sum.rejected + numeric(officer.rejectedOrderCount)
-  }), { total: 0, pending: 0, approved: 0, rejected: 0 });
   const invoiceCountTotal = officers.reduce(
     (sum, officer) => sum + numeric(officer.invoiceCount),
     0
   );
+  const julyDecemberTargetSummary = targetReports.julyDecember2026 || { target: 0, achievement: 0 };
+  const januaryJuneTargetSummary = targetReports.januaryJune2026 || { target: 0, achievement: 0 };
+  const targetSummaryCards = [
+    ...TARGET_SESSION_REPORTS.map((targetReport) => ({
+      ...targetReport,
+      summary: targetReports[targetReport.key] || { target: 0, achievement: 0 }
+    })),
+    {
+      key: 'year2026',
+      label: 'মোট বার্ষিক টার্গেট ও অর্জন',
+      summary: {
+        target: julyDecemberTargetSummary.target + januaryJuneTargetSummary.target,
+        achievement: julyDecemberTargetSummary.achievement + januaryJuneTargetSummary.achievement
+      }
+    }
+  ];
   const periodLabel = period === 'session-range'
     ? `${startSession} থেকে ${endSession}`
     : period === 'date-range'
@@ -315,66 +400,90 @@ export default function DashboardReports() {
         </label>
       </section>
 
-      {error && (
+      {(error || targetReportError) && (
         <div
           role="alert"
           className={`rounded-lg border px-4 py-3 text-sm font-semibold ${
-            isPartialReport
+            isPartialReport && !targetReportError
               ? 'border-amber-200 bg-amber-50 text-amber-800'
               : 'border-rose-200 bg-rose-50 text-rose-800'
           }`}
         >
-          {error}
+          {[error, targetReportError].filter(Boolean).join(' ')}
         </div>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-xl font-black text-slate-900">KPI Dashboard</h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {[
-            ['অফিসারের সংখ্যা', number(numeric(officers.length))],
-            ['মোট নেট সেলস', amount(numeric(totals.netSales))],
-            ['মোট কালেকশন', amount(numeric(totals.received))],
-            ['মোট খরচ', amount(numeric(totals.expenses))],
-            ['মোট বকেয়া', amount(numeric(totals.dues))],
-            ['মোট ইনভয়েস', number(numeric(invoiceCountTotal))],
-            ['মোট অর্ডার', number(numeric(orderTotals.total))],
-            ['অপেক্ষমাণ অর্ডার', number(numeric(orderTotals.pending))],
-            ['অনুমোদিত অর্ডার', number(numeric(orderTotals.approved))],
-            ['বাতিল অর্ডার', number(numeric(orderTotals.rejected))]
-          ].map(([label, total]) => (
-            <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold text-slate-500">{label}</p>
-              <p className="mt-1 text-lg font-black text-slate-900">{total}</p>
-            </div>
-          ))}
+      <section className="space-y-5">
+        <div>
+          <h2 className="mb-2 text-sm font-black text-slate-800">টার্গেট সারসংক্ষেপ</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {targetSummaryCards.map((targetReport) => {
+              const { summary } = targetReport;
+              return (
+                <div key={targetReport.key} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Target className="h-5 w-5" /></span>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-500">{targetReport.label}</p>
+                    <p className="text-xl font-black text-slate-900">{amount(summary.target)}</p>
+                    <p className="text-[11px] font-semibold text-emerald-700">
+                      অর্জন: {amount(summary.achievement)} • {percentage(summary.achievement, summary.target)}%
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-        {selected && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <h2 className="mb-2 text-sm font-black text-slate-800">লেনদেন সারসংক্ষেপ</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {[
-              [`Jan-June ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(numeric(selected.yearlyTarget) - numeric(selected.julyDecemberTarget))],
-              [`July-December ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(numeric(selected.julyDecemberTarget))],
-              ['Combined Two-Session / Yearly Target', amount(numeric(selected.yearlyTarget))],
-              ['Session Target', amount(numeric(selected.sessionTarget))],
-              ['Sales Achievement', `${amount(numeric(selected.totalNetSales))} • ${number(numeric(selected.salesPercentage))}%`],
-              ['Total Invoices', number(numeric(selected.invoiceCount))],
-              ['Total Orders', number(numeric(selected.orderCount))],
-              ['Pending Orders', number(numeric(selected.pendingOrderCount))],
-              ['Approved Orders', number(numeric(selected.approvedOrderCount))],
-              ['Rejected Orders', number(numeric(selected.rejectedOrderCount))],
-              ['মোট খরচ', amount(numeric(selected.totalExpenses))],
-              ['Total Dues', amount(numeric(selected.totalAmountDues))],
-              ['Total Net Sales', amount(numeric(selected.totalNetSales))],
-              ['Total Sales Dues', amount(numeric(selected.totalSalesDues))],
-              ['Collection / Payment', `${amount(numeric(selected.totalReceivedAmount))} • ${number(numeric(selected.paymentPercentage))}%`]
-            ].map(([label, total]) => (
-              <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p className="text-xs font-semibold text-slate-500">{label}</p>
-                <p className="mt-1 text-lg font-black text-slate-900">{total}</p>
+              ['মোট বিক্রয় চালান', number(invoiceCountTotal), ClipboardList],
+              ['মোট বিক্রয় মূল্য', amount(totals.sales), TrendingUp],
+              ['মোট ফেরত মূল্য', amount(totals.returns), TrendingUp],
+              ['মোট নিট বিক্রয়', amount(totals.netSales), TrendingUp],
+              ['মোট বকেয়া', amount(totals.dues), Wallet]
+            ].map(([label, total, Icon]) => (
+              <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
               </div>
             ))}
           </div>
-        )}
+        </div>
+        <div>
+          <h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট বিবরণ</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              ['অফিস পেমেন্ট', amount(totals.officePayment), Building2],
+              ['ভাড়া / Fare', amount(totals.fare), TrendingUp],
+              ['বেতন / Salary', amount(totals.salary), Wallet],
+              ['L/C খরচ', amount(totals.lc), TrendingUp],
+              ['মোট পেমেন্ট ও খরচ', amount(totals.expenses), Wallet]
+            ].map(([label, total, Icon]) => (
+              <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div>
+          <h2 className="mb-2 text-sm font-black text-slate-800">পারফরম্যান্স ও খরচ সারাংশ</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['মোট কালেকশন', amount(totals.received), Wallet],
+              ['মোট কোম্পানি কালেকশন', amount(totals.companyCollection), Building2],
+              ['সেলস পারফরম্যান্স %', `${percentage(totals.previousPlusNetSales, totals.target)}%`, TrendingUp],
+              ['কালেকশন পারফরম্যান্স %', `${percentage(totals.received, totals.previousPlusNetSales)}%`, Percent]
+            ].map(([label, total, Icon]) => (
+              <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       <section data-report-print="master" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
