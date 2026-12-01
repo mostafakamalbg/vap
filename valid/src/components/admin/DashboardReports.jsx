@@ -5,6 +5,7 @@ import {
   Percent,
   Printer,
   RefreshCw,
+  ShieldCheck,
   Target,
   TrendingUp,
   Wallet
@@ -18,12 +19,13 @@ import {
 import { useAgro } from '../../context/AgroContext';
 import { readJsonResponse } from '../../utils/api';
 import CompanyLetterhead from './CompanyLetterhead';
+import StockInApprovalDetails from './StockInApprovalDetails';
 import { formatBDNumber } from '../../utils/bengali';
 import {
   isAdminRole,
-  LOGISTIC_OFFICER_ROLE,
   RSM_ROLE,
-  ASM_ROLE
+  ASM_ROLE,
+  isSuperAdminRole
 } from '../../../shared/roles';
 
 const currentMonth = new Date().toISOString().slice(0, 7);
@@ -94,7 +96,7 @@ function printReportSection(section) {
   window.setTimeout(cleanup, 1000);
 }
 
-export default function DashboardReports() {
+export default function DashboardReports({ onNavigate }) {
   const { currentUser } = useAgro();
   const [period, setPeriod] = useState('all');
   const [value, setValue] = useState('ALL');
@@ -110,6 +112,10 @@ export default function DashboardReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
+  const [approvalRequests, setApprovalRequests] = useState([]);
+  const [approvalError, setApprovalError] = useState('');
+  const [approvalQueueLoaded, setApprovalQueueLoaded] = useState(false);
+  const isSuperAdmin = isSuperAdminRole(currentUser?.role) || Boolean(currentUser?.isSuperAdmin);
 
   const query = useMemo(() => {
     const params = new URLSearchParams({ period, value });
@@ -202,13 +208,44 @@ export default function DashboardReports() {
     };
   }, [query, refreshIndex]);
 
+  useEffect(() => {
+    if (!isSuperAdmin) {
+      setApprovalRequests([]);
+      setApprovalError('');
+      setApprovalQueueLoaded(false);
+      return undefined;
+    }
+
+    let cancelled = false;
+    const loadApprovalQueue = async () => {
+      try {
+        const result = await readJsonResponse(await fetch('/api/approvals', { cache: 'no-store' }));
+        if (!Array.isArray(result)) throw new Error('অনুমোদন তালিকার তথ্য সঠিক নয়।');
+        if (!cancelled) {
+          setApprovalRequests(result.filter((request) => (
+            ['stock_in_update', 'stock_in_delete'].includes(request.requestType)
+          )));
+          setApprovalQueueLoaded(true);
+          setApprovalError('');
+        }
+      } catch (requestError) {
+        if (!cancelled) setApprovalError(requestError.message);
+      }
+    };
+    loadApprovalQueue();
+    const intervalId = window.setInterval(loadApprovalQueue, 30000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+    };
+  }, [isSuperAdmin, refreshIndex]);
+
   const officers = Array.isArray(report?.officers) ? report.officers : [];
   const asms = Array.isArray(report?.asms) ? report.asms : [];
   const targetReports = targetReportsState.scope === targetScope
     ? targetReportsState.reports
     : {};
   const canSelectOfficer = isAdminRole(currentUser?.role)
-    || currentUser?.role === LOGISTIC_OFFICER_ROLE
     || [RSM_ROLE, ASM_ROLE].includes(currentUser?.role);
   const selected = canSelectOfficer
     ? officers.find((officer) => (
@@ -252,11 +289,13 @@ export default function DashboardReports() {
     received: sum.received + numeric(officer.totalReceivedAmount),
     companyCollection: sum.companyCollection + numeric(officer.paymentAndExpense?.officePayment),
     dues: sum.dues + numeric(officer.totalAmountDues),
-    salesDues: sum.salesDues + numeric(officer.totalSalesDues)
+    salesDues: sum.salesDues + numeric(officer.totalSalesDues),
+    cashAmount: sum.cashAmount + numeric(officer.cashAmount),
+    nonCashAmount: sum.nonCashAmount + numeric(officer.nonCashAmount)
   }), {
     target: 0, lastDue: 0, sales: 0, returns: 0, netSales: 0, previousPlusNetSales: 0,
     officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0, companyCollection: 0,
-    received: 0, dues: 0,
+    received: 0, dues: 0, cashAmount: 0, nonCashAmount: 0,
     salesDues: 0
   });
   const invoiceCountTotal = officers.reduce(
@@ -289,6 +328,7 @@ export default function DashboardReports() {
     ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : period === 'year' ? value : value;
   const isPartialReport = error.startsWith('কিছু রিপোর্ট উৎস');
+  const stockInApprovalRequests = approvalRequests;
 
   const setPeriodType = (nextPeriod) => {
     setPeriod(nextPeriod);
@@ -485,6 +525,81 @@ export default function DashboardReports() {
           </div>
         </div>
       </section>
+
+      {isSuperAdmin && (
+        <>
+          <section aria-label="ক্যাশ সারাংশ" className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div>
+              <h2 className="text-sm font-black text-slate-800">ক্যাশ দৃশ্যমানতা • {periodLabel}</h2>
+              <p className="text-xs text-slate-500">উপরের সময়সীমা ও অফিসার/ASM ফিল্টার অনুযায়ী লাইভ পেমেন্ট পদ্ধতি-ভিত্তিক মোট</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[
+                ['নগদ লেনদেন', totals.cashAmount, Wallet],
+                ['ব্যাংক / মোবাইল / অন্যান্য', totals.nonCashAmount, Building2]
+              ].map(([label, total, Icon]) => (
+                <article key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                  <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{amount(total)}</p></div>
+                </article>
+              ))}
+            </div>
+          </section>
+
+          <section aria-label="স্টক-ইন অনুমোদন KPI" className="rounded-xl border border-amber-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-700"><ShieldCheck className="h-5 w-5" /></span>
+                <div>
+                  <h2 className="text-sm font-bold text-slate-600">স্টক-ইন পরিবর্তনের অনুমোদন অপেক্ষমাণ</h2>
+                  <p className="text-xs text-slate-500">সংশোধন ও মুছে ফেলার অনুরোধ • লাইভ</p>
+                </div>
+              </div>
+              <p className="text-3xl font-black text-amber-800">
+                {approvalQueueLoaded ? number(stockInApprovalRequests.length) : '—'}
+              </p>
+            </div>
+          </section>
+
+          <section aria-label="স্টক-ইন অনুমোদন সারি" className="overflow-hidden rounded-xl border border-amber-200 bg-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-amber-100 bg-amber-50 px-5 py-4">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="h-5 w-5 text-amber-700" />
+                <div>
+                  <h2 className="font-black text-slate-900">স্টক-ইন পরিবর্তন • দ্রুত পর্যালোচনা</h2>
+                  <p className="text-xs text-slate-600">{number(stockInApprovalRequests.length)}টি সংশোধন/মুছে ফেলার অনুরোধ অপেক্ষমাণ</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => onNavigate?.('admin-access')} className="rounded-lg bg-amber-700 px-3 py-2 text-xs font-bold text-white hover:bg-amber-800">
+                অনুমোদন প্যানেল খুলুন
+              </button>
+            </div>
+            {approvalError && <p role="alert" className="m-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{approvalError}</p>}
+            <div className="divide-y divide-slate-100">
+              {stockInApprovalRequests.map((request) => (
+                <article key={request.id} className="space-y-3 px-5 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-bold text-slate-900">
+                      {request.requestType === 'stock_in_delete' ? 'স্টক-ইন চালান মুছে ফেলা' : 'স্টক-ইন চালান সংশোধন'} • {request.targetId}
+                    </p>
+                    <span className="rounded-full bg-amber-100 px-3 py-1 text-[11px] font-bold text-amber-800">
+                      {request.status === 'processing_super_admin_approval' ? 'প্রয়োগ হচ্ছে' : 'অনুমোদন অপেক্ষমাণ'}
+                    </span>
+                  </div>
+                  <p className="text-xs text-slate-500">
+                    জমাদানকারী: {request.submittedBy || 'নাম নেই'} ({request.submittedByRole || 'পদবি নেই'})
+                    {request.submittedAt ? ` • ${new Date(request.submittedAt).toLocaleString('bn-BD')}` : ''}
+                  </p>
+                  <StockInApprovalDetails request={request} />
+                </article>
+              ))}
+              {!approvalError && stockInApprovalRequests.length === 0 && (
+                <p className="px-5 py-7 text-center text-sm text-slate-500">কোনো স্টক-ইন অনুমোদন অপেক্ষমাণ নেই।</p>
+              )}
+            </div>
+          </section>
+        </>
+      )}
 
       <section data-report-print="master" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <DashboardPrintHeader title="লাইভ অফিসার পারফরম্যান্স রিপোর্ট" periodLabel={periodLabel} />

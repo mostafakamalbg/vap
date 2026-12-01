@@ -17,6 +17,7 @@ import {
   canonicalizePaymentType,
   PAYMENT_TYPE_FIELDS,
   PAYMENT_TYPES,
+  normalizePaymentMethod,
   resolvePaymentRecordType
 } from '../shared/paymentMethods.js';
 import {
@@ -32,7 +33,7 @@ import {
   LEGACY_INVOICE_SESSION,
   normalizeSessionText
 } from '../shared/sessions.js';
-import { ADMIN_ROLES, ASM_ROLE, LOGISTIC_OFFICER_ROLE, RSM_ROLE } from '../shared/roles.js';
+import { ADMIN_ROLES, ASM_ROLE, RSM_ROLE } from '../shared/roles.js';
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
@@ -291,6 +292,38 @@ function reportOwnerField(field, dealerFields) {
 }
 
 function invoicePipeline(match, { openingBalance = false } = {}) {
+  const paidAmount = {
+    $convert: {
+      input: '$paidAmount',
+      to: 'double',
+      onError: 0,
+      onNull: 0
+    }
+  };
+  const paymentMethod = {
+    $toLower: {
+      $trim: {
+        input: {
+          $convert: {
+            input: { $ifNull: ['$paymentMethod', 'cash'] },
+            to: 'string',
+            onError: 'cash',
+            onNull: 'cash'
+          }
+        }
+      }
+    }
+  };
+  const isNonCashPaymentMethod = {
+    $or: [
+      { $eq: [paymentMethod, 'credit'] },
+      { $regexMatch: { input: paymentMethod, regex: 'ক্রেডিট' } },
+      { $eq: [paymentMethod, 'mobile_banking'] },
+      { $regexMatch: { input: paymentMethod, regex: 'মোবাইল|বিকাশ' } },
+      { $eq: [paymentMethod, 'bank'] },
+      { $regexMatch: { input: paymentMethod, regex: 'ব্যাংক' } }
+    ]
+  };
   return [
     {
       $match: {
@@ -370,6 +403,34 @@ function invoicePipeline(match, { openingBalance = false } = {}) {
         },
         invoicePaid: {
           $sum: { $cond: [{ $eq: ['$invoiceType', 'dealer_return'] }, 0, { $ifNull: ['$paidAmount', 0] }] }
+        },
+        cashAmount: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ['$invoiceType', 'dealer_return'] },
+                  { $not: [isNonCashPaymentMethod] }
+                ]
+              },
+              paidAmount,
+              0
+            ]
+          }
+        },
+        nonCashAmount: {
+          $sum: {
+            $cond: [
+              {
+                $and: [
+                  { $ne: ['$invoiceType', 'dealer_return'] },
+                  isNonCashPaymentMethod
+                ]
+              },
+              paidAmount,
+              0
+            ]
+          }
         },
         invoiceCount: { $sum: 1 },
         recordedPreviousDue: { $first: { $ifNull: ['$previousDue', 0] } }
@@ -771,13 +832,20 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
       officePayment: 0,
       salary: 0,
       fare: 0,
-      lc: 0
+      lc: 0,
+      cashAmount: 0,
+      nonCashAmount: 0
     };
     const type = resolvePaymentRecordType(payment)
       || (!getPaymentRecordTypeValue(payment) ? 'dealer_collection' : '');
     const typeField = EXPENSE_FIELDS[canonicalizePaymentType(type)];
     const amount = getPaymentAmount(payment);
     if (typeField) group[typeField] += amount;
+    if (normalizePaymentMethod(payment.paymentMethod) === 'cash') {
+      group.cashAmount += amount;
+    } else {
+      group.nonCashAmount += amount;
+    }
     groups.set(key, group);
   });
 }
@@ -794,7 +862,7 @@ export default async function handler(req, res) {
   const user = await authorize(
     req,
     res,
-    [...ADMIN_ROLES, ...HIERARCHY_ROLE_VALUES, LOGISTIC_OFFICER_ROLE]
+    [...ADMIN_ROLES, ...HIERARCHY_ROLE_VALUES]
   );
   if (!user) return;
 
@@ -1205,6 +1273,14 @@ export default async function handler(req, res) {
         0
       );
       const totalReceivedAmount = roundAmount(totalExpenses + actualCollections);
+      const cashAmount = roundAmount(
+        periodOfficerInvoices.reduce((sum, row) => sum + roundAmount(row.cashAmount), 0)
+        + periodOfficerPayments.reduce((sum, row) => sum + roundAmount(row.cashAmount), 0)
+      );
+      const nonCashAmount = roundAmount(
+        periodOfficerInvoices.reduce((sum, row) => sum + roundAmount(row.nonCashAmount), 0)
+        + periodOfficerPayments.reduce((sum, row) => sum + roundAmount(row.nonCashAmount), 0)
+      );
       const session = period === 'session'
         ? value
         : period === 'month'
@@ -1252,6 +1328,8 @@ export default async function handler(req, res) {
         paymentAndExpense: Object.fromEntries(
           Object.entries(expenses).map(([field, amount]) => [field, roundAmount(amount)])
         ),
+        cashAmount,
+        nonCashAmount,
         totalReceivedAmount,
         totalAmountDues: roundAmount(previousPlusNetSales - totalReceivedAmount),
         totalNetSales: roundAmount(totalNetSales),

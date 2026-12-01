@@ -10,9 +10,12 @@ import { normalizeOfficerCode } from '../shared/codes.js';
 import {
   ADMIN_ROLE_VALUES,
   SUPER_ADMIN_ROLE,
+  SUPER_ADMIN_ROLE_ALIASES,
   isActiveUserStatus,
   isAdminRole,
+  matchesExpectedRole,
   normalizeAdminRole,
+  normalizeRole,
   normalizeUserStatus
 } from '../shared/roles.js';
 
@@ -110,7 +113,9 @@ export async function hasSuperAdminAccess(user) {
   if (!email) return false;
   const primarySeat = await AdminSeat.findById(1).select('email').lean();
   if (primarySeat) return String(primarySeat.email || '').trim().toLowerCase() === email;
-  const primaryRoleUser = await User.findOne({ role: SUPER_ADMIN_ROLE })
+  const primaryRoleUser = await User.findOne({
+    role: { $in: [SUPER_ADMIN_ROLE, ...SUPER_ADMIN_ROLE_ALIASES] }
+  })
     .sort({ createdAt: 1, _id: 1 })
     .select('email')
     .lean();
@@ -133,8 +138,11 @@ export async function hasSuperAdminAccess(user) {
 }
 
 export async function normalizeUser(user) {
-  if (isAdminRole(user.role)) {
-    user.role = normalizeAdminRole(user.role, await hasSuperAdminAccess(user));
+  const role = normalizeRole(user.role);
+  if (isAdminRole(role)) {
+    user.role = normalizeAdminRole(role, await hasSuperAdminAccess(user));
+  } else {
+    user.role = role;
   }
   user.status = normalizeUserStatus(user.status);
   return user;
@@ -147,9 +155,7 @@ export async function authorize(req, res, allowedRoles) {
       res.status(401).json({ error: 'লগইন করুন।' });
       return null;
     }
-    if (allowedRoles && !allowedRoles.some((role) => (
-      role === user.role || (isAdminRole(role) && isAdminRole(user.role))
-    ))) {
+    if (allowedRoles && !allowedRoles.some((role) => matchesExpectedRole(role, user.role))) {
       res.status(403).json({ error: 'এই কাজের অনুমতি নেই।' });
       return null;
     }
@@ -176,7 +182,7 @@ export function publicUser(user, isSuperAdmin = false) {
     rsmId: user.rsmId ? String(user.rsmId) : '',
     asmId: user.asmId ? String(user.asmId) : '',
     phone: user.phone || '',
-    isSuperAdmin: isSuperAdmin || user.role === SUPER_ADMIN_ROLE
+    isSuperAdmin: isSuperAdmin || normalizeRole(user.role) === SUPER_ADMIN_ROLE
   };
 }
 

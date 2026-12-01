@@ -10,11 +10,14 @@ import {
   RSM_ROLE,
   ASM_ROLE,
   SO_ROLE,
+  isDataWriterRole,
   isActiveUserStatus,
   isAdminRole,
   isHierarchyRole,
+  isLogisticOfficerRole,
   matchesExpectedRole,
   normalizeAdminRole,
+  normalizeRole,
   normalizeUserStatus
 } from './roles.js';
 
@@ -54,11 +57,29 @@ test('new role types preserve admin and reporting authorization categories', () 
   assert.equal(matchesExpectedRole('officer', LOGISTIC_OFFICER_ROLE), true);
 });
 
+test('role aliases normalize consistently for login, routing, and write permissions', () => {
+  for (const role of ['general_admin', 'general admin', 'Admin', 'admin']) {
+    assert.equal(isAdminRole(role), true);
+    assert.equal(matchesExpectedRole(ADMIN_ROLE, role), true);
+  }
+  assert.equal(normalizeRole('general_admin'), GENERAL_ADMIN_ROLE);
+  assert.equal(normalizeRole('ADMIN'), ADMIN_ROLE);
+
+  for (const role of ['logistic_officer', 'Logistic Officer', 'logistics']) {
+    assert.equal(normalizeRole(role), LOGISTIC_OFFICER_ROLE);
+    assert.equal(isLogisticOfficerRole(role), true);
+    assert.equal(isDataWriterRole(role), true);
+    assert.equal(matchesExpectedRole(LOGISTIC_OFFICER_ROLE, role), true);
+  }
+  assert.equal(matchesExpectedRole(SUPER_ADMIN_ROLE, 'general_admin'), false);
+});
+
 test('business-write access excludes hierarchy and dealer roles', () => {
   assert.ok(DATA_WRITE_ROLES.includes(SUPER_ADMIN_ROLE));
   assert.ok(DATA_WRITE_ROLES.includes(ADMIN_ROLE));
   assert.ok(DATA_WRITE_ROLES.includes(LOGISTIC_OFFICER_ROLE));
   for (const role of [RSM_ROLE, ASM_ROLE, SO_ROLE, 'officer', 'Dealer']) {
     assert.equal(DATA_WRITE_ROLES.includes(role), false);
+    assert.equal(isDataWriterRole(role), false);
   }
 });

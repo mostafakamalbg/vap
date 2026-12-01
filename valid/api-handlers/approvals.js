@@ -19,7 +19,11 @@ import {
 } from '../lib/stockInMutations.js';
 import { applyStockInRevisionChanges } from '../shared/stockInRevisions.js';
 import { canonicalizePaymentType, resolvePaymentRecordType } from '../shared/paymentMethods.js';
-import { LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
+import {
+  LOGISTIC_OFFICER_ROLE,
+  isAdminRole,
+  isLogisticOfficerRole
+} from '../shared/roles.js';
 
 function fail(statusCode, message) {
   const error = new Error(message);
@@ -255,6 +259,20 @@ export default async function handler(req, res) {
   if (!user) return;
   try {
     if (req.method === 'GET') {
+      if (req.query?.summary === 'stock-in-pending') {
+        if (!isLogisticOfficerRole(user.role) && !await hasSuperAdminAccess(user)) {
+          return res.status(403).json({ error: 'এই অনুমোদন সারাংশ দেখার অনুমতি নেই।' });
+        }
+        const pendingStockInCount = await BusinessRecord.countDocuments({
+          type: 'approvalRequests',
+          'data.requestType': { $in: ['stock_in_update', 'stock_in_delete'] },
+          'data.status': {
+            $in: ['pending_super_admin_approval', 'processing_super_admin_approval']
+          }
+        });
+        return res.status(200).json({ pendingStockInCount });
+      }
+
       const filter = {
         type: 'approvalRequests',
         'data.status': {
@@ -296,7 +314,7 @@ export default async function handler(req, res) {
         'payment_update'
       ].includes(record.data.requestType);
       const canApprovePayments = isAdminRole(user.role)
-        || user.role === LOGISTIC_OFFICER_ROLE
+        || isLogisticOfficerRole(user.role)
         || await hasSuperAdminAccess(user);
       if ((!isPaymentApproval && !await hasSuperAdminAccess(user))
         || (isPaymentApproval && !canApprovePayments)) {

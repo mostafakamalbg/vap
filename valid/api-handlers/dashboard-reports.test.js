@@ -49,6 +49,25 @@ test('payment aggregation applies shared category precedence and blank-category 
   assert.match(serializedTypeExpression, /purpose/);
 });
 
+test('live payment summaries retain cash and non-cash totals within the selected scope', () => {
+  const groups = new Map();
+  addPaymentRows(groups, [
+    { id: 'cash', date: '2026-10-01', officerId: 'SO-01', paymentType: 'dealer_collection', amount: 100, paymentMethod: 'cash' },
+    { id: 'bank', date: '2026-10-01', officerId: 'SO-01', paymentType: 'dealer_collection', amount: 50, paymentMethod: 'bank' }
+  ], {
+    period: 'all',
+    periodValue: 'ALL',
+    periodRange: getPeriodRange('all', 'ALL'),
+    beforePeriod: false,
+    scope: { global: true }
+  });
+
+  const group = [...groups.values()][0];
+  assert.equal(group.cashAmount, 100);
+  assert.equal(group.nonCashAmount, 50);
+  assert.match(JSON.stringify(legacyInvoicePipeline({})), /cashAmount/);
+});
+
 test('payment aggregation keeps both session filters and hierarchy owner scope', () => {
   const match = {
     $and: [

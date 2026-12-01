@@ -20,15 +20,14 @@ import { useAgro } from '../context/AgroContext';
 import { UI_THEMES, useUiPreferences } from '../context/UiPreferencesContext';
 import { HOTLINE_NUMBER } from '../../shared/companyContact';
 import {
-  ADMIN_ROLE,
   DEALER_ROLE,
-  SUPER_ADMIN_ROLE,
   ASM_ROLE,
-  LOGISTIC_OFFICER_ROLE,
   RSM_ROLE,
   SO_ROLE,
   OFFICER_ROLE,
-  isAdminRole
+  isAdminRole,
+  isLogisticOfficerRole,
+  isSuperAdminRole
 } from '../../shared/roles';
 
 export default function Navbar({ activeTab, setActiveTab }) {
@@ -74,16 +73,16 @@ export default function Navbar({ activeTab, setActiveTab }) {
           { id: 'dashboard-reports', label: 'অধীনস্থ অফিসার রিপোর্ট', icon: FileText },
           { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
         ]
-      : currentUser?.role === LOGISTIC_OFFICER_ROLE
+      : isLogisticOfficerRole(currentUser?.role)
         ? [
             ...publicItems,
+            { id: 'logistic-dashboard', label: 'লজিস্টিক ড্যাশবোর্ড', icon: Package },
             { id: 'admin-access', label: t('nav.adminApproval'), icon: UserCheck },
             { id: 'invoice-list', label: t('nav.invoiceHistory'), icon: FileText },
             { id: 'inventory', label: t('nav.stock'), icon: Package },
             { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
             { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
-            { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText },
-            { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText }
+            { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
           ]
         : [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
       ? [
@@ -236,7 +235,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
               <LogOut className="h-4 w-4" /><span className="hidden min-[380px]:inline">{t('nav.logout')}</span>
             </button>
           )}
-          {currentUser?.role === SUPER_ADMIN_ROLE && currentUser.isSuperAdmin && (
+          {isSuperAdminRole(currentUser?.role) && currentUser.isSuperAdmin && (
             <button
             onClick={() => handleNavClick('new-invoice')}
             aria-label={t('nav.newInvoice')}
@@ -303,7 +302,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           )}
           {currentUser && (
             <div className="mt-2 border-t border-slate-100 px-2 pt-3 text-xs text-slate-500">
-              {t('nav.loggedIn')} <strong className="text-slate-700">{currentUser.name}</strong> ({currentUser.role === SUPER_ADMIN_ROLE ? t('nav.superAdmin') : currentUser.role === ADMIN_ROLE ? t('nav.admin') : currentUser.role})
+              {t('nav.loggedIn')} <strong className="text-slate-700">{currentUser.name}</strong> ({isSuperAdminRole(currentUser.role) ? t('nav.superAdmin') : isAdminRole(currentUser.role) ? t('nav.admin') : currentUser.role})
             </div>
           )}
         </div>

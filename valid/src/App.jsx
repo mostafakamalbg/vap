@@ -7,6 +7,7 @@ import AboutCompany from './components/public/AboutCompany';
 import Footer from './components/public/Footer';
 import AuthPage from './components/AuthPage';
 import OfficerDashboard from './components/OfficerDashboard';
+import LogisticDashboard from './components/LogisticDashboard';
 import DealerAccess from './components/DealerAccess';
 import DealerLedgerPortal from './components/DealerLedgerPortal';
 import DamageReturns from './components/admin/DamageReturns';
@@ -27,11 +28,11 @@ import FactoryDataReset from './components/admin/FactoryDataReset';
 import {
   ASM_ROLE,
   DEALER_ROLE,
-  LOGISTIC_OFFICER_ROLE,
   OFFICER_ROLE,
   RSM_ROLE,
   SO_ROLE,
-  isAdminRole
+  isAdminRole,
+  isLogisticOfficerRole
 } from '../shared/roles';
 
 function AppContent() {
@@ -74,17 +75,17 @@ function AppContent() {
       ];
       setActiveTab((currentUser?.role === ASM_ROLE && tab === 'admin-access')
         || reportTabs.includes(tab) ? tab : 'dashboard-reports');
-    } else if (currentUser?.role === LOGISTIC_OFFICER_ROLE) {
+    } else if (isLogisticOfficerRole(currentUser?.role)) {
       setActiveTab([
+        'logistic-dashboard',
         'admin-access',
         'inventory',
         'invoice-list',
         'new-invoice',
         'dealer-ledger',
         'damage-returns',
-        'monthly-sales-reports',
-        'dashboard-reports'
-      ].includes(tab) ? tab : 'inventory');
+        'monthly-sales-reports'
+      ].includes(tab) ? tab : 'logistic-dashboard');
     } else if (currentUser?.role === DEALER_ROLE) {
       setActiveTab(tab === 'dealer-ledger-portal' ? tab : 'dealer-ledger-portal');
     } else if ([OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)) {
@@ -106,13 +107,13 @@ function AppContent() {
 
   const handleLoginSuccess = (user) => {
     setActiveTab(isAdminRole(user.role)
-      ? 'admin-access'
+      ? 'dashboard-reports'
       : user.role === ASM_ROLE
-        ? 'admin-access'
+        ? 'dashboard-reports'
         : user.role === RSM_ROLE
           ? 'dashboard-reports'
-        : user.role === LOGISTIC_OFFICER_ROLE
-          ? 'admin-access'
+        : isLogisticOfficerRole(user.role)
+          ? 'logistic-dashboard'
         : user.role === DEALER_ROLE
           ? 'dealer-ledger-portal'
           : 'officer-dashboard');
@@ -203,7 +204,16 @@ function AppContent() {
     if (activeTab === 'damage-returns') return <DamageReturns />;
     if (activeTab === 'dealer-ledger') return <DealerLedger />;
     if (activeTab === 'officer-tracking') return <OfficerPerformance />;
-    if (activeTab === 'dashboard-reports') return <DashboardReports />;
+    if (activeTab === 'logistic-dashboard') {
+      return isLogisticOfficerRole(currentUser?.role)
+        ? <LogisticDashboard onNavigate={handleNavigate} />
+        : <Home onNavigate={handleNavigate} />;
+    }
+    if (activeTab === 'dashboard-reports') {
+      return isLogisticOfficerRole(currentUser?.role)
+        ? <LogisticDashboard onNavigate={handleNavigate} />
+        : <DashboardReports onNavigate={handleNavigate} />;
+    }
     if (activeTab === 'data-management') return <AdminDataManagement />;
     if (activeTab === 'factory-reset') return <FactoryDataReset />;
     if (activeTab === 'sales-agreements') return <SalesAgreement />;

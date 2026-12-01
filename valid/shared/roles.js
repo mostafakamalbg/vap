@@ -4,6 +4,12 @@ export const SUPER_ADMIN_ROLE_ALIASES = Object.freeze([
   'superadmin',
   'super admin'
 ]);
+export const GENERAL_ADMIN_ROLE_ALIASES = Object.freeze(['general_admin']);
+export const LOGISTIC_OFFICER_ROLE_ALIASES = Object.freeze([
+  'logistic_officer',
+  'logistic officer',
+  'logistics'
+]);
 export const ADMIN_ROLE = 'Admin';
 export const OFFICER_ROLE = 'officer';
 export const LEGACY_ADMIN_ROLE = 'admin';
@@ -26,11 +32,13 @@ export const ADMIN_ROLES = Object.freeze([
 export const ADMIN_ROLE_VALUES = Object.freeze([
   ...ADMIN_ROLES,
   ...SUPER_ADMIN_ROLE_ALIASES,
+  ...GENERAL_ADMIN_ROLE_ALIASES,
   LEGACY_ADMIN_ROLE
 ]);
 export const DATA_WRITE_ROLES = Object.freeze([
   ...ADMIN_ROLE_VALUES,
-  LOGISTIC_OFFICER_ROLE
+  LOGISTIC_OFFICER_ROLE,
+  ...LOGISTIC_OFFICER_ROLE_ALIASES
 ]);
 export const HIERARCHY_ROLE_VALUES = Object.freeze([
   RSM_ROLE,
@@ -42,6 +50,7 @@ export const USER_ROLE_VALUES = Object.freeze([
   ...ADMIN_ROLE_VALUES,
   ...HIERARCHY_ROLE_VALUES,
   LOGISTIC_OFFICER_ROLE,
+  ...LOGISTIC_OFFICER_ROLE_ALIASES,
   DEALER_ROLE
 ]);
 export const LEGACY_ACTIVE_STATUSES = Object.freeze([
@@ -56,32 +65,59 @@ export const USER_STATUS_VALUES = Object.freeze([
   ...LEGACY_ACTIVE_STATUSES
 ]);
 
+const ROLE_ALIASES = new Map([
+  [SUPER_ADMIN_ROLE, SUPER_ADMIN_ROLE],
+  ...SUPER_ADMIN_ROLE_ALIASES.map((alias) => [alias, SUPER_ADMIN_ROLE]),
+  [ADMIN_ROLE.toLowerCase(), ADMIN_ROLE],
+  [LEGACY_ADMIN_ROLE, ADMIN_ROLE],
+  [GENERAL_ADMIN_ROLE.toLowerCase(), GENERAL_ADMIN_ROLE],
+  ...GENERAL_ADMIN_ROLE_ALIASES.map((alias) => [alias, GENERAL_ADMIN_ROLE]),
+  [MD_ROLE.toLowerCase(), MD_ROLE],
+  [CHAIRMAN_ROLE.toLowerCase(), CHAIRMAN_ROLE],
+  [LOGISTIC_OFFICER_ROLE.toLowerCase(), LOGISTIC_OFFICER_ROLE],
+  ...LOGISTIC_OFFICER_ROLE_ALIASES.map((alias) => [alias, LOGISTIC_OFFICER_ROLE]),
+  [RSM_ROLE.toLowerCase(), RSM_ROLE],
+  [ASM_ROLE.toLowerCase(), ASM_ROLE],
+  [SO_ROLE.toLowerCase(), SO_ROLE],
+  [OFFICER_ROLE, OFFICER_ROLE],
+  [DEALER_ROLE.toLowerCase(), DEALER_ROLE]
+]);
+
+export function normalizeRole(role) {
+  const rawRole = String(role || '').normalize('NFKC').trim();
+  const alias = rawRole.toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+  return ROLE_ALIASES.get(alias) || rawRole;
+}
+
 export function isAdminRole(role) {
-  return ADMIN_ROLE_VALUES.includes(role) || isSuperAdminRole(role);
+  const normalizedRole = normalizeRole(role);
+  return ADMIN_ROLE_VALUES.includes(normalizedRole) || isSuperAdminRole(normalizedRole);
 }
 
 export function isHierarchyRole(role) {
-  return HIERARCHY_ROLE_VALUES.includes(role);
+  return HIERARCHY_ROLE_VALUES.includes(normalizeRole(role));
 }
 
 export function isSalesOfficerRole(role) {
-  return role === SO_ROLE || role === OFFICER_ROLE;
+  const normalizedRole = normalizeRole(role);
+  return normalizedRole === SO_ROLE || normalizedRole === OFFICER_ROLE;
+}
+
+export function isLogisticOfficerRole(role) {
+  return normalizeRole(role) === LOGISTIC_OFFICER_ROLE;
 }
 
 export function isCoreAdminRole(role) {
-  return [SUPER_ADMIN_ROLE, ADMIN_ROLE, LEGACY_ADMIN_ROLE].includes(role)
+  return [SUPER_ADMIN_ROLE, ADMIN_ROLE].includes(normalizeRole(role))
     || isSuperAdminRole(role);
 }
 
 export function isDataWriterRole(role) {
-  return DATA_WRITE_ROLES.includes(role);
+  return isAdminRole(role) || isLogisticOfficerRole(role);
 }
 
 export function isSuperAdminRole(role) {
-  const normalizedRole = String(role || '').trim().toLowerCase();
-  return normalizedRole === 'superadmin'
-    || normalizedRole === 'super_admin'
-    || normalizedRole === 'super admin';
+  return normalizeRole(role) === SUPER_ADMIN_ROLE;
 }
 
 export function normalizeAdminRole(role, isSuperAdmin = false) {
@@ -99,12 +135,14 @@ export function normalizeUserStatus(status) {
 
 export function matchesExpectedRole(expectedRole, actualRole) {
   if (!expectedRole) return true;
-  if (expectedRole === ADMIN_ROLE || expectedRole === LEGACY_ADMIN_ROLE) {
+  const normalizedExpectedRole = normalizeRole(expectedRole);
+  const normalizedActualRole = normalizeRole(actualRole);
+  if (normalizedExpectedRole === ADMIN_ROLE) {
     return isAdminRole(actualRole);
   }
-  if (expectedRole === SUPER_ADMIN_ROLE) return isSuperAdminRole(actualRole);
-  if (expectedRole === OFFICER_ROLE) {
-    return isHierarchyRole(actualRole) || actualRole === LOGISTIC_OFFICER_ROLE;
+  if (normalizedExpectedRole === SUPER_ADMIN_ROLE) return isSuperAdminRole(actualRole);
+  if (normalizedExpectedRole === OFFICER_ROLE) {
+    return isHierarchyRole(actualRole) || isLogisticOfficerRole(actualRole);
   }
-  return expectedRole === actualRole;
+  return normalizedExpectedRole === normalizedActualRole;
 }
