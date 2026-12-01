@@ -1,5 +1,5 @@
 import dbConnect from '../lib/mongodb.js';
-import { BusinessRecord, Invoice, Payment, SalesOfficer } from '../lib/models.js';
+import { BusinessRecord, Dealer, Invoice, Payment, SalesOfficer } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
 import { roundAmount } from '../shared/salesReports.js';
@@ -21,6 +21,7 @@ import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
 import { LEGACY_PAYMENT_RECORD_TYPES } from '../shared/paymentMethods.js';
+import { getOfficerPreviousDueTotal } from '../shared/officerLedger.js';
 
 const numericFields = [
   'salesTargetJulyDec2026',
@@ -194,10 +195,11 @@ export default async function handler(req, res) {
       const { filters: periodFilters, legacyFilters: legacyPeriodFilters } = (
         buildOfficerPeriodFilters(month, date)
       );
-      const [storedRecords, officerRecords, invoices, typedPayments, legacyRecords] = await Promise.all([
+      const [storedRecords, officerRecords, dealerRecords, invoices, typedPayments, legacyRecords] = await Promise.all([
         SalesOfficer.find(ownerFilter)
           .sort({ slNo: 1 }).lean(),
         BusinessRecord.find({ type: 'officers' }).select('data').lean(),
+        Dealer.find({}).lean(),
         Invoice.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
         Payment.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
         BusinessRecord.find(withPeriodFilters(
@@ -271,15 +273,31 @@ export default async function handler(req, res) {
         }, record);
         const officerInvoices = filterOfficerRecordsByPeriod(invoices.filter(matchesOfficer), { session, month, date });
         const officerPayments = filterOfficerRecordsByPeriod(payments.filter(matchesOfficer), { session, month, date });
+        const lastSessionDue = getOfficerPreviousDueTotal(dealerRecords, {
+          officerIds: [
+            record.id,
+            record.officerId,
+            record.userId,
+            record.hierarchyUserId
+          ].filter(Boolean),
+          officerCode: record.code || record.officerCode,
+          designation: record.designation
+        }, {
+          session,
+          month,
+          date,
+          openingBalance: session === 'ALL' && month === 'ALL' && date === 'ALL'
+        });
         const financials = calculateOfficerFinancials({
           invoices: officerInvoices,
           payments: officerPayments,
           salesTarget: getOfficerSalesTarget(record, session),
-          lastSessionDue: month === 'ALL' ? record.lastSessionDue : 0
+          lastSessionDue
         });
         return {
           ...normalizeSalesOfficer(record),
           slNo: record.slNo || index + 1,
+          lastSessionDue,
           ...financials,
           paymentAndExpense: financials.paymentAndExpense
         };

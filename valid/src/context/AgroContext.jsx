@@ -26,6 +26,7 @@ import { getInvoicePackageCount, getItemCartons } from '../../shared/invoiceCart
 import { getInvoiceSalesAmount, roundCurrency } from '../../shared/invoiceTotals';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
 import { getDealerNetDue } from '../../shared/dealerLedger';
+import { getOfficerPreviousDueTotal } from '../../shared/officerLedger';
 import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
 import { getStockInQuantities } from '../../shared/quantityUnits';
 import { STOCK_RECONCILIATION_START_DATE } from '../../shared/stockReconciliation';
@@ -1027,7 +1028,20 @@ export function AgroProvider({ children }) {
       invoices: officerInvoices,
       payments: officerPayments,
       salesTarget: getOfficerSalesTarget(officer, filters.session || 'ALL'),
-      lastSessionDue: filters.month && filters.month !== 'ALL' ? 0 : officer.lastSessionDue
+      lastSessionDue: filters.month && filters.month !== 'ALL'
+        ? 0
+        : getOfficerPreviousDueTotal(dealers, {
+          officerIds: [officer.id],
+          officerCode,
+          designation: officer.designation
+        }, {
+          session: filters.session || 'ALL',
+          month: filters.month || 'ALL',
+          date: filters.date || 'ALL',
+          openingBalance: (!filters.session || filters.session === 'ALL')
+            && (!filters.month || filters.month === 'ALL')
+            && (!filters.date || filters.date === 'ALL')
+        })
     });
 
     return {

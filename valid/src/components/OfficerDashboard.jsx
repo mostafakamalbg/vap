@@ -284,15 +284,6 @@ export default function OfficerDashboard() {
   const yearlyAchievement = yearlyTarget
     ? Math.round(yearlySalesAmount / yearlyTarget * 100)
     : 0;
-  const latestMonthlyReport = dashboardMonthlyReports.reduce((latest, report) => (
-    !latest || String(report.reportingDate || '') > String(latest.reportingDate || '')
-      ? report
-      : latest
-  ), null);
-  const latestReportOpeningDue = (latestMonthlyReport?.parties || []).reduce(
-    (sum, party) => sum + (Number(party.lastMonthDues) || 0),
-    0
-  );
   const ledgerDealers = officerLedgerDealers ?? availableDealers;
   const officerLedgerIdentity = {
     officerIds: [currentUser?.officerId, currentOfficer?.id],
@@ -330,11 +321,7 @@ export default function OfficerDashboard() {
       { session: sessionFilter, month: monthFilter }
     ),
     salesTarget: sessionSalesTarget,
-    lastSessionDue: officerPreviousDues.size
-      ? previousDueTotal
-      : latestMonthlyReport
-        ? latestReportOpeningDue
-        : monthFilter === 'ALL' ? currentOfficer?.lastSessionDue : 0
+    lastSessionDue: previousDueTotal
   });
   const officerProductSales = useMemo(() => {
     const sales = new Map();
@@ -375,31 +362,15 @@ export default function OfficerDashboard() {
     !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));
   const officerDealerLedgers = useMemo(() => {
-    const reportDueByName = new Map();
-    dashboardMonthlyReports.forEach((report) => (report.parties || []).forEach((party) => {
-      const key = String(party.nameOfTheParty || '').trim().toLowerCase();
-      const current = reportDueByName.get(key);
-      if (key && (!current || String(report.reportingDate || '') > current.reportingDate)) {
-        reportDueByName.set(key, {
-          reportingDate: String(report.reportingDate || ''),
-          session: String(report.session || ''),
-          amount: Number(party.lastMonthDues) || 0
-        });
-      }
-    }));
     const ledgers = new Map(ledgerDealers.map((dealer) => {
       const dealerId = String(dealer.id);
       const previousDue = officerPreviousDues.get(dealerId);
-      const reportDue = reportDueByName.get(String(dealer.shopName || '').trim().toLowerCase());
-      const openingDue = previousDue || (reportDue
-        ? { amount: reportDue.amount, date: reportDue.reportingDate, session: reportDue.session }
-        : null);
       return [dealerId, {
         dealerId: dealer.id,
         dealerName: dealer.shopName || dealer.id,
-        lastSessionDue: openingDue?.amount ?? 0,
-        lastSessionDueDate: openingDue?.date || '',
-        lastSessionDueSession: openingDue?.session || '',
+        lastSessionDue: previousDue?.amount ?? 0,
+        lastSessionDueDate: previousDue?.date || '',
+        lastSessionDueSession: previousDue?.session || '',
         sales: 0,
         returns: 0,
         invoiceReceived: 0,

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   dealerHasOfficerPreviousDue,
+  getOfficerPreviousDueTotal,
   getOfficerPreviousDueByDealer
 } from './officerLedger.js';
 
@@ -119,4 +120,23 @@ test('explicit session labels take priority over conflicting previous-due dates'
   assert.equal(getOfficerPreviousDueByDealer([dealer], officer, {
     session: 'July-December 2026'
   }).size, 0);
+});
+
+test('officer due totals use dealer records and normalize invalid amounts to zero', () => {
+  const dealers = [
+    {
+      id: 'DLR-05',
+      previousDueHistory: [
+        { amount: '125', officerId: 'OFF-SO-01' }
+      ]
+    },
+    {
+      id: 'DLR-06',
+      previousDueHistory: [
+        { amount: Number.POSITIVE_INFINITY, officerId: 'OFF-SO-01' }
+      ]
+    }
+  ];
+
+  assert.equal(getOfficerPreviousDueTotal(dealers, officer), 125);
 });

@@ -1197,9 +1197,7 @@ export default async function handler(req, res) {
       const returnAmount = parties.reduce((sum, party) => sum + party.returns, 0);
       const totalNetSales = salesAmount - returnAmount;
       const derivedPreviousDue = parties.reduce((sum, party) => sum + party.previousDue, 0);
-      const previousDue = period === 'all'
-        ? derivedPreviousDue || roundAmount(officer.lastSessionDue)
-        : derivedPreviousDue;
+      const previousDue = derivedPreviousDue;
       const previousPlusNetSales = previousDue + totalNetSales;
       const totalExpenses = Object.values(expenses).reduce((sum, amount) => sum + amount, 0);
       const actualCollections = parties.reduce(

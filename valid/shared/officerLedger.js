@@ -100,7 +100,9 @@ export function getOfficerPreviousDueByDealer(dealers, identity, filters = {}) {
 
     if (!selectedEntry) return;
     dueByDealer.set(String(dealer.id), {
-      amount: Number(selectedEntry.amount) || 0,
+      amount: Number.isFinite(Number(selectedEntry.amount))
+        ? Number(selectedEntry.amount)
+        : 0,
       date: String(selectedEntry.date || ''),
       session: String(selectedEntry.session || ''),
       officerId: String(selectedEntry.officerId || '')
@@ -108,4 +110,9 @@ export function getOfficerPreviousDueByDealer(dealers, identity, filters = {}) {
   });
 
   return dueByDealer;
+}
+
+export function getOfficerPreviousDueTotal(dealers, identity, filters = {}) {
+  return [...getOfficerPreviousDueByDealer(dealers, identity, filters).values()]
+    .reduce((sum, due) => sum + due.amount, 0);
 }
