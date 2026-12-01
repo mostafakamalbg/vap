@@ -20,6 +20,7 @@ import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
+import { LEGACY_PAYMENT_RECORD_TYPES } from '../shared/paymentMethods.js';
 
 const numericFields = [
   'salesTargetJulyDec2026',
@@ -199,17 +200,25 @@ export default async function handler(req, res) {
         BusinessRecord.find({ type: 'officers' }).select('data').lean(),
         Invoice.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
         Payment.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
-        BusinessRecord.find(withPeriodFilters({ type: 'payments' }, legacyPeriodFilters))
+        BusinessRecord.find(withPeriodFilters(
+          { type: { $in: LEGACY_PAYMENT_RECORD_TYPES } },
+          legacyPeriodFilters
+        ))
           .select('data')
           .lean()
       ]);
       const knownIds = new Set(typedPayments.map((payment) => String(payment.id)));
       const knownInvoices = new Set(typedPayments.map((payment) => String(payment.sourceInvoiceId || '')).filter(Boolean));
-      const legacyPayments = legacyRecords.map((record) => record.data).filter((payment) => (
-        payment && !(payment.id && knownIds.has(String(payment.id)))
-        && !(payment.sourceInvoiceId && knownInvoices.has(String(payment.sourceInvoiceId)))
-        && matchesOfficerScope(payment, scope)
-      ));
+      const knownLegacyIds = new Set(knownIds);
+      const knownLegacyInvoices = new Set(knownInvoices);
+      const legacyPayments = legacyRecords.map((record) => record.data).filter((payment) => {
+        if (!payment || (payment.id && knownLegacyIds.has(String(payment.id)))) return false;
+        if (payment.sourceInvoiceId && knownLegacyInvoices.has(String(payment.sourceInvoiceId))) return false;
+        if (!matchesOfficerScope(payment, scope)) return false;
+        if (payment.id) knownLegacyIds.add(String(payment.id));
+        if (payment.sourceInvoiceId) knownLegacyInvoices.add(String(payment.sourceInvoiceId));
+        return true;
+      });
       const payments = [...typedPayments, ...legacyPayments];
       const summaries = mergeOfficerRecords([
         ...storedRecords,
@@ -221,20 +230,44 @@ export default async function handler(req, res) {
           mobileNo: entry.phone
         }))
       ]).filter((record) => matchesOfficerScope({
-        officerId: record.officerId || record.id,
-        officerCode: record.officerCode || record.code,
-        officerName: record.officerName || record.name
+        officerId: record.assignedOfficerId
+          || record.officerId
+          || record.salesOfficerId
+          || record.officerUserId
+          || record.userId
+          || record.employeeId
+          || record.soId
+          || record.asmId
+          || record.rsmId
+          || record.id,
+        officerCode: record.assignedOfficerCode
+          || record.officerCode
+          || record.soCode
+          || record.asmCode
+          || record.rsmCode
+          || record.code,
+        officerName: record.assignedOfficerName || record.officerName || record.name
       }, scope));
 
       return summaries.map((record, index) => {
         const matchesOfficer = (entry) => officerRecordsMatch({
-          officerId: entry.officerId
+          officerId: entry.assignedOfficerId
+            || entry.officerId
+            || entry.salesOfficerId
             || entry.userId
             || entry.officerUserId
             || entry.employeeId
+            || entry.soId
+            || entry.asmId
+            || entry.rsmId
             || entry.createdBy,
-          officerCode: entry.officerCode || entry.code,
-          officerName: entry.officerName || entry.name
+          officerCode: entry.assignedOfficerCode
+            || entry.officerCode
+            || entry.soCode
+            || entry.asmCode
+            || entry.rsmCode
+            || entry.code,
+          officerName: entry.assignedOfficerName || entry.officerName || entry.name
         }, record);
         const officerInvoices = filterOfficerRecordsByPeriod(invoices.filter(matchesOfficer), { session, month, date });
         const officerPayments = filterOfficerRecordsByPeriod(payments.filter(matchesOfficer), { session, month, date });

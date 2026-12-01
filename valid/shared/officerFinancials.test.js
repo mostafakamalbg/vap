@@ -35,6 +35,7 @@ test('officer summary deducts return invoices and classifies payment categories'
   assert.equal(summary.adjustedPaymentAmount, 900);
   assert.equal(summary.totalCollectedAmount, 3000);
   assert.equal(summary.expensePercentage, 16);
+  assert.equal(summary.salaryAndLcExpensePercentage, 6);
   assert.equal(summary.collectionPercentage, 32);
   assert.equal(summary.salesPercentage, 114);
   assert.equal(summary.paymentPercentage, 40);
@@ -115,6 +116,7 @@ test('payment percentage remains zero for zero or negative receivables', () => {
   assert.equal(negativeReceivable.paymentPercentage, 0);
   assert.equal(zeroReceivable.collectionPercentage, 0);
   assert.equal(negativeReceivable.collectionPercentage, 0);
+  assert.equal(zeroReceivable.salaryAndLcExpensePercentage, 0);
 });
 
 test('session collection and expense percentages use each selected session net sales', () => {
@@ -142,10 +144,12 @@ test('session collection and expense percentages use each selected session net s
 
   assert.equal(firstSession.collectionPercentage, 20);
   assert.equal(firstSession.expensePercentage, 25);
+  assert.equal(firstSession.salaryAndLcExpensePercentage, 15);
   assert.equal(firstSession.totalPaymentAchievement, 50);
   assert.equal(firstSession.adjustedPaymentAmount, 20);
   assert.equal(nextSession.collectionPercentage, 20);
   assert.equal(nextSession.expensePercentage, 10);
+  assert.equal(nextSession.salaryAndLcExpensePercentage, 0);
   assert.equal(nextSession.totalPaymentAchievement, 10);
   assert.equal(nextSession.adjustedPaymentAmount, 10);
 });

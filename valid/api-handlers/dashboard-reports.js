@@ -6,6 +6,7 @@ import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
 import {
   FARE_AMOUNT_FIELDS,
   LC_AMOUNT_FIELDS,
+  LEGACY_PAYMENT_RECORD_TYPES,
   OFFICE_PAYMENT_AMOUNT_FIELDS,
   SALARY_AMOUNT_FIELDS,
   getPaymentAmount,
@@ -37,7 +38,6 @@ import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
 
 const DAMAGE_TYPES = ['factory_damage', 'depot_factory_return'];
 const RECEIPT_TYPES = new Set(['dealer_collection']);
-const LEGACY_PAYMENT_RECORD_TYPES = ['payments', 'payment', 'expenses', 'expense', 'vouchers', 'voucher'];
 const EXPENSE_FIELDS = {
   office_payment: 'officePayment',
   salary: 'salary',
@@ -680,14 +680,24 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
     if (!matchesOfficerScope(payment, scope)) return;
     if (payment.sourceInvoiceId || /(?:invoice|চালান)\s*#/i.test(String(payment.reference || ''))) return;
     const owner = {
-      officerId: payment.officerId
+      officerId: payment.assignedOfficerId
+        || payment.officerId
+        || payment.salesOfficerId
         || payment.userId
         || payment.officerUserId
         || payment.employeeId
+        || payment.soId
+        || payment.asmId
+        || payment.rsmId
         || payment.createdBy
         || '',
-      officerCode: payment.officerCode || '',
-      officerName: payment.officerName || payment.name || ''
+      officerCode: payment.assignedOfficerCode
+        || payment.officerCode
+        || payment.soCode
+        || payment.asmCode
+        || payment.rsmCode
+        || '',
+      officerName: payment.assignedOfficerName || payment.officerName || payment.name || ''
     };
     const dealerKey = payment.dealerId || payment.dealerName || payment.dealerPhone || '';
     const key = `${owner.officerId}|${normalizeOfficerCode(owner.officerCode)}|${owner.officerName}|${dealerKey}`;
@@ -866,12 +876,14 @@ export default async function handler(req, res) {
 
     const typedPaymentIds = new Set(typedPayments.map((payment) => String(payment.id)));
     const typedInvoiceSources = new Set(typedPayments.map((payment) => String(payment.sourceInvoiceId || '')).filter(Boolean));
+    const legacyPaymentIds = new Set(typedPaymentIds);
     const rawLegacyPayments = (sourceWarnings.includes('typedPaymentIds') ? [] : legacyRecords)
-      .map((record) => record.data).filter((payment) => (
-      payment
-      && !(payment.id && typedPaymentIds.has(String(payment.id)))
-      && !(payment.sourceInvoiceId && typedInvoiceSources.has(String(payment.sourceInvoiceId)))
-    ));
+      .map((record) => record.data).filter((payment) => {
+        if (!payment || (payment.id && legacyPaymentIds.has(String(payment.id)))) return false;
+        if (payment.sourceInvoiceId && typedInvoiceSources.has(String(payment.sourceInvoiceId))) return false;
+        if (payment.id) legacyPaymentIds.add(String(payment.id));
+        return true;
+      });
     const legacyDealerIds = [...new Set(rawLegacyPayments
       .map((payment) => String(payment.dealerId || ''))
       .filter(Boolean))];
@@ -904,14 +916,25 @@ export default async function handler(req, res) {
       }
     ]));
     const legacyPayments = rawLegacyPayments.map((payment) => {
-      if (
-        payment.officerId
-        || payment.officerCode
-        || payment.officerName
-        || payment.userId
-        || payment.officerUserId
-        || payment.employeeId
-      ) return payment;
+      const hasOfficerOwner = [
+        payment.assignedOfficerId,
+        payment.officerId,
+        payment.salesOfficerId,
+        payment.officerUserId,
+        payment.userId,
+        payment.employeeId,
+        payment.soId,
+        payment.asmId,
+        payment.rsmId,
+        payment.assignedOfficerCode,
+        payment.officerCode,
+        payment.soCode,
+        payment.asmCode,
+        payment.rsmCode,
+        payment.assignedOfficerName,
+        payment.officerName
+      ].some(Boolean);
+      if (hasOfficerOwner) return payment;
       const owner = legacyDealerCodes.get(String(payment.dealerId || ''));
       return owner
         ? {

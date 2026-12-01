@@ -35,6 +35,15 @@ test('hierarchy scope matches owner ids, legacy codes, and owner-name-only recor
   assert.equal(matchesOfficerScope({ hierarchyUserId: 'so-1' }, scope), true);
   assert.equal(matchesOfficerScope({ createdBy: 'so-1' }, scope), true);
   assert.equal(matchesOfficerScope({ employeeId: 'S-1' }, scope), true);
+  assert.equal(matchesOfficerScope({ assignedOfficerId: 'S-1' }, scope), true);
+  assert.equal(matchesOfficerScope({ salesOfficerId: 'S-1' }, scope), true);
+  assert.equal(matchesOfficerScope({ soId: 'S-1' }, scope), true);
+  assert.equal(matchesOfficerScope({
+    assignedOfficerId: 'S-2',
+    officerName: 'Sales'
+  }, scope), false);
+  assert.equal(matchesOfficerScope({ assignedOfficerCode: 'SO-01' }, scope), true);
+  assert.equal(matchesOfficerScope({ assignedOfficerName: 'Sales' }, scope), true);
   assert.equal(matchesOfficerScope({ id: 'payment-1', name: 'Sales' }, scope), true);
   assert.equal(matchesOfficerScope({
     name: 'Dealer Name',
@@ -46,7 +55,17 @@ test('hierarchy scope matches owner ids, legacy codes, and owner-name-only recor
   assert.ok(ownerConditions.some((condition) => condition.createdBy));
   assert.ok(ownerConditions.some((condition) => condition.employeeId));
   assert.ok(ownerConditions.some((condition) => condition.officerCode));
-  assert.ok(ownerConditions.some((condition) => condition.$or?.some((nameCondition) => (
-    nameCondition.officerName
+  assert.ok(ownerConditions.some((condition) => condition.assignedOfficerId));
+  assert.ok(ownerConditions.some((condition) => condition.salesOfficerId));
+  assert.ok(ownerConditions.some((condition) => condition.assignedOfficerCode));
+  assert.ok(ownerConditions.some((condition) => condition.$and?.some((andCondition) => (
+    andCondition.$or?.some((nameCondition) => nameCondition.officerName)
   ))));
+  const legacyOwnerConditions = buildOfficerOwnerFilter(scope, {
+    idField: 'data.officerId',
+    codeField: 'data.officerCode',
+    nameField: 'data.officerName'
+  }).$or;
+  assert.ok(legacyOwnerConditions.some((condition) => condition['data.assignedOfficerId']));
+  assert.ok(legacyOwnerConditions.some((condition) => condition['data.soCode']));
 });

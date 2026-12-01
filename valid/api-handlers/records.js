@@ -17,6 +17,7 @@ import {
 import {
   normalizePaymentMethod,
   normalizePaymentType,
+  LEGACY_PAYMENT_RECORD_TYPES,
   PAYMENT_TYPES,
   getPaymentRecordTypeValue,
   resolvePaymentRecordType
@@ -135,16 +136,21 @@ export default async function handler(req, res) {
         const filter = conditions.length > 1 ? { $and: conditions } : conditions[0] || {};
         const [typed, legacyRecords] = await Promise.all([
           Payment.find(filter).sort({ date: -1 }).lean(),
-          BusinessRecord.find({ type: 'payments' }).select('data').lean()
+          BusinessRecord.find({ type: { $in: LEGACY_PAYMENT_RECORD_TYPES } })
+            .select('data')
+            .lean()
         ]);
         const ids = new Set(typed.map((payment) => String(payment.id)));
         const sources = new Set(typed.map((payment) => String(payment.sourceInvoiceId || '')).filter(Boolean));
+        const legacyIds = new Set(ids);
+        const legacySources = new Set(sources);
         const monthRange = req.query?.month != null ? parseReportMonth(req.query.month) : null;
         const sessionRange = req.query?.session != null ? parseSessionDateRange(req.query.session) : null;
         const legacy = legacyRecords.map((record) => record.data).filter((payment) => {
           if (!payment || (payment.id && ids.has(String(payment.id)))) return false;
-          if (payment.sourceInvoiceId && sources.has(String(payment.sourceInvoiceId))) return false;
+          if (payment.sourceInvoiceId && legacySources.has(String(payment.sourceInvoiceId))) return false;
           if (user.role !== LOGISTIC_OFFICER_ROLE && !matchesOfficerScope(payment, scope)) return false;
+          if (payment.id && legacyIds.has(String(payment.id))) return false;
           if (req.query?.date != null && payment.date !== String(req.query.date)) return false;
           if (monthRange && !(String(payment.date || '') >= monthRange.start
             && String(payment.date || '') < monthRange.end)) return false;
@@ -155,6 +161,8 @@ export default async function handler(req, res) {
               : paymentDate >= sessionRange.start && paymentDate < sessionRange.end;
             if (!matchesSession) return false;
           }
+          if (payment.id) legacyIds.add(String(payment.id));
+          if (payment.sourceInvoiceId) legacySources.add(String(payment.sourceInvoiceId));
           return true;
         });
         return res.status(200).json([...typed, ...legacy].map(normalizePaymentRecord));

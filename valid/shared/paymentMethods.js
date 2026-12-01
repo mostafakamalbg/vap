@@ -25,12 +25,24 @@ export const LEDGER_PAYMENT_TYPES = PAYMENT_TYPES.filter((entry) => (
   entry.value !== 'dealer_collection'
 ));
 
+export const LEGACY_PAYMENT_RECORD_TYPES = Object.freeze([
+  'payments',
+  'payment',
+  'expenses',
+  'expense',
+  'vouchers',
+  'voucher'
+]);
+
 const PAYMENT_TYPE_ALIASES = new Map([
   ['office pay', 'office_payment'],
+  ['officepayment', 'office_payment'],
   ['office payment', 'office_payment'],
   ['office_pay', 'office_payment'],
+  ['office payment', 'office_payment'],
   ['office expense', 'office_payment'],
   ['অফিস পেমেন্ট', 'office_payment'],
+  ['অফিস পেমেন্ট খরচ', 'office_payment'],
   ['office', 'office_payment'],
   ['office/depot', 'office_payment'],
   ['office / depot', 'office_payment'],
@@ -57,6 +69,7 @@ const PAYMENT_TYPE_ALIASES = new Map([
   ['বেতন', 'salary'],
   ['বেতন/salary', 'salary'],
   ['বেতন salary', 'salary'],
+  ['salary/বেতন', 'salary'],
   ['salary', 'salary'],
   ['fare', 'vehicle_rent'],
   ['travelfare', 'vehicle_rent'],
@@ -81,6 +94,11 @@ const PAYMENT_TYPE_ALIASES = new Map([
   ['travel expense', 'vehicle_rent'],
   ['l/c', 'lc_commission'],
   ['l c', 'lc_commission'],
+  ['l/c খরচ', 'lc_commission'],
+  ['l/c/খরচ', 'lc_commission'],
+  ['lc expense', 'lc_commission'],
+  ['lc/expense', 'lc_commission'],
+  ['l/c expense', 'lc_commission'],
   ['l c commission', 'lc_commission'],
   ['lc commission', 'lc_commission'],
   ['lc/খরচ', 'lc_commission'],
@@ -108,14 +126,23 @@ export const PAYMENT_TYPE_FIELDS = Object.freeze([
 export const OFFICE_PAYMENT_AMOUNT_FIELDS = Object.freeze([
   'officePayment',
   'officePay',
+  'officePaymentAmount',
+  'officePayAmount',
+  'office_payment_amount',
   'office_payment',
   'office_pay',
-  'অফিস পেমেন্ট'
+  'অফিস পেমেন্ট',
+  'অফিস পেমেন্ট খরচ'
 ]);
 export const SALARY_AMOUNT_FIELDS = Object.freeze([
   'salary',
+  'Salary',
+  'SALARY',
+  'salaryAmount',
+  'salary_amount',
   'বেতন',
-  'বেতন / Salary'
+  'বেতন / Salary',
+  'salary/বেতন'
 ]);
 export const LC_AMOUNT_FIELDS = Object.freeze([
   'lc',
@@ -126,8 +153,15 @@ export const LC_AMOUNT_FIELDS = Object.freeze([
   'l_c',
   'lcCommission',
   'lc_commission',
+  'lcAmount',
+  'lc_amount',
+  'l_c_amount',
+  'lcExpense',
+  'lc_expense',
+  'L/C Expense',
   'LC / খরচ',
-  'LC খরচ'
+  'LC খরচ',
+  'L/C খরচ'
 ]);
 export const FARE_AMOUNT_FIELDS = Object.freeze([
   'fare',

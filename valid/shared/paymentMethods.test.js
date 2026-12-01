@@ -47,6 +47,7 @@ test('office payment is the only active category for legacy company, office and 
   assert.equal(resolvePaymentType('গাড়ি ভাড়া'), 'vehicle_rent');
   assert.equal(resolvePaymentType('লেস কমিশন (LC)'), 'lc_commission');
   assert.equal(resolvePaymentType('LC / খরচ'), 'lc_commission');
+  assert.equal(resolvePaymentType('L/C খরচ'), 'lc_commission');
 });
 
 test('legacy L/C and travel expense labels resolve to live report categories', () => {

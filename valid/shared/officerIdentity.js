@@ -13,7 +13,12 @@ function getIdentity(record) {
     record?.userId,
     record?.hierarchyUserId,
     record?.officerId,
-    record?.employeeId
+    record?.employeeId,
+    record?.assignedOfficerId,
+    record?.salesOfficerId,
+    record?.soId,
+    record?.asmId,
+    record?.rsmId
   ].map((value) => String(value || '').trim()).filter(Boolean);
   const ids = [...new Set([
     record?._id,
@@ -22,11 +27,20 @@ function getIdentity(record) {
     record?.employeeId,
     record?.hierarchyUserId,
     record?.officerId,
+    record?.assignedOfficerId,
+    record?.salesOfficerId,
+    record?.soId,
+    record?.asmId,
+    record?.rsmId,
     ...(primaryIds.length ? [] : [record?.createdBy])
   ].map((value) => String(value || '').trim()).filter(Boolean))];
   const codes = [...new Set([
     record?.code,
-    record?.officerCode
+    record?.officerCode,
+    record?.assignedOfficerCode,
+    record?.soCode,
+    record?.asmCode,
+    record?.rsmCode
   ].map((value) => (
     normalizeOfficerCode(value, record?.designation)
     || String(value || '').trim().toUpperCase()
@@ -36,8 +50,8 @@ function getIdentity(record) {
     ids,
     code: codes[0] || '',
     codes,
-    name: normalizeName(record?.name || record?.officerName),
-    displayName: String(record?.name || record?.officerName || '').trim()
+    name: normalizeName(record?.name || record?.officerName || record?.assignedOfficerName),
+    displayName: String(record?.name || record?.officerName || record?.assignedOfficerName || '').trim()
   };
 }
 

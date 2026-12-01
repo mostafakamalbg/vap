@@ -58,6 +58,23 @@ test('createdBy is a fallback identity and owner names match when an ID is absen
   ), false);
 });
 
+test('officer matching recognizes assigned officer identity aliases on transaction records', () => {
+  const officer = { id: 'OFF-01', officerCode: 'SO-01', name: 'Sales Officer' };
+
+  assert.equal(officerRecordsMatch(
+    { id: 'PAY-1', assignedOfficerId: 'OFF-01' },
+    officer
+  ), true);
+  assert.equal(officerRecordsMatch(
+    { id: 'PAY-2', assignedOfficerCode: 'SO-01' },
+    officer
+  ), true);
+  assert.equal(officerRecordsMatch(
+    { officerName: 'Sales Officer' },
+    officer
+  ), true);
+});
+
 test('merging user and officer records preserves display capitalization and target data', () => {
   const [officer] = mergeOfficerRecords([
     { _id: 'account-1', name: 'Sales Officer', officerCode: 'SO-01' },

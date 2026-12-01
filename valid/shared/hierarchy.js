@@ -83,12 +83,33 @@ export function buildOfficerOwnerFilter(scope, {
 } = {}) {
   if (scope.global) return {};
   const conditions = [];
+  const fieldPrefix = idField.includes('.')
+    ? idField.slice(0, idField.lastIndexOf('.') + 1)
+    : '';
+  const scopedField = (field) => `${fieldPrefix}${field}`;
   const identityFields = [...new Set([
     idField,
-    'userId',
-    'officerUserId',
-    'employeeId',
-    'createdBy'
+    ...[
+      'userId',
+      'officerUserId',
+      'employeeId',
+      'createdBy',
+      'hierarchyUserId',
+      'assignedOfficerId',
+      'salesOfficerId',
+      'soId',
+      'asmId',
+      'rsmId'
+    ].map(scopedField)
+  ])];
+  const codeFields = [...new Set([
+    codeField,
+    ...['assignedOfficerCode', 'soCode', 'asmCode', 'rsmCode'].map(scopedField)
+  ])];
+  const nameFields = [...new Set([
+    nameField,
+    scopedField('name'),
+    scopedField('assignedOfficerName')
   ])];
   if (scope.officerIds.size) {
     identityFields.forEach((field) => {
@@ -102,7 +123,9 @@ export function buildOfficerOwnerFilter(scope, {
   }
   [...scope.officerCodes].forEach((code) => {
     const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    conditions.push({ [codeField]: { $regex: `^${escaped}$`, $options: 'i' } });
+    codeFields.forEach((field) => {
+      conditions.push({ [field]: { $regex: `^${escaped}$`, $options: 'i' } });
+    });
   });
   if (scope.officerNames.size) {
     const namePatterns = [...scope.officerNames].map((name) => {
@@ -112,11 +135,10 @@ export function buildOfficerOwnerFilter(scope, {
       return new RegExp(`^${escaped}$`, 'i');
     });
     conditions.push({
-      [idField]: { $in: ['', null] },
-      [codeField]: { $in: ['', null] },
-      $or: [
-        { [nameField]: { $in: namePatterns } },
-        { name: { $in: namePatterns } }
+      $and: [
+        ...identityFields.map((field) => ({ [field]: { $in: ['', null] } })),
+        ...codeFields.map((field) => ({ [field]: { $in: ['', null] } })),
+        { $or: nameFields.map((field) => ({ [field]: { $in: namePatterns } })) }
       ]
     });
   }
@@ -129,7 +151,12 @@ export function matchesOfficerScope(record, scope) {
     record?.userId,
     record?.employeeId,
     record?.hierarchyUserId,
-    record?.officerId
+    record?.officerId,
+    record?.assignedOfficerId,
+    record?.salesOfficerId,
+    record?.soId,
+    record?.asmId,
+    record?.rsmId
   ].map((value) => String(value || '').trim()).filter(Boolean);
   if (!primaryIds.length && record?.createdBy) primaryIds.push(String(record.createdBy).trim());
   const ids = [...new Set([
@@ -137,11 +164,19 @@ export function matchesOfficerScope(record, scope) {
     record?._id,
     record?.id
   ].map((value) => String(value || '').trim()).filter(Boolean))];
-  const rawCode = record?.code || record?.officerCode;
-  const code = normalizeOfficerCode(rawCode) || String(rawCode || '').trim().toUpperCase();
-  const name = normalizeName(record?.officerName || record?.name);
+  const codes = [
+    record?.code,
+    record?.officerCode,
+    record?.assignedOfficerCode,
+    record?.soCode,
+    record?.asmCode,
+    record?.rsmCode
+  ].map((value) => (
+    normalizeOfficerCode(value) || String(value || '').trim().toUpperCase()
+  )).filter(Boolean);
+  const name = normalizeName(record?.officerName || record?.assignedOfficerName || record?.name);
   return ids.some((id) => scope.officerIds.has(id) || scope.userIds?.has(id))
-    || (code && scope.officerCodes.has(code))
-    || (!primaryIds.length && !code && name
+    || codes.some((code) => scope.officerCodes.has(code))
+    || (!primaryIds.length && !codes.length && name
       && [...scope.officerNames].some((scopeName) => normalizeName(scopeName) === name));
 }

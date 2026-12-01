@@ -71,7 +71,23 @@ export default function OfficerDashboard() {
     officerName: currentUser?.name || ''
   };
   const matchesCurrentOfficer = useCallback((record) => (
-    officerRecordsMatch(record, currentOfficerIdentity)
+    officerRecordsMatch({
+      officerId: record.assignedOfficerId
+        || record.officerId
+        || record.salesOfficerId
+        || record.officerUserId
+        || record.userId
+        || record.employeeId
+        || record.soId
+        || record.asmId
+        || record.rsmId,
+      officerCode: record.assignedOfficerCode
+        || record.officerCode
+        || record.soCode
+        || record.asmCode
+        || record.rsmCode,
+      officerName: record.assignedOfficerName || record.officerName || record.name
+    }, currentOfficerIdentity)
   ), [currentOfficerIdentity]);
   const [orders, setOrders] = useState([]);
   const [salesOfficerSummaries, setSalesOfficerSummaries] = useState([]);
@@ -533,18 +549,18 @@ export default function OfficerDashboard() {
     { label: 'মোট নিট বিক্রয়', value: formatMoney(financeSummary.totalNetSales), Icon: TrendingUp },
     { label: 'মোট পাওনা', value: formatMoney(financeSummary.totalAmountDues), Icon: TrendingUp }
   ];
-  const expenseSummaryCards = [
-    { label: 'মোট খরচ', value: formatMoney(financeSummary.totalExpenses), Icon: TrendingUp },
+  const paymentDetailsCards = [
     { label: 'অফিস পেমেন্ট', value: formatMoney(financeSummary.paymentAndExpense.officePayment), Icon: TrendingUp },
     { label: 'ভাড়া / Fare', value: formatMoney(financeSummary.paymentAndExpense.fare), Icon: TrendingUp },
     { label: 'বেতন / Salary', value: formatMoney(financeSummary.paymentAndExpense.salary), Icon: TrendingUp },
-    { label: 'L/C খরচ', value: formatMoney(financeSummary.paymentAndExpense.lc), Icon: TrendingUp }
+    { label: 'L/C খরচ', value: formatMoney(financeSummary.paymentAndExpense.lc), Icon: TrendingUp },
+    { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp }
   ];
   const paymentSummaryCards = [
     { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp },
     { label: 'সমন্বিত পেমেন্ট', value: formatMoney(financeSummary.adjustedPaymentAmount), Icon: TrendingUp },
     { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
-    { label: 'মোট খরচ%', value: `${financeSummary.expensePercentage}%`, Icon: Target }
+    { label: 'মোট খরচ%', value: `${financeSummary.salaryAndLcExpensePercentage}%`, Icon: Target }
   ];
   const renderSummaryCards = (cards) => cards.map(({ label, value, detail, Icon }) => (
     <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -573,8 +589,8 @@ export default function OfficerDashboard() {
       <section className="space-y-5">
         <div><h2 className="mb-2 text-sm font-black text-slate-800">টার্গেট সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{renderSummaryCards(targetSummaryCards)}</div></div>
         <div><h2 className="mb-2 text-sm font-black text-slate-800">লেনদেন সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{renderSummaryCards(transactionSummaryCards)}</div></div>
-        <div><h2 className="mb-2 text-sm font-black text-slate-800">খরচের বিবরণ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{renderSummaryCards(expenseSummaryCards)}</div></div>
-        <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2">{renderSummaryCards(paymentSummaryCards)}</div></div>
+        <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট বিবরণ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{renderSummaryCards(paymentDetailsCards)}</div></div>
+        <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট ও খরচ সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2">{renderSummaryCards(paymentSummaryCards)}</div></div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
@@ -717,7 +733,7 @@ export default function OfficerDashboard() {
                 ['মোট পেমেন্ট অর্জন', financeSummary.totalPaymentAchievement],
                 ['সমন্বিত পেমেন্ট', financeSummary.adjustedPaymentAmount],
                 ['মোট পেমেন্ট%', `${financeSummary.collectionPercentage}%`],
-                ['মোট খরচ%', `${financeSummary.expensePercentage}%`]
+                ['মোট খরচ%', `${financeSummary.salaryAndLcExpensePercentage}%`]
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-500">{label}</p>
