@@ -15,6 +15,7 @@ import {
   normalizeOfficerCode
 } from '../../shared/codes';
 import {
+  deduplicatePayments,
   getPaymentAmount,
   isDealerBalanceCredit,
   isDealerCollection,
@@ -969,9 +970,9 @@ export function AgroProvider({ children }) {
       0
     ));
 
-    const dealerPayments = payments.filter((p) => (
+    const dealerPayments = deduplicatePayments(payments.filter((p) => (
       p.dealerId === dealer.id || p.dealerName === dealer.shopName
-    ));
+    )));
     const totalPaid = roundCurrency(dealerPayments
       .filter(isDealerBalanceCredit)
       .reduce((acc, curr) => acc + getPaymentAmount(curr), 0));

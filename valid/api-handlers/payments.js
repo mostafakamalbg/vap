@@ -4,7 +4,7 @@ import { BusinessRecord, Dealer, Payment } from '../lib/models.js';
 import { authorize, hasSuperAdminAccess } from '../lib/auth.js';
 import {
   normalizePaymentMethod,
-  normalizePaymentType,
+  canonicalizePaymentType,
   PAYMENT_TYPES,
   getPaymentRecordTypeValue,
   resolvePaymentRecordType
@@ -27,7 +27,7 @@ export function paymentValues(payment) {
     id: String(payment.id || `PAY-${randomUUID()}`),
     date: payment.date,
     session: normalizeSessionText(payment.session),
-    paymentType: normalizePaymentType(resolvePaymentRecordType(payment)),
+    paymentType: canonicalizePaymentType(resolvePaymentRecordType(payment)) || 'office_payment',
     amount: roundCurrency(payment.amount),
     paymentMethod: normalizePaymentMethod(payment.paymentMethod),
     dealerId: String(payment.dealerId || ''),

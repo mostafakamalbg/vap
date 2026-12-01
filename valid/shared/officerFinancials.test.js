@@ -23,22 +23,49 @@ test('officer summary deducts return invoices and classifies payment categories'
 
   assert.equal(summary.totalNetSales, 9380);
   assert.equal(summary.totalReceivedAmount, 4500);
-  assert.equal(summary.paymentAndExpense.officePayment, 600);
+  assert.equal(summary.paymentAndExpense.officePayment, 1600);
   assert.equal(summary.paymentAndExpense.fare, 300);
   assert.equal(summary.paymentAndExpense.salary, 200);
   assert.equal(summary.paymentAndExpense.lc, 400);
   assert.equal(summary.totalAmountDues, 6880);
   assert.equal(summary.totalSalesDues, -1380);
-  assert.equal(summary.totalExpenses, 1500);
-  assert.equal(summary.totalPaymentAchievement, 1500);
+  assert.equal(summary.totalExpenses, 2500);
+  assert.equal(summary.totalPaymentAchievement, 2500);
   assert.equal(summary.salaryAndLcExpenses, 600);
-  assert.equal(summary.adjustedPaymentAmount, 900);
+  assert.equal(summary.adjustedPaymentAmount, 1900);
   assert.equal(summary.totalCollectedAmount, 3000);
-  assert.equal(summary.expensePercentage, 16);
+  assert.equal(summary.expensePercentage, 27);
   assert.equal(summary.salaryAndLcExpensePercentage, 6);
   assert.equal(summary.collectionPercentage, 32);
   assert.equal(summary.salesPercentage, 114);
   assert.equal(summary.paymentPercentage, 40);
+});
+
+test('approved dealer collections fold into office payments and duplicate representations count once', () => {
+  const summary = calculateOfficerFinancials({
+    payments: [
+      {
+        id: 'PAY-1',
+        reference: 'APR-1',
+        date: '2026-10-12',
+        dealerId: 'DL-1',
+        paymentType: 'dealer_collection',
+        amount: 100
+      },
+      {
+        id: 'PAY-2',
+        reference: 'APR-1',
+        date: '2026-10-12',
+        dealerId: 'DL-1',
+        paymentType: 'office_payment',
+        amount: 100
+      }
+    ]
+  });
+
+  assert.equal(summary.paymentAndExpense.officePayment, 100);
+  assert.equal(summary.totalReceivedAmount, 100);
+  assert.equal(summary.totalCollectedAmount, 100);
 });
 
 test('officer summary combines legacy company, office and depot categories as office payment', () => {
@@ -143,15 +170,15 @@ test('session collection and expense percentages use each selected session net s
   });
 
   assert.equal(firstSession.collectionPercentage, 20);
-  assert.equal(firstSession.expensePercentage, 25);
+  assert.equal(firstSession.expensePercentage, 45);
   assert.equal(firstSession.salaryAndLcExpensePercentage, 15);
-  assert.equal(firstSession.totalPaymentAchievement, 50);
-  assert.equal(firstSession.adjustedPaymentAmount, 20);
+  assert.equal(firstSession.totalPaymentAchievement, 90);
+  assert.equal(firstSession.adjustedPaymentAmount, 60);
   assert.equal(nextSession.collectionPercentage, 20);
-  assert.equal(nextSession.expensePercentage, 10);
+  assert.equal(nextSession.expensePercentage, 30);
   assert.equal(nextSession.salaryAndLcExpensePercentage, 0);
-  assert.equal(nextSession.totalPaymentAchievement, 10);
-  assert.equal(nextSession.adjustedPaymentAmount, 10);
+  assert.equal(nextSession.totalPaymentAchievement, 30);
+  assert.equal(nextSession.adjustedPaymentAmount, 30);
 });
 
 test('unknown payment categories are not silently counted as dealer collections', () => {

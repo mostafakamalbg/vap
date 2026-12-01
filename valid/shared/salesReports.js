@@ -2,7 +2,12 @@ import { getDealerCollectionAmount } from './dealerLedger.js';
 import { formatDealerCode, normalizeOfficerCode } from './codes.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
 import { getInvoiceSalesAmount, roundCurrency } from './invoiceTotals.js';
-import { getPaymentAmount, isDealerCollection, resolvePaymentRecordType } from './paymentMethods.js';
+import {
+  deduplicatePayments,
+  getPaymentAmount,
+  isDealerCollection,
+  resolvePaymentRecordType
+} from './paymentMethods.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
 
 const MONEY_FIELDS = [
@@ -209,11 +214,11 @@ export function buildMonthlySalesReports({
     matchesFilters(invoice, monthFilter, sessionFilter)
     && !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));
-  const matchingPayments = payments.filter((payment) => (
+  const matchingPayments = deduplicatePayments(payments.filter((payment) => (
     matchesFilters(payment, monthFilter, sessionFilter)
     && (isDealerCollection(payment)
       || ['salary', 'vehicle_rent', 'lc_commission'].includes(resolvePaymentRecordType(payment)))
-  ));
+  )));
   const invoicesById = new Map(matchingInvoices.map((invoice) => [
     String(invoice.id || invoice.invoiceNo || ''),
     invoice

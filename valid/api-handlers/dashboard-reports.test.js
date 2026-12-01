@@ -222,7 +222,7 @@ test('legacy dashboard reports group case-variant Fare and L/C amount fields int
   const summary = [...groups.values()][0];
   assert.equal(summary.fare, 125);
   assert.equal(summary.lc, 350);
-  assert.equal(summary.collection, 0);
+  assert.equal(summary.collection, undefined);
 
   const serializedPipeline = JSON.stringify(paymentPipeline({}));
   for (const field of ['Fare', 'FARE', 'LC', 'L/C', 'l_c']) {
@@ -362,5 +362,42 @@ test('session-prior legacy payments use the explicit session instead of a confli
     scope: { global: true }
   });
 
-  assert.equal([...groups.values()][0].collection, 100);
+  assert.equal([...groups.values()][0].officePayment, 100);
+  assert.equal([...groups.values()][0].collection, undefined);
+});
+
+test('approved dealer collection and office payment aliases share one deduplicated report total', () => {
+  const groups = new Map();
+  addPaymentRows(groups, [
+    {
+      id: 'PAY-1',
+      reference: 'APR-1',
+      date: '2026-10-12',
+      session: 'জুলাই - ডিসেম্বর 2026',
+      dealerId: 'DL-1',
+      officerId: 'SO-01',
+      paymentType: 'dealer_collection',
+      amount: 100
+    },
+    {
+      id: 'PAY-2',
+      reference: 'APR-1',
+      date: '2026-10-12',
+      session: 'জুলাই - ডিসেম্বর 2026',
+      dealerId: 'DL-1',
+      officerId: 'SO-01',
+      paymentType: 'office_payment',
+      amount: 100
+    }
+  ], {
+    period: 'all',
+    periodValue: 'ALL',
+    periodRange: getPeriodRange('all', 'ALL'),
+    beforePeriod: false,
+    scope: { global: true }
+  });
+
+  const summary = [...groups.values()][0];
+  assert.equal(summary.officePayment, 100);
+  assert.equal(summary.collection, undefined);
 });

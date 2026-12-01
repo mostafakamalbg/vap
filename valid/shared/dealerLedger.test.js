@@ -31,6 +31,33 @@ test('legacy company transfers and office payments normalize to office payment',
       { id: 'expense', paymentType: 'office_pay', amount: 40, date: '2026-10-02' }
     ]
   });
+
+  test('dealer collections appear once as office payments in the dealer ledger', () => {
+    const transactions = getDealerLedgerTransactions({
+      payments: [
+        {
+          id: 'PAY-1',
+          reference: 'APR-1',
+          date: '2026-10-01',
+          dealerId: 'DL-1',
+          paymentType: 'dealer_collection',
+          amount: 100
+        },
+        {
+          id: 'PAY-2',
+          reference: 'APR-1',
+          date: '2026-10-01',
+          dealerId: 'DL-1',
+          paymentType: 'office_payment',
+          amount: 100
+        }
+      ]
+    });
+
+    assert.equal(transactions.length, 1);
+    assert.equal(transactions[0].description, 'অফিস পেমেন্ট');
+    assert.equal(transactions[0].credit, 100);
+  });
   const balance = transactions[transactions.length - 1].balance;
   assert.equal(balance, 360);
   assert.equal(transactions.find((entry) => entry.id === 'payment-receipt').description, 'অফিস পেমেন্ট');

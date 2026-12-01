@@ -3,6 +3,7 @@ import { authorize } from '../lib/auth.js';
 import { BusinessRecord, Dealer, Invoice, Payment } from '../lib/models.js';
 import { DEALER_ROLE } from '../shared/roles.js';
 import { formatDealerCode } from '../shared/codes.js';
+import { deduplicatePayments } from '../shared/paymentMethods.js';
 
 function uniqueRecords(records) {
   const seen = new Set();
@@ -10,19 +11,6 @@ function uniqueRecords(records) {
     const id = String(record.id || record.invoiceNo || '');
     if (!id || seen.has(id)) return false;
     seen.add(id);
-    return true;
-  });
-}
-
-function uniquePayments(records) {
-  const seenIds = new Set();
-  const seenInvoiceSources = new Set();
-  return records.filter((record) => {
-    const id = String(record.id || '');
-    const sourceInvoiceId = String(record.sourceInvoiceId || '');
-    if ((id && seenIds.has(id)) || (sourceInvoiceId && seenInvoiceSources.has(sourceInvoiceId))) return false;
-    if (id) seenIds.add(id);
-    if (sourceInvoiceId) seenInvoiceSources.add(sourceInvoiceId);
     return true;
   });
 }
@@ -79,7 +67,7 @@ export default async function handler(req, res) {
       ...invoices,
       ...legacyInvoices.map((record) => record.data).filter(Boolean)
     ]);
-    const paymentRecords = uniquePayments([
+    const paymentRecords = deduplicatePayments([
       ...payments,
       ...legacyPayments.map((record) => record.data).filter(Boolean)
     ]);

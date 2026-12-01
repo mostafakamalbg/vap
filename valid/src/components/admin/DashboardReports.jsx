@@ -151,7 +151,6 @@ export default function DashboardReports() {
     fare: sum.fare + numeric(party.fare),
     lc: sum.lc + numeric(party.lc),
     invoicePaid: sum.invoicePaid + numeric(party.invoicePaid),
-    collection: sum.collection + numeric(party.collection),
     totalCollection: sum.totalCollection + numeric(party.totalCollection),
     actualReceived: sum.actualReceived + numeric(party.actualReceived),
     previousPlusNetSales: sum.previousPlusNetSales + numeric(party.previousPlusNetSales),
@@ -159,7 +158,7 @@ export default function DashboardReports() {
     ledgerDues: sum.ledgerDues + numeric(party.ledgerDues)
   }), {
     previousDue: 0, sales: 0, returns: 0, netSales: 0, salary: 0, officePayment: 0,
-    totalExpenses: 0, fare: 0, lc: 0, invoicePaid: 0, collection: 0, totalCollection: 0,
+    totalExpenses: 0, fare: 0, lc: 0, invoicePaid: 0, totalCollection: 0,
     actualReceived: 0, previousPlusNetSales: 0, dues: 0, ledgerDues: 0
   });
   const totals = officers.reduce((sum, officer) => ({
@@ -174,13 +173,12 @@ export default function DashboardReports() {
     fare: sum.fare + numeric(officer.paymentAndExpense?.fare),
     salary: sum.salary + numeric(officer.paymentAndExpense?.salary),
     lc: sum.lc + numeric(officer.paymentAndExpense?.lc),
-    dealerCollection: sum.dealerCollection + numeric(officer.dealerCollection),
     received: sum.received + numeric(officer.totalReceivedAmount),
     dues: sum.dues + numeric(officer.totalAmountDues),
     salesDues: sum.salesDues + numeric(officer.totalSalesDues)
   }), {
     target: 0, lastDue: 0, sales: 0, returns: 0, netSales: 0, previousPlusNetSales: 0,
-    officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0, dealerCollection: 0,
+    officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0,
     received: 0, dues: 0,
     salesDues: 0
   });
@@ -343,7 +341,6 @@ export default function DashboardReports() {
                 <th rowSpan="2" className="px-2 py-1">Net Sales (Tk)</th>
                 <th rowSpan="2" className="px-2 py-1">Previous + Net Sales (Tk)</th>
                 <th colSpan="5" className="px-2 py-1 text-center">Payment &amp; Expense</th>
-                <th rowSpan="2" className="px-2 py-1">ডিলার কালেকশন</th>
                 <th rowSpan="2" className="px-2 py-1">Total Received Amount</th>
                 <th rowSpan="2" className="px-2 py-1">Total Amount Dues</th>
                 <th rowSpan="2" className="px-2 py-1">Total Sales Dues</th>
@@ -368,7 +365,6 @@ export default function DashboardReports() {
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.officePayment)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.fare)}</td>
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.salary)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.lc)}</td>
                   <td className="px-2 py-1">{amount(officer.totalExpenses)}</td>
-                  <td className="px-2 py-1">{amount(officer.dealerCollection)}</td>
                   <td className="px-2 py-1 font-bold text-emerald-800">{amount(officer.totalReceivedAmount)}</td>
                   <td className="px-2 py-1 font-bold text-rose-700">{amount(officer.totalAmountDues)}</td>
                   <td className="px-2 py-1">{amount(officer.totalSalesDues)}</td>
@@ -383,7 +379,6 @@ export default function DashboardReports() {
                 <td className="px-2 py-1">{amount(totals.previousPlusNetSales)}</td><td className="px-2 py-1">{amount(totals.officePayment)}</td>
                 <td className="px-2 py-1">{amount(totals.fare)}</td><td className="px-2 py-1">{amount(totals.salary)}</td>
                 <td className="px-2 py-1">{amount(totals.lc)}</td><td className="px-2 py-1">{amount(totals.expenses)}</td>
-                <td className="px-2 py-1">{amount(totals.dealerCollection)}</td>
                 <td className="px-2 py-1">{amount(totals.received)}</td>
                 <td className="px-2 py-1">{amount(totals.dues)}</td>
                 <td className="px-2 py-1">{amount(totals.salesDues)}</td>
@@ -392,7 +387,7 @@ export default function DashboardReports() {
                   ? percentage(totals.received, totals.previousPlusNetSales)
                   : 0}%</td>
               </tr>
-              {!officers.length && <tr><td colSpan="19" className="px-4 py-10 text-center text-slate-500">{loading ? 'লাইভ রিপোর্ট লোড হচ্ছে…' : 'এই সময়সীমায় কোনো অফিসার বা লেনদেন নেই।'}</td></tr>}
+              {!officers.length && <tr><td colSpan="18" className="px-4 py-10 text-center text-slate-500">{loading ? 'লাইভ রিপোর্ট লোড হচ্ছে…' : 'এই সময়সীমায় কোনো অফিসার বা লেনদেন নেই।'}</td></tr>}
             </tbody>
           </table>
         </TableFrame>
@@ -479,7 +474,7 @@ export default function DashboardReports() {
               <table className="officer-monthly-party-table w-full min-w-[1400px] border-separate border-spacing-0 text-right text-[10px]">
                 <thead className="sticky top-0 z-10 bg-emerald-900 text-white">
                   <tr><th rowSpan="2" className="border border-black px-2 py-1">SL</th><th rowSpan="2" className="border border-black px-2 py-1 text-left">Name of the party</th><th rowSpan="2" className="border border-black px-2 py-1">Last Month Dues</th><th colSpan="3" className="border border-black px-2 py-1 text-center">Present Month</th><th rowSpan="2" className="border border-black px-2 py-1">Last &amp; Present Net Sales</th><th colSpan="8" className="border border-black px-2 py-1 text-center">Present Month Collection &amp; Expenses</th></tr>
-                  <tr>{['Sales', 'Return', 'Net Sales', 'Salary', 'অফিস পেমেন্ট', 'Collection', 'Fare', 'L/C', 'Total Expenses', 'Total Collection', 'Dues'].map((header) => <th key={header} className="border border-black px-2 py-1">{header}</th>)}</tr>
+                  <tr>{['Sales', 'Return', 'Net Sales', 'Salary', 'অফিস পেমেন্ট', 'ইনভয়েস আদায়', 'Fare', 'L/C', 'Total Expenses', 'Total Collection', 'Dues'].map((header) => <th key={header} className="border border-black px-2 py-1">{header}</th>)}</tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {selectedParties.map((party) => (
@@ -488,7 +483,7 @@ export default function DashboardReports() {
                       <td className="border border-black px-2 py-1">{amount(party.previousDue)}</td><td className="border border-black px-2 py-1">{amount(party.sales)}</td>
                       <td className="border border-black px-2 py-1">{amount(party.returns)}</td><td className="border border-black px-2 py-1">{amount(party.netSales)}</td>
                       <td className="border border-black px-2 py-1 font-semibold">{amount(party.previousPlusNetSales)}</td><td className="border border-black px-2 py-1">{amount(party.salary)}</td>
-                      <td className="border border-black px-2 py-1">{amount(party.officePayment)}</td><td className="border border-black px-2 py-1">{amount(party.collection + party.invoicePaid)}</td>
+                      <td className="border border-black px-2 py-1">{amount(party.officePayment)}</td><td className="border border-black px-2 py-1">{amount(party.invoicePaid)}</td>
                       <td className="border border-black px-2 py-1">{amount(party.fare)}</td><td className="border border-black px-2 py-1">{amount(party.lc)}</td>
                       <td className="border border-black px-2 py-1">{amount(party.officePayment + party.salary + party.fare + party.lc)}</td>
                       <td className="border border-black px-2 py-1 font-bold">{amount(party.totalCollection + party.invoicePaid)}</td>
@@ -505,7 +500,7 @@ export default function DashboardReports() {
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.previousPlusNetSales)}</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.salary)}</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.officePayment)}</td>
-                    <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.collection + selectedPartyTotals.invoicePaid)}</td>
+                    <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.invoicePaid)}</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.fare)}</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.lc)}</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.totalExpenses)}</td>

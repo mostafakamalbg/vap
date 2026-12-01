@@ -3,7 +3,9 @@ import {
   isDealerBalanceCredit,
   isDealerCollection,
   PAYMENT_TYPES,
-  resolvePaymentRecordType
+  resolvePaymentRecordType,
+  deduplicatePayments,
+  canonicalizePaymentType
 } from './paymentMethods.js';
 
 function amountOrZero(value) {
@@ -45,7 +47,7 @@ export function getDealerCollectionAmount(invoices = [], payments = []) {
 
   let standalonePayments = 0;
   const linkedPaymentsByInvoice = new Map();
-  payments.filter(isDealerCollection).forEach((payment) => {
+  deduplicatePayments(payments).filter(isDealerCollection).forEach((payment) => {
     const amount = Math.abs(amountOrZero(getPaymentAmount(payment)));
     if (!amount) return;
     const linkedInvoiceId = getLinkedInvoiceId(payment);
@@ -109,11 +111,13 @@ export function getDealerLedgerTransactions(summary = {}) {
     });
   });
 
-  (summary.payments || []).forEach((payment, index) => {
+  deduplicatePayments(summary.payments || []).forEach((payment, index) => {
     if (!isDealerBalanceCredit(payment)) return;
-    const paymentType = resolvePaymentRecordType(payment) || 'dealer_collection';
+    const paymentType = canonicalizePaymentType(
+      resolvePaymentRecordType(payment) || payment.paymentType
+    );
     const paymentLabel = PAYMENT_TYPES.find((type) => type.value === paymentType)?.label
-      || 'ডিলার কালেকশন';
+      || 'অফিস পেমেন্ট';
     addTransaction({
       id: `payment-${payment.id || index}`,
       date: payment.date || '',

@@ -16,9 +16,10 @@ import {
 } from '../shared/reportDateFilters.js';
 import {
   normalizePaymentMethod,
-  normalizePaymentType,
   LEGACY_PAYMENT_RECORD_TYPES,
   PAYMENT_TYPES,
+  deduplicatePayments,
+  canonicalizePaymentType,
   getPaymentRecordTypeValue,
   resolvePaymentRecordType
 } from '../shared/paymentMethods.js';
@@ -54,7 +55,7 @@ function normalizePaymentRecord(payment) {
   const paymentType = resolvePaymentRecordType(payment);
   return {
     ...payment,
-    ...(paymentType ? { paymentType } : {}),
+    ...(paymentType ? { paymentType: canonicalizePaymentType(paymentType) } : {}),
     paymentMethod: normalizePaymentMethod(payment.paymentMethod)
   };
 }
@@ -165,7 +166,9 @@ export default async function handler(req, res) {
           if (payment.sourceInvoiceId) legacySources.add(String(payment.sourceInvoiceId));
           return true;
         });
-        return res.status(200).json([...typed, ...legacy].map(normalizePaymentRecord));
+        return res.status(200).json(deduplicatePayments(
+          [...typed, ...legacy].map(normalizePaymentRecord)
+        ));
       }
       if (Model) {
         const filter = !isAdminRole(user.role)
@@ -257,7 +260,7 @@ export default async function handler(req, res) {
         ...record,
         id: getRecordId(record, index),
         session: String(record.session || getInvoiceSessionForDate(record.date) || '').trim(),
-        paymentType: normalizePaymentType(resolvePaymentRecordType(record)),
+        paymentType: canonicalizePaymentType(resolvePaymentRecordType(record)) || 'office_payment',
         amount: roundCurrency(record.amount),
         paymentMethod: normalizePaymentMethod(record.paymentMethod)
       }));

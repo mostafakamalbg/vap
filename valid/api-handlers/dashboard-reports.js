@@ -12,6 +12,9 @@ import {
   getPaymentAmount,
   getPaymentRecordTypeValue,
   getPaymentTypeAliases,
+  getPaymentTransactionKeys,
+  deduplicatePayments,
+  canonicalizePaymentType,
   PAYMENT_TYPE_FIELDS,
   PAYMENT_TYPES,
   resolvePaymentRecordType
@@ -37,7 +40,6 @@ import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdent
 import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
 
 const DAMAGE_TYPES = ['factory_damage', 'depot_factory_return'];
-const RECEIPT_TYPES = new Set(['dealer_collection']);
 const EXPENSE_FIELDS = {
   office_payment: 'officePayment',
   salary: 'salary',
@@ -483,7 +485,7 @@ export function paymentPipeline(match) {
     },
     then: type
   }));
-  const resolvedPaymentType = {
+  const resolvedRawPaymentType = {
     $switch: {
       branches: [...paymentTypeBranches, ...namedExpenseBranches],
       default: {
@@ -491,6 +493,18 @@ export function paymentPipeline(match) {
           { $and: blankCategoryFields },
           'dealer_collection',
           ''
+        ]
+      }
+    }
+  };
+  const resolvedPaymentType = {
+    $let: {
+      vars: { paymentType: resolvedRawPaymentType },
+      in: {
+        $cond: [
+          { $eq: ['$$paymentType', 'dealer_collection'] },
+          'office_payment',
+          '$$paymentType'
         ]
       }
     }
@@ -525,6 +539,34 @@ export function paymentPipeline(match) {
       ],
       default: standardAmount
     }
+  };
+  const transactionLink = {
+    $switch: {
+      branches: [
+        { case: { $ne: [{ $ifNull: ['$sourceInvoiceId', ''] }, ''] }, then: '$sourceInvoiceId' },
+        { case: { $ne: [{ $ifNull: ['$approvalRequestId', ''] }, ''] }, then: '$approvalRequestId' },
+        { case: { $ne: [{ $ifNull: ['$approvalId', ''] }, ''] }, then: '$approvalId' },
+        {
+          case: {
+            $and: [
+              { $ne: [{ $ifNull: ['$reference', ''] }, ''] },
+              { $not: [{ $in: [{ $toLower: { $ifNull: ['$reference', ''] } }, ['নগদ রসিদ', 'জমার রশিদ', 'cash receipt', 'receipt']] }] }
+            ]
+          },
+          then: '$reference'
+        }
+      ],
+      default: { $toString: '$_id' }
+    }
+  };
+  const paymentDedupeKey = {
+    $concat: [
+      transactionLink,
+      '|', { $ifNull: ['$date', ''] },
+      '|', { $ifNull: ['$dealerId', ''] },
+      '|', '$resolvedPaymentType',
+      '|', { $toString: '$reportAmount' }
+    ]
   };
   return [
     {
@@ -567,6 +609,9 @@ export function paymentPipeline(match) {
       }
     },
     { $set: { reportAmount } },
+    { $set: { paymentDedupeKey } },
+    { $group: { _id: '$paymentDedupeKey', payment: { $first: '$$ROOT' } } },
+    { $replaceRoot: { newRoot: '$payment' } },
     {
       $group: {
         _id: {
@@ -592,19 +637,10 @@ export function paymentPipeline(match) {
             $ifNull: ['$dealerProfile.lastSessionDue', '$dealerProfile.openingDue']
           }
         },
-        collection: {
-          $sum: {
-            $cond: [
-              { $eq: ['$resolvedPaymentType', 'dealer_collection'] },
-              '$reportAmount',
-              0
-            ]
-          }
-        },
         officePayment: {
           $sum: {
             $cond: [
-              { $eq: ['$resolvedPaymentType', 'office_payment'] },
+              { $in: ['$resolvedPaymentType', ['dealer_collection', 'office_payment']] },
               '$reportAmount',
               0
             ]
@@ -654,7 +690,7 @@ function matchesHierarchyUser(officer, entry) {
 }
 
 export function addPaymentRows(groups, rows, { period, periodValue, periodRange, beforePeriod, scope }) {
-  rows.forEach((payment) => {
+  deduplicatePayments(rows).forEach((payment) => {
     const date = String(payment.date || '');
     const explicitSession = normalizeSessionText(payment.session);
     if (period === 'all' && beforePeriod) return;
@@ -708,7 +744,6 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
         dealerName: payment.dealerName || '',
         mobileNo: payment.dealerPhone || ''
       },
-      collection: 0,
       officePayment: 0,
       salary: 0,
       fare: 0,
@@ -716,9 +751,8 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
     };
     const type = resolvePaymentRecordType(payment)
       || (!getPaymentRecordTypeValue(payment) ? 'dealer_collection' : '');
-    const typeField = EXPENSE_FIELDS[type];
+    const typeField = EXPENSE_FIELDS[canonicalizePaymentType(type)];
     const amount = getPaymentAmount(payment);
-    if (RECEIPT_TYPES.has(type)) group.collection += amount;
     if (typeField) group[typeField] += amount;
     groups.set(key, group);
   });
@@ -833,7 +867,9 @@ export default async function handler(req, res) {
       ['invoiceIdentities', Invoice.find({ $or: [periodMatch, priorMatch] }).select('id invoiceNo').lean()],
       ['periodPayments', Payment.aggregate(paymentPipeline(periodPaymentMatch))],
       ['priorPayments', Payment.aggregate(paymentPipeline(priorMatch))],
-      ['typedPaymentIds', Payment.find(reportOwnerMatch).select('id sourceInvoiceId').lean()],
+      ['typedPaymentIds', Payment.find(reportOwnerMatch)
+        .select('id sourceInvoiceId approvalRequestId approvalId reference date dealerId dealerName paymentType amount totalAmount')
+        .lean()],
       ['legacyPaymentRecords', BusinessRecord.find(
         getLegacyPaymentFilter(period, periodRange)
       ).select('data').lean()],
@@ -876,14 +912,16 @@ export default async function handler(req, res) {
 
     const typedPaymentIds = new Set(typedPayments.map((payment) => String(payment.id)));
     const typedInvoiceSources = new Set(typedPayments.map((payment) => String(payment.sourceInvoiceId || '')).filter(Boolean));
+    const typedPaymentKeys = new Set(typedPayments.flatMap(getPaymentTransactionKeys));
     const legacyPaymentIds = new Set(typedPaymentIds);
-    const rawLegacyPayments = (sourceWarnings.includes('typedPaymentIds') ? [] : legacyRecords)
+    const rawLegacyCandidates = (sourceWarnings.includes('typedPaymentIds') ? [] : legacyRecords)
       .map((record) => record.data).filter((payment) => {
         if (!payment || (payment.id && legacyPaymentIds.has(String(payment.id)))) return false;
         if (payment.sourceInvoiceId && typedInvoiceSources.has(String(payment.sourceInvoiceId))) return false;
         if (payment.id) legacyPaymentIds.add(String(payment.id));
-        return true;
+        return !getPaymentTransactionKeys(payment).some((key) => typedPaymentKeys.has(key));
       });
+    const rawLegacyPayments = deduplicatePayments(rawLegacyCandidates);
     const legacyDealerIds = [...new Set(rawLegacyPayments
       .map((payment) => String(payment.dealerId || ''))
       .filter(Boolean))];
@@ -1018,8 +1056,7 @@ export default async function handler(req, res) {
           salary: 0,
           officePayment: 0,
           fare: 0,
-          lc: 0,
-          collection: 0
+          lc: 0
         };
         if (isPrior) {
           party.previousDue += roundAmount(row.salesAmount) - roundAmount(row.returnAmount)
@@ -1051,18 +1088,15 @@ export default async function handler(req, res) {
             salary: 0,
             officePayment: 0,
             fare: 0,
-            lc: 0,
-            collection: 0
+            lc: 0
           };
           if (isPrior) {
-            party.previousDue -= roundAmount(row.collection)
-              + roundAmount(row.officePayment)
+            party.previousDue -= roundAmount(row.officePayment)
               + roundAmount(row.salary)
               + roundAmount(row.fare)
               + roundAmount(row.lc);
           }
           else {
-            party.collection += roundAmount(row.collection);
             party.officePayment += roundAmount(row.officePayment);
             party.salary += roundAmount(row.salary);
             party.fare += roundAmount(row.fare);
@@ -1113,8 +1147,7 @@ export default async function handler(req, res) {
           salary: 0,
           officePayment: 0,
           fare: 0,
-          lc: 0,
-          collection: 0
+          lc: 0
         };
         party.previousDue = roundAmount(due.amount);
         partyMap.set(dealerId, party);
@@ -1123,9 +1156,9 @@ export default async function handler(req, res) {
       const parties = [...partyMap.values()].map((party, partyIndex) => {
         const netSales = party.sales - party.returns;
         const expensesForParty = party.officePayment + party.salary + party.fare + party.lc;
-        const actualReceived = party.invoicePaid + party.collection + expensesForParty;
+        const actualReceived = party.invoicePaid + expensesForParty;
         const previousPlusNetSales = party.previousDue + netSales;
-        const totalCollection = expensesForParty + party.collection;
+        const totalCollection = expensesForParty;
         return {
           ...party,
           slNo: partyIndex + 1,
@@ -1151,10 +1184,6 @@ export default async function handler(req, res) {
       const totalExpenses = Object.values(expenses).reduce((sum, amount) => sum + amount, 0);
       const actualCollections = parties.reduce(
         (sum, party) => sum + party.invoicePaid,
-        0
-      );
-      const dealerCollection = periodOfficerPayments.reduce(
-        (sum, payment) => sum + roundAmount(payment.collection),
         0
       );
       const totalReceivedAmount = roundAmount(totalExpenses + actualCollections);
@@ -1205,7 +1234,6 @@ export default async function handler(req, res) {
         paymentAndExpense: Object.fromEntries(
           Object.entries(expenses).map(([field, amount]) => [field, roundAmount(amount)])
         ),
-        dealerCollection: roundAmount(dealerCollection),
         totalReceivedAmount,
         totalAmountDues: roundAmount(previousPlusNetSales - totalReceivedAmount),
         totalNetSales: roundAmount(totalNetSales),

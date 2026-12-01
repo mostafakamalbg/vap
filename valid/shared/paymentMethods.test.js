@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   LEDGER_PAYMENT_TYPES,
   PAYMENT_TYPES,
+  canonicalizePaymentType,
+  deduplicatePayments,
   getPaymentAmount,
   isDealerCollection,
   resolvePaymentRecordType,
@@ -48,6 +50,38 @@ test('office payment is the only active category for legacy company, office and 
   assert.equal(resolvePaymentType('লেস কমিশন (LC)'), 'lc_commission');
   assert.equal(resolvePaymentType('LC / খরচ'), 'lc_commission');
   assert.equal(resolvePaymentType('L/C খরচ'), 'lc_commission');
+  assert.equal(canonicalizePaymentType('dealer_collection'), 'office_payment');
+});
+
+test('dealer collection copies deduplicate into one office payment without merging other categories', () => {
+  const payments = deduplicatePayments([
+    {
+      id: 'PAY-1',
+      reference: 'APR-1',
+      date: '2026-10-12',
+      dealerId: 'DL-1',
+      paymentType: 'dealer_collection',
+      amount: 100
+    },
+    {
+      id: 'PAY-2',
+      reference: 'APR-1',
+      date: '2026-10-12',
+      dealerId: 'DL-1',
+      paymentType: 'office_payment',
+      amount: 100
+    },
+    {
+      id: 'PAY-3',
+      reference: 'APR-1',
+      date: '2026-10-12',
+      dealerId: 'DL-1',
+      paymentType: 'salary',
+      amount: 100
+    }
+  ]);
+
+  assert.deepEqual(payments.map(({ id }) => id), ['PAY-1', 'PAY-3']);
 });
 
 test('legacy L/C and travel expense labels resolve to live report categories', () => {

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getInvoiceSalesAmount } from '../../shared/invoiceTotals';
-import { isDealerBalanceCredit } from '../../shared/paymentMethods';
+import { deduplicatePayments, isDealerBalanceCredit } from '../../shared/paymentMethods';
 import { getDealerLedgerTransactions, getDealerNetDue } from '../../shared/dealerLedger';
 import { toBnCurrency, toBnDate } from '../utils/bengali';
 
@@ -31,7 +31,7 @@ export default function DealerLedgerPortal() {
     const returns = (ledger.invoices || []).filter((invoice) => invoice.invoiceType === 'dealer_return');
     const purchases = regularInvoices.reduce((sum, invoice) => sum + getInvoiceSalesAmount(invoice), 0);
     const returnAmount = returns.reduce((sum, invoice) => sum + Math.abs(getInvoiceSalesAmount(invoice)), 0);
-    const paidAmount = (ledger.payments || []).filter(isDealerBalanceCredit)
+    const paidAmount = deduplicatePayments(ledger.payments || []).filter(isDealerBalanceCredit)
       .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
     const due = getDealerNetDue({
       openingDue: ledger.dealer.openingDue,

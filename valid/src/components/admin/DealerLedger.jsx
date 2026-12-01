@@ -26,6 +26,7 @@ import {
   PAYMENT_METHODS,
   PAYMENT_TYPES,
   LEDGER_PAYMENT_TYPES,
+  deduplicatePayments,
   isDealerBalanceCredit,
   normalizePaymentMethod,
   normalizePaymentType,
@@ -187,7 +188,7 @@ function createOfficerFilteredSummary(summary, officer) {
     !hasOfficerReference(record) || officerRecordsMatch(record, officer)
   );
   const invoicesForOfficer = (summary.invoices || []).filter(belongsToOfficer);
-  const paymentsForOfficer = (summary.payments || []).filter(belongsToOfficer);
+  const paymentsForOfficer = deduplicatePayments((summary.payments || []).filter(belongsToOfficer));
   const regularInvoices = invoicesForOfficer.filter((invoice) => (
     !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));

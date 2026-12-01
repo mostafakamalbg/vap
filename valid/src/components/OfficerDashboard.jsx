@@ -18,7 +18,7 @@ import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../
 import { getOfficerPreviousDueByDealer } from '../../shared/officerLedger';
 import { officerRecordsMatch } from '../../shared/officerIdentity';
 import { getInvoiceSalesAmount } from '../../shared/invoiceTotals';
-import { isDealerBalanceCredit } from '../../shared/paymentMethods';
+import { deduplicatePayments, isDealerBalanceCredit } from '../../shared/paymentMethods';
 import {
   buildMonthlySalesReports,
   getMonthlySalesReportKey
@@ -443,7 +443,7 @@ export default function OfficerDashboard() {
         ledger.invoiceReceived += Number(invoice.paidAmount) || 0;
       }
     });
-    periodPayments.forEach((payment) => {
+    deduplicatePayments(periodPayments).forEach((payment) => {
       if (payment.sourceInvoiceId || /(?:invoice|চালান)\s*#/i.test(String(payment.reference || ''))) return;
       if (!isDealerBalanceCredit(payment)) return;
       const ledger = getLedger(payment);
@@ -562,7 +562,6 @@ export default function OfficerDashboard() {
   const paymentSummaryCards = [
     { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp },
     { label: 'সমন্বিত পেমেন্ট', value: formatMoney(financeSummary.adjustedPaymentAmount), Icon: TrendingUp },
-    { label: 'ডিলার কালেকশন', value: formatMoney(financeSummary.totalCollectedAmount), Icon: TrendingUp },
     { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
     { label: 'মোট খরচ%', value: `${financeSummary.salaryAndLcExpensePercentage}%`, Icon: Target }
   ];

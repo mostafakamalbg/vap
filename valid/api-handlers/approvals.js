@@ -18,6 +18,7 @@ import {
   saveStockInRevision
 } from '../lib/stockInMutations.js';
 import { applyStockInRevisionChanges } from '../shared/stockInRevisions.js';
+import { canonicalizePaymentType, resolvePaymentRecordType } from '../shared/paymentMethods.js';
 
 function fail(statusCode, message) {
   const error = new Error(message);
@@ -199,10 +200,15 @@ async function applyRequest(request, session) {
     )) || new Set(payments.map((payment) => payment.id)).size !== payments.length) {
       fail(400, 'অফিসার পেমেন্টের প্রস্তাবটি সঠিক নয়।');
     }
-    const existingQuery = Payment.find({ id: { $in: payments.map((payment) => payment.id) } });
+    const normalizedPayments = payments.map((payment) => ({
+      ...payment,
+      paymentType: canonicalizePaymentType(resolvePaymentRecordType(payment))
+        || payment.paymentType
+    }));
+    const existingQuery = Payment.find({ id: { $in: normalizedPayments.map((payment) => payment.id) } });
     if (session) existingQuery.session(session);
     if ((await existingQuery.lean()).length) fail(409, 'এই পেমেন্টটি ইতোমধ্যে পোস্ট হয়েছে।');
-    await Payment.create(payments, transactionCreateOptions(session));
+    await Payment.create(normalizedPayments, transactionCreateOptions(session));
     return;
   }
 

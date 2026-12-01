@@ -6,7 +6,7 @@ export const PAYMENT_METHODS = [
 ];
 
 export const PAYMENT_TYPES = [
-  { value: 'dealer_collection', label: 'ডিলার কালেকশন' },
+  { value: 'dealer_collection', label: 'অফিস পেমেন্ট' },
   { value: 'office_payment', label: 'অফিস পেমেন্ট' },
   { value: 'salary', label: 'বেতন' },
   { value: 'vehicle_rent', label: 'গাড়ি ভাড়া' },
@@ -205,6 +205,57 @@ export function resolvePaymentType(type) {
   const value = String(type || '').trim().toLowerCase();
   if (PAYMENT_TYPES.some((entry) => entry.value === value)) return value;
   return PAYMENT_TYPE_ALIASES.get(normalizePaymentTypeAlias(value)) || '';
+}
+
+export function canonicalizePaymentType(type) {
+  const resolvedType = resolvePaymentType(type);
+  return resolvedType === 'dealer_collection' ? 'office_payment' : resolvedType;
+}
+
+export function getPaymentTransactionKeys(payment) {
+  const keys = [];
+  const identifiers = [
+    payment?.id,
+    payment?.paymentId,
+    payment?.transactionId
+  ].map((value) => String(value || '').trim()).filter(Boolean);
+  identifiers.forEach((identifier) => keys.push(`id:${identifier}`));
+
+  const type = canonicalizePaymentType(
+    resolvePaymentRecordType(payment)
+      || (!getPaymentRecordTypeValue(payment) ? 'dealer_collection' : '')
+  );
+  const amount = Math.abs(Number(getPaymentAmount(payment)) || 0);
+  const date = String(payment?.date || '').trim();
+  const dealer = String(payment?.dealerId || payment?.dealerCode || payment?.dealerName || '').trim().toLowerCase();
+  const reference = String(payment?.reference || '').trim().toLowerCase();
+  const genericReferences = new Set(['নগদ রসিদ', 'জমার রশিদ', 'cash receipt', 'receipt']);
+  const details = [date, dealer, type, amount].join('|');
+  const approvalIds = [
+    payment?.approvalRequestId,
+    payment?.approvalId,
+    payment?.sourceApprovalId
+  ].map((value) => String(value || '').trim()).filter(Boolean);
+  approvalIds.forEach((identifier) => keys.push(`approval:${identifier}|${details}`));
+
+  if (reference && !genericReferences.has(reference)) {
+    keys.push(`reference:${reference}|${details}`);
+  }
+  const sourceInvoiceId = String(payment?.sourceInvoiceId || '')
+    || reference.match(/(?:invoice|চালান)\s*#?\s*([^\s,]+)/i)?.[1]
+    || '';
+  if (sourceInvoiceId) keys.push(`source:${sourceInvoiceId}|${details}|${reference}`);
+  return keys;
+}
+
+export function deduplicatePayments(payments = []) {
+  const seen = new Set();
+  return payments.filter((payment) => {
+    const keys = getPaymentTransactionKeys(payment);
+    if (keys.some((key) => seen.has(key))) return false;
+    keys.forEach((key) => seen.add(key));
+    return true;
+  });
 }
 
 export function getPaymentTypeAliases(type) {
