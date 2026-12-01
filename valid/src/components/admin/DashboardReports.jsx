@@ -136,9 +136,11 @@ export default function DashboardReports() {
   const canSelectOfficer = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE
     || [RSM_ROLE, ASM_ROLE].includes(currentUser?.role);
-  const selected = officers.find((officer) => (
-    officer.officerId === selectedOfficer || officer.officerCode === selectedOfficer
-  )) || officers[0];
+  const selected = canSelectOfficer
+    ? officers.find((officer) => (
+      officer.officerId === selectedOfficer || officer.officerCode === selectedOfficer
+    ))
+    : officers[0];
   const selectedParties = Array.isArray(selected?.parties) ? selected.parties : [];
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
@@ -182,6 +184,16 @@ export default function DashboardReports() {
     received: 0, dues: 0,
     salesDues: 0
   });
+  const orderTotals = officers.reduce((sum, officer) => ({
+    total: sum.total + numeric(officer.orderCount),
+    pending: sum.pending + numeric(officer.pendingOrderCount),
+    approved: sum.approved + numeric(officer.approvedOrderCount),
+    rejected: sum.rejected + numeric(officer.rejectedOrderCount)
+  }), { total: 0, pending: 0, approved: 0, rejected: 0 });
+  const invoiceCountTotal = officers.reduce(
+    (sum, officer) => sum + numeric(officer.invoiceCount),
+    0
+  );
   const periodLabel = period === 'session-range'
     ? `${startSession} থেকে ${endSession}`
     : period === 'date-range'
@@ -316,11 +328,60 @@ export default function DashboardReports() {
         </div>
       )}
 
+      <section className="space-y-3">
+        <h2 className="text-xl font-black text-slate-900">KPI Dashboard</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            ['অফিসারের সংখ্যা', number(numeric(officers.length))],
+            ['মোট নেট সেলস', amount(numeric(totals.netSales))],
+            ['মোট কালেকশন', amount(numeric(totals.received))],
+            ['মোট খরচ', amount(numeric(totals.expenses))],
+            ['মোট বকেয়া', amount(numeric(totals.dues))],
+            ['মোট ইনভয়েস', number(numeric(invoiceCountTotal))],
+            ['মোট অর্ডার', number(numeric(orderTotals.total))],
+            ['অপেক্ষমাণ অর্ডার', number(numeric(orderTotals.pending))],
+            ['অনুমোদিত অর্ডার', number(numeric(orderTotals.approved))],
+            ['বাতিল অর্ডার', number(numeric(orderTotals.rejected))]
+          ].map(([label, total]) => (
+            <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <p className="text-xs font-semibold text-slate-500">{label}</p>
+              <p className="mt-1 text-lg font-black text-slate-900">{total}</p>
+            </div>
+          ))}
+        </div>
+        {selected && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              [`Jan-June ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(numeric(selected.yearlyTarget) - numeric(selected.julyDecemberTarget))],
+              [`July-December ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(numeric(selected.julyDecemberTarget))],
+              ['Combined Two-Session / Yearly Target', amount(numeric(selected.yearlyTarget))],
+              ['Session Target', amount(numeric(selected.sessionTarget))],
+              ['Sales Achievement', `${amount(numeric(selected.totalNetSales))} • ${number(numeric(selected.salesPercentage))}%`],
+              ['Total Invoices', number(numeric(selected.invoiceCount))],
+              ['Total Orders', number(numeric(selected.orderCount))],
+              ['Pending Orders', number(numeric(selected.pendingOrderCount))],
+              ['Approved Orders', number(numeric(selected.approvedOrderCount))],
+              ['Rejected Orders', number(numeric(selected.rejectedOrderCount))],
+              ['মোট খরচ', amount(numeric(selected.totalExpenses))],
+              ['Total Dues', amount(numeric(selected.totalAmountDues))],
+              ['Total Net Sales', amount(numeric(selected.totalNetSales))],
+              ['Total Sales Dues', amount(numeric(selected.totalSalesDues))],
+              ['Collection / Payment', `${amount(numeric(selected.totalReceivedAmount))} • ${number(numeric(selected.paymentPercentage))}%`]
+            ].map(([label, total]) => (
+              <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <p className="text-xs font-semibold text-slate-500">{label}</p>
+                <p className="mt-1 text-lg font-black text-slate-900">{total}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       <section data-report-print="master" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <DashboardPrintHeader title="লাইভ অফিসার পারফরম্যান্স রিপোর্ট" periodLabel={periodLabel} />
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 p-4">
           <div>
-            <h2 className="font-black text-slate-900">Officer / Session Summary Master Table</h2>
+            <h2 className="font-black text-slate-900">অফিসার মাস্টার সিট</h2>
             <p className="text-xs text-slate-500">সকল অফিসারের সমন্বিত Top Sheet • নির্বাচিত সময়সীমা: {periodLabel}</p>
           </div>
           <div className="no-print flex items-center gap-2">
@@ -395,27 +456,6 @@ export default function DashboardReports() {
 
       {selected && (
         <>
-          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              [`Jan-June ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(selected.yearlyTarget - selected.julyDecemberTarget)],
-              [`July-December ${value.match(/\d{4}/)?.[0] || currentYear} Target`, amount(selected.julyDecemberTarget)],
-              ['Combined Two-Session / Yearly Target', amount(selected.yearlyTarget)],
-              ['Session Target', amount(selected.sessionTarget)],
-              ['Sales Achievement', `${amount(selected.totalNetSales)} • ${selected.salesPercentage}%`],
-              ['Total Invoices', number(selected.invoiceCount)],
-              ['মোট খরচ', amount(selected.totalExpenses)],
-              ['Total Dues', amount(selected.totalAmountDues)],
-              ['Total Net Sales', amount(selected.totalNetSales)],
-              ['Total Sales Dues', amount(selected.totalSalesDues)],
-              ['Collection / Payment', `${amount(selected.totalReceivedAmount)} • ${selected.paymentPercentage}%`]
-            ].map(([label, total]) => (
-              <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <p className="text-xs font-semibold text-slate-500">{label}</p>
-                <p className="mt-1 text-lg font-black text-slate-900">{total}</p>
-              </div>
-            ))}
-          </section>
-
           <section data-report-print="party" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <DashboardPrintHeader title="ডিলার অনুযায়ী মাসিক রিপোর্ট" periodLabel={periodLabel} />
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">

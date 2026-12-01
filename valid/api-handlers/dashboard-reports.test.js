@@ -8,6 +8,7 @@ import {
   getPeriodRange,
   legacyInvoicePipeline,
   normalizeReportPeriod,
+  orderMatchesPeriod,
   paymentPipeline,
   priorSessionCondition
 } from './dashboard-reports.js';
@@ -89,6 +90,45 @@ test('dashboard reports accept an all-session and all-month period', () => {
     start: '0001-01-01',
     end: '9999-12-31'
   });
+});
+
+test('order KPI rows follow the selected session and session range, with date fallback for legacy orders', () => {
+  const sessionRange = getPeriodRange('session', 'জুলাই - ডিসেম্বর 2026');
+  const selectedOrder = {
+    session: 'July-December 2026',
+    date: '2026-03-15'
+  };
+  const otherSessionOrder = {
+    session: 'January-June 2026',
+    date: '2026-10-15'
+  };
+  const sessionlessOrder = { date: '2026-10-15' };
+
+  assert.equal(orderMatchesPeriod(selectedOrder, 'session', 'জুলাই - ডিসেম্বর 2026', sessionRange), true);
+  assert.equal(orderMatchesPeriod(otherSessionOrder, 'session', 'জুলাই - ডিসেম্বর 2026', sessionRange), false);
+  assert.equal(orderMatchesPeriod(sessionlessOrder, 'session', 'জুলাই - ডিসেম্বর 2026', sessionRange), true);
+
+  const range = getPeriodRange('session-range', '', 'জানুয়ারি - জুন 2026', 'জুলাই - ডিসেম্বর 2026');
+  assert.equal(orderMatchesPeriod({ session: 'জুলাই - ডিসেম্বর 2026' }, 'session-range', '', range), true);
+  assert.equal(orderMatchesPeriod({ session: 'জানুয়ারি - জুন 2025' }, 'session-range', '', range), false);
+});
+
+test('session-range payment summaries include session-tagged rows without a transaction date', () => {
+  const groups = new Map();
+  addPaymentRows(groups, [{
+    session: 'জুলাই - ডিসেম্বর 2026',
+    officerId: 'SO-01',
+    paymentType: 'LC / খরচ',
+    amount: 75
+  }], {
+    period: 'session-range',
+    periodValue: '',
+    periodRange: getPeriodRange('session-range', '', 'জানুয়ারি - জুন 2026', 'জুলাই - ডিসেম্বর 2026'),
+    beforePeriod: false,
+    scope: { global: true }
+  });
+
+  assert.equal([...groups.values()][0].lc, 75);
 });
 
 test('all-session and all-month labels normalize to an unfiltered report period', () => {
@@ -266,6 +306,21 @@ test('activity owners can populate a missing master roster without losing their 
     officerCode: 'so-01',
     name: 'Sales Officer',
     officerName: 'Sales Officer'
+  }]);
+});
+
+test('raw order activity rows can populate the officer master roster', () => {
+  assert.deepEqual(getActivityRoster([{
+    officerId: 'OFF-02',
+    officerCode: 'SO-02',
+    officerName: 'Order Officer'
+  }]), [{
+    id: 'OFF-02',
+    officerId: 'OFF-02',
+    code: 'SO-02',
+    officerCode: 'SO-02',
+    name: 'Order Officer',
+    officerName: 'Order Officer'
   }]);
 });
 

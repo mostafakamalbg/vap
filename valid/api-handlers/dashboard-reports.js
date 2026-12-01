@@ -1,5 +1,5 @@
 import dbConnect from '../lib/mongodb.js';
-import { BusinessRecord, Dealer, Invoice, Payment, SalesOfficer, User } from '../lib/models.js';
+import { BusinessRecord, Dealer, Invoice, Order, Payment, SalesOfficer, User } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
 import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
@@ -141,6 +141,22 @@ export function getLegacyPaymentFilter(period, periodRange) {
     if (dateFilter) Object.assign(filter, dateFilter);
   }
   return filter;
+}
+
+export function orderMatchesPeriod(order, period, value, periodRange) {
+  if (period === 'all') return true;
+  const session = normalizeSessionText(order?.session);
+  if (period === 'session' && session) return sessionsMatch(session, value);
+  const sessionRange = session ? parseSessionDateRange(session) : null;
+  if (period === 'session-range' && session) {
+    return Boolean(
+      sessionRange
+      && sessionRange.start >= periodRange.start
+      && sessionRange.end <= periodRange.end
+    );
+  }
+  const date = String(order?.date || sessionRange?.start || '');
+  return Boolean(date && date >= periodRange.start && date < periodRange.end);
 }
 
 function escapeRegex(value) {
@@ -395,7 +411,7 @@ export function legacyInvoicePipeline(match, options = {}, excludedInvoiceIds = 
 
 export function getActivityRoster(rows) {
   return rows.map((row) => {
-    const owner = row._id || {};
+    const owner = row._id || row;
     return {
       id: String(owner.officerId || ''),
       officerId: String(owner.officerId || ''),
@@ -693,6 +709,11 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
   deduplicatePayments(rows).forEach((payment) => {
     const date = String(payment.date || '');
     const explicitSession = normalizeSessionText(payment.session);
+    const periodDate = date || (
+      period === 'session-range'
+        ? parseSessionDateRange(explicitSession)?.start || ''
+        : ''
+    );
     if (period === 'all' && beforePeriod) return;
     if (period === 'session') {
       if (explicitSession) {
@@ -710,8 +731,10 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
         return;
       }
     } else if (period !== 'all') {
-      if (!date) return;
-      if (beforePeriod ? date >= periodRange.start : date < periodRange.start || date >= periodRange.end) return;
+      if (!periodDate) return;
+      if (beforePeriod
+        ? periodDate >= periodRange.start
+        : periodDate < periodRange.start || periodDate >= periodRange.end) return;
     }
     if (!matchesOfficerScope(payment, scope)) return;
     if (payment.sourceInvoiceId || /(?:invoice|চালান)\s*#/i.test(String(payment.reference || ''))) return;
@@ -742,7 +765,8 @@ export function addPaymentRows(groups, rows, { period, periodValue, periodRange,
         ...owner,
         dealerId: payment.dealerId || '',
         dealerName: payment.dealerName || '',
-        mobileNo: payment.dealerPhone || ''
+        mobileNo: payment.dealerPhone || '',
+        openingDue: payment.openingDue
       },
       officePayment: 0,
       salary: 0,
@@ -813,6 +837,49 @@ export default async function handler(req, res) {
         || dealer.rsmCode
         || ''
     }));
+    const dealerById = new Map(reportDealers.map((dealer) => [
+      String(dealer.id || ''),
+      dealer
+    ]));
+    const addDealerOfficer = (record) => {
+      const dealer = dealerById.get(String(record.dealerId || ''));
+      const withDealerProfile = dealer ? {
+        ...record,
+        dealerName: record.dealerName || dealer.shopName || dealer.code || '',
+        dealerPhone: record.dealerPhone || dealer.phone || dealer.mobile || '',
+        openingDue: record.openingDue
+          ?? dealer.lastSessionDue
+          ?? dealer.openingDue
+          ?? 0
+      } : record;
+      const ownerFields = [
+        record.assignedOfficerId,
+        record.officerId,
+        record.salesOfficerId,
+        record.officerUserId,
+        record.userId,
+        record.employeeId,
+        record.soId,
+        record.asmId,
+        record.rsmId,
+        record.createdBy,
+        record.assignedOfficerCode,
+        record.officerCode,
+        record.soCode,
+        record.asmCode,
+        record.rsmCode,
+        record.assignedOfficerName,
+        record.officerName,
+        record.name
+      ];
+      if (ownerFields.some(Boolean)) return withDealerProfile;
+      return dealer ? {
+        ...withDealerProfile,
+        officerId: String(dealer.officerId || ''),
+        officerCode: String(dealer.officerCode || ''),
+        officerName: String(dealer.assignedOfficerName || dealer.officerName || '')
+      } : withDealerProfile;
+    };
     const scopedDealerIds = scopedDealers.map((dealer) => String(dealer.id || '')).filter(Boolean);
     const ownerMatch = buildOfficerOwnerFilter(scope);
     const reportOwnerMatch = buildReportOwnerMatch(scope, scopedDealerIds);
@@ -843,14 +910,6 @@ export default async function handler(req, res) {
       : period === 'session'
         ? { $and: [sessionPrimaryCondition(value), reportOwnerMatch] }
         : { ...dateRangeCondition('date', periodRange), ...reportOwnerMatch };
-    const periodPaymentMatch = period === 'session'
-      ? {
-          $and: [
-            sessionPrimaryCondition(value),
-            reportOwnerMatch
-          ]
-        }
-      : periodMatch;
     const priorMatch = period === 'all' ? { _id: null } : {
       $and: [
         period === 'session'
@@ -865,11 +924,8 @@ export default async function handler(req, res) {
       ['periodInvoices', Invoice.aggregate(invoicePipeline(periodMatch, { openingBalance: period === 'all' }))],
       ['priorInvoices', Invoice.aggregate(invoicePipeline(priorMatch))],
       ['invoiceIdentities', Invoice.find({ $or: [periodMatch, priorMatch] }).select('id invoiceNo').lean()],
-      ['periodPayments', Payment.aggregate(paymentPipeline(periodPaymentMatch))],
-      ['priorPayments', Payment.aggregate(paymentPipeline(priorMatch))],
-      ['typedPaymentIds', Payment.find(reportOwnerMatch)
-        .select('id sourceInvoiceId approvalRequestId approvalId reference date dealerId dealerName paymentType amount totalAmount')
-        .lean()],
+      ['typedPaymentRecords', Payment.find(reportOwnerMatch).lean()],
+      ['orders', Order.find(reportOwnerMatch).lean()],
       ['legacyPaymentRecords', BusinessRecord.find(
         getLegacyPaymentFilter(period, periodRange)
       ).select('data').lean()],
@@ -880,9 +936,10 @@ export default async function handler(req, res) {
     const periodInvoices = reportSources.periodInvoices;
     const priorInvoices = reportSources.priorInvoices;
     const invoiceIdentities = reportSources.invoiceIdentities;
-    const periodPayments = reportSources.periodPayments;
-    const priorPayments = reportSources.priorPayments;
-    const typedPayments = reportSources.typedPaymentIds;
+    const typedPayments = reportSources.typedPaymentRecords.map(addDealerOfficer);
+    const reportOrders = reportSources.orders.map(addDealerOfficer)
+      .filter((order) => orderMatchesPeriod(order, period, value, periodRange));
+    const typedPaymentIds = typedPayments;
     const legacyRecords = reportSources.legacyPaymentRecords;
     const userRecords = reportSources.userRecords;
     const excludedInvoiceIds = [...new Set(invoiceIdentities.flatMap((invoice) => (
@@ -910,81 +967,36 @@ export default async function handler(req, res) {
     periodInvoices.push(...legacyPeriodInvoices);
     priorInvoices.push(...legacyPriorInvoices);
 
-    const typedPaymentIds = new Set(typedPayments.map((payment) => String(payment.id)));
+    const typedPaymentIdSet = new Set(typedPaymentIds.map((payment) => String(payment.id)));
     const typedInvoiceSources = new Set(typedPayments.map((payment) => String(payment.sourceInvoiceId || '')).filter(Boolean));
     const typedPaymentKeys = new Set(typedPayments.flatMap(getPaymentTransactionKeys));
-    const legacyPaymentIds = new Set(typedPaymentIds);
-    const rawLegacyCandidates = (sourceWarnings.includes('typedPaymentIds') ? [] : legacyRecords)
-      .map((record) => record.data).filter((payment) => {
+    const legacyPaymentIds = new Set(typedPaymentIdSet);
+    const rawLegacyCandidates = legacyRecords.map((record) => record.data).filter((payment) => {
         if (!payment || (payment.id && legacyPaymentIds.has(String(payment.id)))) return false;
         if (payment.sourceInvoiceId && typedInvoiceSources.has(String(payment.sourceInvoiceId))) return false;
         if (payment.id) legacyPaymentIds.add(String(payment.id));
         return !getPaymentTransactionKeys(payment).some((key) => typedPaymentKeys.has(key));
       });
     const rawLegacyPayments = deduplicatePayments(rawLegacyCandidates);
-    const legacyDealerIds = [...new Set(rawLegacyPayments
-      .map((payment) => String(payment.dealerId || ''))
-      .filter(Boolean))];
-    const legacyDealerIdSet = new Set(legacyDealerIds);
-    const legacyDealerRecords = reportDealers.filter((dealer) => (
-      legacyDealerIdSet.has(String(dealer.id || ''))
-    ));
-    const legacyDealerCodes = new Map(legacyDealerRecords.map((dealer) => [
-      String(dealer.id),
-      {
-        officerId: String(
-          dealer.assignedOfficerId
-          || dealer.officerId
-          || dealer.salesOfficerId
-          || dealer.officerUserId
-          || dealer.soId
-          || dealer.asmId
-          || dealer.rsmId
-          || ''
-        ),
-        officerCode: String(
-          dealer.assignedOfficerCode
-          || dealer.officerCode
-          || dealer.soCode
-          || dealer.asmCode
-          || dealer.rsmCode
-          || ''
-        ),
-        officerName: String(dealer.assignedOfficerName || dealer.officerName || '')
-      }
-    ]));
-    const legacyPayments = rawLegacyPayments.map((payment) => {
-      const hasOfficerOwner = [
-        payment.assignedOfficerId,
-        payment.officerId,
-        payment.salesOfficerId,
-        payment.officerUserId,
-        payment.userId,
-        payment.employeeId,
-        payment.soId,
-        payment.asmId,
-        payment.rsmId,
-        payment.assignedOfficerCode,
-        payment.officerCode,
-        payment.soCode,
-        payment.asmCode,
-        payment.rsmCode,
-        payment.assignedOfficerName,
-        payment.officerName
-      ].some(Boolean);
-      if (hasOfficerOwner) return payment;
-      const owner = legacyDealerCodes.get(String(payment.dealerId || ''));
-      return owner
-        ? {
-            ...payment,
-            officerId: owner.officerId,
-            officerCode: owner.officerCode,
-            officerName: owner.officerName
-          }
-        : payment;
-    });
+    const legacyPayments = rawLegacyPayments.map(addDealerOfficer);
+    const typedPeriodPaymentGroups = new Map();
+    const typedPriorPaymentGroups = new Map();
     const periodPaymentGroups = new Map();
     const priorPaymentGroups = new Map();
+    addPaymentRows(typedPeriodPaymentGroups, typedPayments, {
+      period,
+      periodValue: value,
+      periodRange,
+      beforePeriod: false,
+      scope
+    });
+    addPaymentRows(typedPriorPaymentGroups, typedPayments, {
+      period,
+      periodValue: value,
+      periodRange,
+      beforePeriod: true,
+      scope
+    });
     addPaymentRows(periodPaymentGroups, legacyPayments, {
       period,
       periodValue: value,
@@ -999,13 +1011,20 @@ export default async function handler(req, res) {
       beforePeriod: true,
       scope
     });
-    const allPeriodPayments = [...periodPayments, ...periodPaymentGroups.values()];
-    const allPriorPayments = [...priorPayments, ...priorPaymentGroups.values()];
+    const allPeriodPayments = [
+      ...typedPeriodPaymentGroups.values(),
+      ...periodPaymentGroups.values()
+    ];
+    const allPriorPayments = [
+      ...typedPriorPaymentGroups.values(),
+      ...priorPaymentGroups.values()
+    ];
     const activityRoster = getActivityRoster([
       ...periodInvoices,
       ...priorInvoices,
       ...allPeriodPayments,
-      ...allPriorPayments
+      ...allPriorPayments,
+      ...reportOrders
     ]);
     const roster = mergeOfficerRecords([
       ...officerRecords.map((record) => record.data),
@@ -1040,6 +1059,7 @@ export default async function handler(req, res) {
       const priorOfficerInvoices = priorInvoices.filter((row) => officerMatches(row._id, officer));
       const periodOfficerPayments = allPeriodPayments.filter((row) => officerMatches(row._id, officer));
       const priorOfficerPayments = allPriorPayments.filter((row) => officerMatches(row._id, officer));
+      const officerOrders = reportOrders.filter((order) => officerMatches(order, officer));
       const partyMap = new Map();
       const addInvoice = (row, isPrior) => {
         const dealer = row._id;
@@ -1245,6 +1265,16 @@ export default async function handler(req, res) {
           ? roundAmount(totalReceivedAmount / previousPlusNetSales * 100)
           : 0,
         invoiceCount: parties.reduce((sum, party) => sum + party.invoiceCount, 0),
+        orderCount: officerOrders.length,
+        pendingOrderCount: officerOrders.filter((order) => (
+          ['pending', 'pending_approval'].includes(String(order.status || '').toLowerCase())
+        )).length,
+        approvedOrderCount: officerOrders.filter((order) => (
+          String(order.status || '').toLowerCase() === 'approved'
+        )).length,
+        rejectedOrderCount: officerOrders.filter((order) => (
+          String(order.status || '').toLowerCase() === 'rejected'
+        )).length,
         totalExpenses: roundAmount(totalExpenses),
         expensePercentage: totalNetSales ? roundAmount(totalExpenses / totalNetSales * 100) : 0,
         parties
