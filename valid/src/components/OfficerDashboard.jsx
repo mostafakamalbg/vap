@@ -16,6 +16,7 @@ import {
 import { getOfficerSalesTarget, OFFICER_TARGET_SESSIONS } from '../../shared/officerSalesTargets';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
 import { getOfficerPreviousDueByDealer } from '../../shared/officerLedger';
+import { officerRecordsMatch } from '../../shared/officerIdentity';
 import { getInvoiceSalesAmount } from '../../shared/invoiceTotals';
 import { isDealerBalanceCredit } from '../../shared/paymentMethods';
 import {
@@ -61,6 +62,17 @@ export default function OfficerDashboard() {
     || (currentUser?.name && entry.name === currentUser.name)
   )) || null;
   const officerCode = normalizeOfficerCode(currentUser?.officerCode, currentOfficer?.designation);
+  const currentOfficerIdentity = currentOfficer || {
+    id: currentUser?.officerId || '',
+    officerId: currentUser?.officerId || '',
+    code: officerCode,
+    officerCode,
+    name: currentUser?.name || '',
+    officerName: currentUser?.name || ''
+  };
+  const matchesCurrentOfficer = useCallback((record) => (
+    officerRecordsMatch(record, currentOfficerIdentity)
+  ), [currentOfficerIdentity]);
   const [orders, setOrders] = useState([]);
   const [salesOfficerSummaries, setSalesOfficerSummaries] = useState([]);
   const [monthlyReports, setMonthlyReports] = useState([]);
@@ -174,11 +186,7 @@ export default function OfficerDashboard() {
     };
   }, [monthFilter, sessionFilter]);
 
-  const isOfficerInvoice = useCallback((invoice) => (
-    (currentUser?.officerId && invoice.officerId === currentUser.officerId)
-    || (officerCode
-      && normalizeOfficerCode(invoice.officerCode, currentOfficer?.designation) === officerCode)
-  ), [currentUser?.officerId, currentOfficer?.designation, officerCode]);
+  const isOfficerInvoice = matchesCurrentOfficer;
   const salesInvoices = useMemo(
     () => invoices.filter((invoice) => (
       !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
@@ -294,8 +302,14 @@ export default function OfficerDashboard() {
     0
   );
   const financeSummary = calculateOfficerFinancials({
-    invoices: periodInvoices,
-    payments: periodPayments,
+    invoices: filterOfficerRecordsByPeriod(
+      periodInvoices.filter(matchesCurrentOfficer),
+      { session: sessionFilter, month: monthFilter }
+    ),
+    payments: filterOfficerRecordsByPeriod(
+      periodPayments.filter(matchesCurrentOfficer),
+      { session: sessionFilter, month: monthFilter }
+    ),
     salesTarget: sessionSalesTarget,
     lastSessionDue: officerPreviousDues.size
       ? previousDueTotal
@@ -527,8 +541,10 @@ export default function OfficerDashboard() {
     { label: 'L/C খরচ', value: formatMoney(financeSummary.paymentAndExpense.lc), Icon: TrendingUp }
   ];
   const paymentSummaryCards = [
-    { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalReceivedAmount), Icon: TrendingUp },
-    { label: 'মোট পেমেন্ট পার্সেন্টেজ', value: `${financeSummary.paymentPercentage}%`, Icon: Target }
+    { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp },
+    { label: 'সমন্বিত পেমেন্ট', value: formatMoney(financeSummary.adjustedPaymentAmount), Icon: TrendingUp },
+    { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
+    { label: 'মোট খরচ%', value: `${financeSummary.expensePercentage}%`, Icon: Target }
   ];
   const renderSummaryCards = (cards) => cards.map(({ label, value, detail, Icon }) => (
     <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -698,12 +714,14 @@ export default function OfficerDashboard() {
                 ['বেতন', financeSummary.paymentAndExpense.salary],
                 ['ভাড়া / Fare', financeSummary.paymentAndExpense.fare],
                 ['L/C খরচ', financeSummary.paymentAndExpense.lc],
-                ['মোট পেমেন্ট অর্জন', financeSummary.totalReceivedAmount],
-                ['মোট পেমেন্ট পার্সেন্টেজ', `${financeSummary.paymentPercentage}%`]
+                ['মোট পেমেন্ট অর্জন', financeSummary.totalPaymentAchievement],
+                ['সমন্বিত পেমেন্ট', financeSummary.adjustedPaymentAmount],
+                ['মোট পেমেন্ট%', `${financeSummary.collectionPercentage}%`],
+                ['মোট খরচ%', `${financeSummary.expensePercentage}%`]
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg bg-slate-50 p-3">
                   <p className="text-xs font-semibold text-slate-500">{label}</p>
-                  <p className="mt-1 font-black text-slate-900">{label === 'ইনভয়েস' || label === 'মোট পেমেন্ট পার্সেন্টেজ' ? value : formatBDT(value)}</p>
+                  <p className="mt-1 font-black text-slate-900">{label === 'ইনভয়েস' || String(label).endsWith('%') ? value : formatBDT(value)}</p>
                 </div>
               ))}
             </div>

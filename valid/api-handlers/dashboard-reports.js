@@ -6,6 +6,8 @@ import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
 import {
   FARE_AMOUNT_FIELDS,
   LC_AMOUNT_FIELDS,
+  OFFICE_PAYMENT_AMOUNT_FIELDS,
+  SALARY_AMOUNT_FIELDS,
   getPaymentAmount,
   getPaymentRecordTypeValue,
   getPaymentTypeAliases,
@@ -471,8 +473,8 @@ export function paymentPipeline(match) {
     .filter((field) => field !== 'type')
     .map((field) => ({ $eq: [normalizeTypeField(field), ''] }));
   const namedExpenseBranches = [
-    ['office_payment', ['officePayment', 'officePay']],
-    ['salary', ['salary']],
+    ['office_payment', OFFICE_PAYMENT_AMOUNT_FIELDS],
+    ['salary', SALARY_AMOUNT_FIELDS],
     ['vehicle_rent', FARE_AMOUNT_FIELDS],
     ['lc_commission', LC_AMOUNT_FIELDS]
   ].map(([type, fields]) => ({
@@ -495,12 +497,14 @@ export function paymentPipeline(match) {
   };
   const amountFieldExpression = (field) => {
     const fields = field === 'officePayment'
-      ? ['officePayment', 'officePay']
+      ? OFFICE_PAYMENT_AMOUNT_FIELDS
       : field === 'fare'
         ? FARE_AMOUNT_FIELDS
         : field === 'lc'
           ? LC_AMOUNT_FIELDS
-          : [field];
+          : field === 'salary'
+            ? SALARY_AMOUNT_FIELDS
+            : [field];
     return namedFieldsAmount(fields);
   };
   const amountExpression = (field) => ({

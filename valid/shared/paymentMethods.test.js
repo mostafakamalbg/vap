@@ -27,6 +27,7 @@ test('office payment is the only active category for legacy company, office and 
     'Office',
     'Depot',
     'Depot Payment',
+    'অফিস পেমেন্ট',
     'অফিস / ডিপো',
     'অফিস/ডিপো',
     'অফিস   /   ডিপো',
@@ -42,8 +43,10 @@ test('office payment is the only active category for legacy company, office and 
   assert.equal(resolvePaymentRecordType({ category: 'office_depot' }), 'office_payment');
   assert.equal(isDealerCollection({ paymentType: 'company_transfer' }), true);
   assert.equal(resolvePaymentType('বেতন'), 'salary');
+  assert.equal(resolvePaymentType('বেতন / Salary'), 'salary');
   assert.equal(resolvePaymentType('গাড়ি ভাড়া'), 'vehicle_rent');
   assert.equal(resolvePaymentType('লেস কমিশন (LC)'), 'lc_commission');
+  assert.equal(resolvePaymentType('LC / খরচ'), 'lc_commission');
 });
 
 test('legacy L/C and travel expense labels resolve to live report categories', () => {
@@ -92,6 +95,21 @@ test('L/C amount aliases identify and safely amount legacy payments', () => {
     assert.equal(getPaymentAmount(payment), 125);
   });
   assert.equal(getPaymentAmount({ paymentType: 'L/C', amount: 'invalid', LC: '90' }), 90);
+});
+
+test('office, salary, and LC display-label fields resolve safe numeric legacy amounts', () => {
+  [
+    [{ 'অফিস পেমেন্ট': '125' }, 'office_payment'],
+    [{ paymentAndExpense: { office_pay: '125' } }, 'office_payment'],
+    [{ 'বেতন / Salary': '125' }, 'salary'],
+    [{ paymentAndExpense: { বেতন: '125' } }, 'salary'],
+    [{ 'LC / খরচ': '125' }, 'lc_commission'],
+    [{ paymentAndExpense: { 'LC খরচ': '125' } }, 'lc_commission']
+  ].forEach(([payment, expectedType]) => {
+    assert.equal(resolvePaymentRecordType(payment), expectedType);
+    assert.equal(getPaymentAmount(payment), 125);
+  });
+  assert.equal(getPaymentAmount({ paymentType: 'অফিস পেমেন্ট', amount: 'invalid' }), 0);
 });
 
 test('the first recognized category wins and unknown populated categories are not defaulted', () => {

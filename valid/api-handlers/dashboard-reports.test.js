@@ -17,6 +17,9 @@ test('payment summary pipeline resolves categories from legacy payment fields', 
   const serializedPipeline = JSON.stringify(pipeline);
 
   assert.match(serializedPipeline, /officePayment/);
+  assert.match(serializedPipeline, /অফিস পেমেন্ট/);
+  assert.match(serializedPipeline, /বেতন \/ Salary/);
+  assert.match(serializedPipeline, /LC \/ খরচ/);
   assert.match(serializedPipeline, /company transfer/);
   assert.match(serializedPipeline, /অফিস\/ডিপো/);
   assert.match(serializedPipeline, /resolvedPaymentType/);
@@ -307,6 +310,26 @@ test('legacy payment rows classify amount aliases and standalone expense fields'
   assert.equal(summary.officePayment, 30);
   assert.equal(summary.fare, 45);
   assert.equal(summary.salary, 60);
+});
+
+test('legacy dashboard payment aggregation includes office, salary, and LC display fields', () => {
+  const groups = new Map();
+  addPaymentRows(groups, [
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', 'অফিস পেমেন্ট': '30' },
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', 'বেতন / Salary': '60' },
+    { session: 'জুলাই - ডিসেম্বর ২০২৬', officerId: 'SO-01', 'LC / খরচ': '90' }
+  ], {
+    period: 'all',
+    periodValue: 'ALL',
+    periodRange: getPeriodRange('all', 'ALL'),
+    beforePeriod: false,
+    scope: { global: true }
+  });
+
+  const summary = [...groups.values()][0];
+  assert.equal(summary.officePayment, 30);
+  assert.equal(summary.salary, 60);
+  assert.equal(summary.lc, 90);
 });
 
 test('session-prior legacy payments use the explicit session instead of a conflicting date', () => {

@@ -30,6 +30,7 @@ const PAYMENT_TYPE_ALIASES = new Map([
   ['office payment', 'office_payment'],
   ['office_pay', 'office_payment'],
   ['office expense', 'office_payment'],
+  ['অফিস পেমেন্ট', 'office_payment'],
   ['office', 'office_payment'],
   ['office/depot', 'office_payment'],
   ['office / depot', 'office_payment'],
@@ -54,6 +55,8 @@ const PAYMENT_TYPE_ALIASES = new Map([
   ['কোম্পানিতে টাকা পাঠানো', 'office_payment'],
   ['কোম্পানিতে টাকা জমা', 'office_payment'],
   ['বেতন', 'salary'],
+  ['বেতন/salary', 'salary'],
+  ['বেতন salary', 'salary'],
   ['salary', 'salary'],
   ['fare', 'vehicle_rent'],
   ['travelfare', 'vehicle_rent'],
@@ -80,6 +83,8 @@ const PAYMENT_TYPE_ALIASES = new Map([
   ['l c', 'lc_commission'],
   ['l c commission', 'lc_commission'],
   ['lc commission', 'lc_commission'],
+  ['lc/খরচ', 'lc_commission'],
+  ['lc খরচ', 'lc_commission'],
   ['লেস কমিশন (lc)', 'lc_commission'],
   ['lc', 'lc_commission']
 ]);
@@ -100,8 +105,18 @@ export const PAYMENT_TYPE_FIELDS = Object.freeze([
   'type'
 ]);
 
-const OFFICE_PAYMENT_AMOUNT_FIELDS = Object.freeze(['officePayment', 'officePay']);
-const SALARY_AMOUNT_FIELDS = Object.freeze(['salary']);
+export const OFFICE_PAYMENT_AMOUNT_FIELDS = Object.freeze([
+  'officePayment',
+  'officePay',
+  'office_payment',
+  'office_pay',
+  'অফিস পেমেন্ট'
+]);
+export const SALARY_AMOUNT_FIELDS = Object.freeze([
+  'salary',
+  'বেতন',
+  'বেতন / Salary'
+]);
 export const LC_AMOUNT_FIELDS = Object.freeze([
   'lc',
   'LC',
@@ -110,7 +125,9 @@ export const LC_AMOUNT_FIELDS = Object.freeze([
   'L/C',
   'l_c',
   'lcCommission',
-  'lc_commission'
+  'lc_commission',
+  'LC / খরচ',
+  'LC খরচ'
 ]);
 export const FARE_AMOUNT_FIELDS = Object.freeze([
   'fare',

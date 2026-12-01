@@ -30,7 +30,12 @@ test('officer summary deducts return invoices and classifies payment categories'
   assert.equal(summary.totalAmountDues, 6880);
   assert.equal(summary.totalSalesDues, -1380);
   assert.equal(summary.totalExpenses, 1500);
+  assert.equal(summary.totalPaymentAchievement, 1500);
+  assert.equal(summary.salaryAndLcExpenses, 600);
+  assert.equal(summary.adjustedPaymentAmount, 900);
+  assert.equal(summary.totalCollectedAmount, 3000);
   assert.equal(summary.expensePercentage, 16);
+  assert.equal(summary.collectionPercentage, 32);
   assert.equal(summary.salesPercentage, 114);
   assert.equal(summary.paymentPercentage, 40);
 });
@@ -108,6 +113,41 @@ test('payment percentage remains zero for zero or negative receivables', () => {
 
   assert.equal(zeroReceivable.paymentPercentage, 0);
   assert.equal(negativeReceivable.paymentPercentage, 0);
+  assert.equal(zeroReceivable.collectionPercentage, 0);
+  assert.equal(negativeReceivable.collectionPercentage, 0);
+});
+
+test('session collection and expense percentages use each selected session net sales', () => {
+  const invoices = [
+    { id: 'a-sale', invoiceType: 'regular', grandTotal: 200, session: 'জুলাই - ডিসেম্বর 2026' },
+    { id: 'b-sale', invoiceType: 'regular', grandTotal: 100, session: 'জানুয়ারি - জুন 2027' }
+  ];
+  const payments = [
+    { session: 'জুলাই - ডিসেম্বর 2026', paymentType: 'dealer_collection', amount: 40 },
+    { session: 'জুলাই - ডিসেম্বর 2026', paymentType: 'office_payment', amount: 15 },
+    { session: 'জুলাই - ডিসেম্বর 2026', paymentType: 'vehicle_rent', amount: 5 },
+    { session: 'জুলাই - ডিসেম্বর 2026', paymentType: 'salary', amount: 10 },
+    { session: 'জুলাই - ডিসেম্বর 2026', paymentType: 'lc_commission', amount: 20 },
+    { session: 'জানুয়ারি - জুন 2027', paymentType: 'dealer_collection', amount: 20 },
+    { session: 'জানুয়ারি - জুন 2027', paymentType: 'office_payment', amount: 10 }
+  ];
+  const firstSession = calculateOfficerFinancials({
+    invoices: filterOfficerRecordsByPeriod(invoices, { session: 'জুলাই - ডিসেম্বর 2026' }),
+    payments: filterOfficerRecordsByPeriod(payments, { session: 'জুলাই - ডিসেম্বর 2026' })
+  });
+  const nextSession = calculateOfficerFinancials({
+    invoices: filterOfficerRecordsByPeriod(invoices, { session: 'জানুয়ারি - জুন 2027' }),
+    payments: filterOfficerRecordsByPeriod(payments, { session: 'জানুয়ারি - জুন 2027' })
+  });
+
+  assert.equal(firstSession.collectionPercentage, 20);
+  assert.equal(firstSession.expensePercentage, 25);
+  assert.equal(firstSession.totalPaymentAchievement, 50);
+  assert.equal(firstSession.adjustedPaymentAmount, 20);
+  assert.equal(nextSession.collectionPercentage, 20);
+  assert.equal(nextSession.expensePercentage, 10);
+  assert.equal(nextSession.totalPaymentAchievement, 10);
+  assert.equal(nextSession.adjustedPaymentAmount, 10);
 });
 
 test('unknown payment categories are not silently counted as dealer collections', () => {

@@ -66,16 +66,25 @@ export function calculateOfficerFinancials({
   Object.keys(paymentAndExpense).forEach((key) => {
     paymentAndExpense[key] = roundCurrency(paymentAndExpense[key]);
   });
-  const totalReceivedAmount = roundCurrency(invoiceReceipts + standalone
+  const standaloneCollections = standalone
     .filter((payment) => {
       const type = resolvePaymentRecordType(payment);
       return RECEIPTS.has(type || (!getPaymentRecordTypeValue(payment)
         ? 'dealer_collection'
         : ''));
     })
-    .reduce((sum, payment) => sum + getPaymentAmount(payment), 0)
-    + Object.values(paymentAndExpense).reduce((sum, value) => sum + value, 0));
+    .reduce((sum, payment) => sum + getPaymentAmount(payment), 0);
+  const totalCollectedAmount = roundCurrency(invoiceReceipts + standaloneCollections);
   const totalExpenses = Object.values(paymentAndExpense).reduce((sum, value) => sum + value, 0);
+  const totalPaymentAchievement = roundCurrency(
+    paymentAndExpense.officePayment
+      + paymentAndExpense.fare
+      + paymentAndExpense.salary
+      + paymentAndExpense.lc
+  );
+  const salaryAndLcExpenses = roundCurrency(paymentAndExpense.salary + paymentAndExpense.lc);
+  const adjustedPaymentAmount = roundCurrency(totalPaymentAchievement - salaryAndLcExpenses);
+  const totalReceivedAmount = roundCurrency(totalCollectedAmount + totalExpenses);
   const previousPlusNetSales = roundCurrency(lastSessionDue) + totalNetSales;
   const paymentDenominator = Math.max(0, previousPlusNetSales);
   return {
@@ -85,10 +94,17 @@ export function calculateOfficerFinancials({
     previousPlusNetSales,
     paymentAndExpense,
     totalReceivedAmount,
+    totalCollectedAmount,
+    totalPaymentAchievement,
+    salaryAndLcExpenses,
+    adjustedPaymentAmount,
     totalAmountDues: previousPlusNetSales - totalReceivedAmount,
     totalSalesDues: roundCurrency(salesTarget) - previousPlusNetSales,
     totalExpenses,
     expensePercentage: totalNetSales ? roundCurrency(totalExpenses / totalNetSales * 100) : 0,
+    collectionPercentage: totalNetSales
+      ? roundCurrency(totalCollectedAmount / totalNetSales * 100)
+      : 0,
     salesPercentage: salesTarget ? roundCurrency(previousPlusNetSales / salesTarget * 100) : 0,
     paymentPercentage: paymentDenominator > 0 && Number.isFinite(totalReceivedAmount)
       ? roundCurrency(totalReceivedAmount / paymentDenominator * 100)
