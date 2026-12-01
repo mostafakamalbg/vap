@@ -187,7 +187,7 @@ export default function DashboardReports() {
     : period === 'date-range'
       ? `${startDate} থেকে ${endDate}`
     : period === 'all'
-      ? 'সকল সেশন • সকল মাস'
+      ? 'সকল সেশন'
     : period === 'month'
     ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
     : period === 'year' ? value : value;
@@ -236,18 +236,18 @@ export default function DashboardReports() {
         <label className="text-xs font-bold text-slate-600">
           রিপোর্টের সময়সীমা
           <select value={period} onChange={(event) => setPeriodType(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-            <option value="all">সকল সেশন / সকল মাস</option>
-            <option value="month">মাসিক</option>
+            <option value="all">সকল সেশন</option>
+            <option value="month">মাসিক রিপোর্ট</option>
             <option value="session">সেশন অনুযায়ী</option>
-            <option value="year">বার্ষিক</option>
-            <option value="session-range">এত সেশন থেকে এত সেশন</option>
-            <option value="date-range">তারিখের সীমা</option>
+            <option value="year">বার্ষিক রিপোর্ট</option>
+            <option value="session-range">সেশন থেকে সেশন</option>
+            <option value="date-range">তারিখ অনুযায়ী</option>
           </select>
         </label>
         <label className="text-xs font-bold text-slate-600">
           {period === 'all' ? 'সময়সীমা' : period === 'month' ? 'মাস' : period === 'year' ? 'বছর' : period === 'session-range' ? 'শুরুর সেশন → শেষ সেশন' : period === 'date-range' ? 'শুরুর তারিখ → শেষ তারিখ' : 'সেশন'}
           {period === 'all' ? (
-            <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">সকল সেশন • সকল মাস</span>
+            <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">সকল সেশন</span>
           ) : period === 'session-range' ? (
             <div className="mt-1 grid grid-cols-2 gap-2">
               <select value={startSession} onChange={(event) => setStartSession(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
@@ -417,10 +417,10 @@ export default function DashboardReports() {
           </section>
 
           <section data-report-print="party" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <DashboardPrintHeader title={`অফিসার লেনদেন রিপোর্ট — ${selected.officerName}`} periodLabel={periodLabel} />
+            <DashboardPrintHeader title="ডিলার অনুযায়ী মাসিক রিপোর্ট" periodLabel={periodLabel} />
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
               <div>
-                <h2 className="font-black text-slate-900">Party / Mobile &amp; Transaction Details — {selected.officerName}</h2>
+                <h2 className="font-black text-slate-900">ডিলার অনুযায়ী মাসিক রিপোর্ট</h2>
                 <p className="text-xs text-slate-500">পূর্বের ব্যালেন্স এবং নির্বাচিত সময়সীমার চালান ও পেমেন্টের লাইভ হিসাব</p>
               </div>
               <button type="button" onClick={() => printReportSection('party')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700"><Printer className="h-3.5 w-3.5" /> প্রিন্ট টেবিল</button>
@@ -462,10 +462,10 @@ export default function DashboardReports() {
           </section>
 
           <section data-report-print="monthly-party" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <DashboardPrintHeader title={`মাসিক ডিলার লেজার — ${selected.officerName}`} periodLabel={periodLabel} />
+            <DashboardPrintHeader title="ডিলারদের সেলস , পেমেন্ট এন্ড বাকীর লেজার।" periodLabel={periodLabel} />
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
               <div>
-                <h2 className="font-black text-slate-900">Monthly Party-wise Ledger — Name of the party</h2>
+                <h2 className="font-black text-slate-900">ডিলারদের সেলস , পেমেন্ট এন্ড বাকীর লেজার।</h2>
                 <p className="text-xs text-slate-500">Present Month: {periodLabel} • Salary, collection, fare এবং L/C সহ রিপোর্ট শিট</p>
               </div>
               <button type="button" onClick={() => printReportSection('monthly-party')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700"><Printer className="h-3.5 w-3.5" /> প্রিন্ট টেবিল</button>

@@ -52,7 +52,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
     { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
     { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
     { id: 'sales-agreements', label: 'সেলস ও কালেকশন চুক্তি', icon: FileText },
-    { id: 'monthly-sales-reports', label: 'মাসিক বিক্রয় টার্গেট', icon: FileText },
+    { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText },
     { id: 'officer-tracking', label: t('nav.officerTracking'), icon: UserCheck },
     { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
     { id: 'data-management', label: 'ডেটা এক্সপোর্ট/ইমপোর্ট', icon: Download },
@@ -72,7 +72,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           { id: 'invoice-list', label: t('nav.invoiceHistory'), icon: FileText },
           { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
           { id: 'dashboard-reports', label: 'অধীনস্থ অফিসার রিপোর্ট', icon: FileText },
-          { id: 'monthly-sales-reports', label: 'মাসিক টার্গেট রিপোর্ট', icon: FileText }
+          { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
         ]
       : currentUser?.role === LOGISTIC_OFFICER_ROLE
         ? [
@@ -82,7 +82,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
             { id: 'inventory', label: t('nav.stock'), icon: Package },
             { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
             { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
-            { id: 'monthly-sales-reports', label: 'মাসিক টার্গেট রিপোর্ট', icon: FileText },
+            { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText },
             { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText }
           ]
         : [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
@@ -92,7 +92,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           ...(currentUser?.role === SO_ROLE
             ? [
                 { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
-                { id: 'monthly-sales-reports', label: 'মাসিক টার্গেট ও রিপোর্ট', icon: FileText }
+                { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
               ]
             : [])
         ]

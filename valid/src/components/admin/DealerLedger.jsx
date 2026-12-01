@@ -318,6 +318,8 @@ export default function DealerLedger() {
   const [hierarchyOfficers, setHierarchyOfficers] = useState([]);
   const [officerOptionsLoaded, setOfficerOptionsLoaded] = useState(false);
   const [officerFilterError, setOfficerFilterError] = useState('');
+  const [dealerTargets, setDealerTargets] = useState([]);
+  const [dealerTargetLoadError, setDealerTargetLoadError] = useState('');
   const [selectedOfficerId, setSelectedOfficerId] = useState('');
   const [selectedDealerForLedgerId, setSelectedDealerForLedgerId] = useState('');
   const ledgerTriggerRef = useRef(null);
@@ -335,6 +337,9 @@ export default function DealerLedger() {
       : mergeOfficerRecords([...hierarchyOfficers, currentUser])
   ), [currentUser, hierarchyOfficers, officers]);
   const availableOfficers = officerOptions;
+  const targetedDealerIds = useMemo(() => new Set(dealerTargets
+    .map((target) => String(target.dealerId || '').trim())
+    .filter(Boolean)), [dealerTargets]);
   const selectedOfficer = officerOptions.find(
     (officer) => getOfficerOptionKey(officer) === selectedOfficerId
   ) || null;
@@ -355,6 +360,22 @@ export default function DealerLedger() {
           setOfficerOptionsLoaded(true);
           setOfficerFilterError(error.message);
         }
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/dealer-targets')
+      .then(readJsonResponse)
+      .then((records) => {
+        if (cancelled) return;
+        if (!Array.isArray(records)) throw new Error('ডিলার টার্গেটের তালিকা সঠিকভাবে পাওয়া যায়নি।');
+        setDealerTargets(records);
+        setDealerTargetLoadError('');
+      })
+      .catch((error) => {
+        if (!cancelled) setDealerTargetLoadError(error.message);
       });
     return () => { cancelled = true; };
   }, []);
@@ -840,6 +861,11 @@ export default function DealerLedger() {
           অফিসারের তালিকা লোড করা যায়নি: {officerFilterError}
         </p>
       )}
+      {dealerTargetLoadError && (
+        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800 no-print">
+          ডিলার টার্গেট লোড করা যায়নি: {dealerTargetLoadError}
+        </p>
+      )}
       {previousDueError && !showPreviousDueModal && (
         <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-800">{previousDueError}</p>
       )}
@@ -942,6 +968,11 @@ export default function DealerLedger() {
                     <td className="py-3 px-3">
                       <div className="font-bold text-slate-800 text-sm">{d.shopName}</div>
                       <div className="text-[11px] text-slate-500">প্রোপাইটর: {d.proprietor}</div>
+                      {targetedDealerIds.has(String(d.id || '').trim()) && (
+                        <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-800">
+                          ডিলার টার্গেট সেট
+                        </span>
+                      )}
                     </td>
 
                     <td className="py-3 px-3 text-slate-600">

@@ -113,16 +113,16 @@ function PeriodFilter({ value, onChange, years, months, sessions }) {
           }}
           className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
         >
-          <option value="all">সকল সেশন / সকল মাস</option>
-          <option value="month">মাসিক</option>
-          <option value="session">সেশন</option>
-          <option value="year">ইয়ারলি</option>
+          <option value="all">সকল সেশন</option>
+          <option value="month">মাসিক রিপোর্ট</option>
+          <option value="session">সেশন অনুযায়ী</option>
+          <option value="year">বার্ষিক রিপোর্ট</option>
         </select>
       </label>
       <label className="text-xs font-semibold text-slate-600">
         {value.type === 'all' ? 'সময়সীমা' : value.type === 'month' ? 'মাস' : value.type === 'year' ? 'বছর' : 'সেশন'}
         {value.type === 'all' ? (
-          <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">সকল সেশন • সকল মাস</span>
+          <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">সকল সেশন</span>
         ) : value.type === 'month' ? (
           <input
             type="month"
@@ -153,7 +153,7 @@ function ReportPrintHeader({ title, filter }) {
       <CompanyLetterhead />
       <h2 className="mt-2 border-y-2 border-slate-900 py-2 text-center text-lg font-black">{title}</h2>
       <p className="py-2 text-center text-sm font-bold">
-        {filter.type === 'all' ? 'সকল সেশন • সকল মাস' : filter.type === 'month' ? 'মাসিক' : filter.type === 'year' ? 'ইয়ারলি' : 'সেশন'}{filter.type !== 'all' ? `: ${filter.value}` : ''}
+        {filter.type === 'all' ? 'সকল সেশন' : filter.type === 'month' ? 'মাসিক রিপোর্ট' : filter.type === 'year' ? 'বার্ষিক রিপোর্ট' : 'সেশন অনুযায়ী'}{filter.type !== 'all' ? `: ${filter.value}` : ''}
       </p>
     </div>
   );
@@ -244,7 +244,7 @@ export default function MonthlyTargetReports() {
   } = useAgro();
   const canManageTargets = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
-  const [activeReport, setActiveReport] = useState('officer');
+  const [activeReport, setActiveReport] = useState('dealer');
   const [officerTargets, setOfficerTargets] = useState([]);
   const [dealerTargets, setDealerTargets] = useState([]);
   const [hierarchyOfficers, setHierarchyOfficers] = useState([]);
@@ -614,19 +614,14 @@ export default function MonthlyTargetReports() {
     }
   };
 
-  const tabs = [
-    ['officer', 'অফিসার টার্গেট'],
-    ['dealer', 'ডিলার টার্গেট'],
-    ['stock', 'মাসিক স্টক রিপোর্ট'],
-    ['manual', 'মাসিক বিক্রয় রিপোর্ট']
-  ];
+  const tabs = [['dealer', 'ডিলার টার্গেট']];
 
   return (
     <main className="report-print mx-auto max-w-7xl space-y-6 px-4 py-8">
       <header className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white">
         <div>
-          <h1 className="text-2xl font-black">মাসিক বিক্রয় টার্গেট ও রিপোর্ট</h1>
-          <p className="mt-1 text-sm text-emerald-100">অফিসার, ডিলার ও স্টক রিপোর্ট</p>
+          <h1 className="text-2xl font-black">ডিলার টার্গেট দেখতে</h1>
+          <p className="mt-1 text-sm text-emerald-100">ডিলার টার্গেট ও অগ্রগতি</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {currentUser?.role === RSM_ROLE && <label className="text-xs font-bold text-white">
