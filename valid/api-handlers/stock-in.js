@@ -21,6 +21,12 @@ import {
 import { getStockInChallanKey } from '../shared/stockInChallans.js';
 import { canEditStockInDirectly } from '../shared/stockInPermissions.js';
 import { getStockInRevisionChanges } from '../shared/stockInRevisions.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 function isValidDate(value) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -47,6 +53,7 @@ function isValidEntry(input) {
 function getChallanSharedFields(input) {
   const fields = [
     'date',
+    'depotId',
     'source',
     'batchNo',
     'challanNo',
@@ -127,6 +134,7 @@ async function prepareStockInEntries(currentRecords, input, session) {
       ...sharedFields,
       id
     };
+    if (current) revised.depotId = resolveRecordDepotId(getStockInRecordData(current));
     delete revised.items;
     revised.cartons = getCartons(revised);
     revised.quantity = revised.cartons;
@@ -238,6 +246,12 @@ export default async function handler(req, res) {
       }
       const loaded = await loadStockInChallan(id);
       if (!loaded) return res.status(404).json({ error: 'স্টক-ইন চালান পাওয়া যায়নি।' });
+      if (
+        resolveRecordDepotId(loaded.anchor.data) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস স্টক-ইন চালান সংশোধনের অনুমতি নেই।' });
+      }
       if (loaded.anchor.data?.deletedAt) {
         return res.status(409).json({ error: 'মুছে ফেলা স্টক-ইন চালান সংশোধন করা যাবে না।' });
       }
@@ -268,6 +282,12 @@ export default async function handler(req, res) {
       }
       assertStockInSnapshot(currentRecords, originalEntries);
       const revisedEntries = await prepareStockInEntries(currentRecords, input);
+      if (revisedEntries.some((entry) => (
+        resolveRecordDepotId(entry) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ))) {
+        return res.status(403).json({ error: 'হেড অফিসে স্টক-ইন সংরক্ষণের অনুমতি নেই।' });
+      }
       const identity = getStockInChallanKey(revisedEntries[0]);
       if (revisedEntries.some((entry) => getStockInChallanKey(entry) !== identity)) {
         return res.status(400).json({ error: 'একটি চালানের সব পণ্যের তারিখ ও চালান নম্বর একই হতে হবে।' });
@@ -356,6 +376,12 @@ export default async function handler(req, res) {
       }
       const loaded = await loadStockInChallan(id);
       if (!loaded) return res.status(404).json({ error: 'স্টক-ইন চালান পাওয়া যায়নি।' });
+      if (
+        resolveRecordDepotId(loaded.anchor.data) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস স্টক-ইন চালান মুছে ফেলার অনুমতি নেই।' });
+      }
       if (loaded.anchor.data?.deletedAt) {
         return res.status(409).json({ error: 'স্টক-ইন চালানটি আগেই মুছে ফেলা হয়েছে।' });
       }
@@ -434,10 +460,22 @@ export default async function handler(req, res) {
   const entries = inputs.map((input) => ({
     ...input,
     id: `STK-IN-${randomUUID()}`,
+    depotId: input.depotId == null || String(input.depotId).trim() === ''
+      ? DEFAULT_DEPOT_ID
+      : String(input.depotId).trim(),
     productId: String(input.productId).trim(),
     sku: String(input.sku).trim(),
     cartons: getCartons(input)
   }));
+  if (entries.some((entry) => !isValidDepotId(entry.depotId))) {
+    return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+  }
+  if (
+    entries.some((entry) => entry.depotId === 'head-office')
+    && !canAccessHeadOfficeStock(user.role)
+  ) {
+    return res.status(403).json({ error: 'হেড অফিসে স্টক-ইন সংরক্ষণের অনুমতি নেই।' });
+  }
   try {
     await withTransactionFallback(async (session) => {
       const options = transactionOptions(session);

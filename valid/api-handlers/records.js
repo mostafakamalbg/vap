@@ -34,6 +34,12 @@ import {
   matchesOfficerScope
 } from '../shared/hierarchy.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 const recordTypes = new Set([
   'products',
@@ -55,6 +61,7 @@ function normalizePaymentRecord(payment) {
   const paymentType = resolvePaymentRecordType(payment);
   return {
     ...payment,
+    depotId: resolveRecordDepotId(payment),
     ...(paymentType ? { paymentType: canonicalizePaymentType(paymentType) } : {}),
     paymentMethod: normalizePaymentMethod(payment.paymentMethod)
   };
@@ -89,6 +96,30 @@ export default async function handler(req, res) {
     const Model = databaseModels[type];
     if (req.method === 'GET') {
       const scope = await resolveHierarchyScope(user);
+      let requestedDepotId = '';
+      if (req.query?.depotId != null) {
+        requestedDepotId = String(req.query.depotId);
+        if (!isValidDepotId(requestedDepotId)) {
+          return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+        }
+        if (requestedDepotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+          return res.status(403).json({ error: 'হেড অফিসের রেকর্ড দেখার অনুমতি নেই।' });
+        }
+      } else if (!canAccessHeadOfficeStock(user.role)) {
+        requestedDepotId = DEFAULT_DEPOT_ID;
+      }
+      const depotFilter = requestedDepotId
+        ? requestedDepotId === DEFAULT_DEPOT_ID
+          ? {
+            $or: [
+              { depotId: requestedDepotId },
+              { depotId: { $exists: false } },
+              { depotId: null },
+              { depotId: '' }
+            ]
+          }
+          : { depotId: requestedDepotId }
+        : null;
       if (type === 'dealers') {
         const { officers, dealers } = await getDealersWithOfficerCodes();
         if (isAdminRole(user.role)) return res.status(200).json(dealers);
@@ -116,6 +147,7 @@ export default async function handler(req, res) {
       }
       if (type === 'payments') {
         const conditions = [];
+        if (depotFilter) conditions.push(depotFilter);
         if (!isAdminRole(user.role) && user.role !== LOGISTIC_OFFICER_ROLE) {
           conditions.push(buildOfficerOwnerFilter(scope));
         }
@@ -150,6 +182,7 @@ export default async function handler(req, res) {
         const legacy = legacyRecords.map((record) => record.data).filter((payment) => {
           if (!payment || (payment.id && ids.has(String(payment.id)))) return false;
           if (payment.sourceInvoiceId && legacySources.has(String(payment.sourceInvoiceId))) return false;
+          if (requestedDepotId && resolveRecordDepotId(payment) !== requestedDepotId) return false;
           if (user.role !== LOGISTIC_OFFICER_ROLE && !matchesOfficerScope(payment, scope)) return false;
           if (payment.id && legacyIds.has(String(payment.id))) return false;
           if (req.query?.date != null && payment.date !== String(req.query.date)) return false;
@@ -171,16 +204,23 @@ export default async function handler(req, res) {
         ));
       }
       if (Model) {
-        const filter = !isAdminRole(user.role)
+        const conditions = [];
+        if (!isAdminRole(user.role)
           && user.role !== LOGISTIC_OFFICER_ROLE
-          && type === 'invoices'
-          ? buildOfficerOwnerFilter(scope)
-          : {};
+          && type === 'invoices') conditions.push(buildOfficerOwnerFilter(scope));
+        if (depotFilter && type === 'invoices') conditions.push(depotFilter);
+        const filter = conditions.length > 1
+          ? { $and: conditions }
+          : conditions[0] || {};
         const query = Model.find(filter);
         if (type === 'invoices') query.sort({ createdAt: -1 });
         if (type === 'products') query.sort({ id: 1 });
         const records = await query.lean();
-        return res.status(200).json(type === 'products' ? sortProductsByCode(records) : records);
+        return res.status(200).json(type === 'products'
+          ? sortProductsByCode(records)
+          : type === 'invoices'
+            ? records.map((record) => ({ ...record, depotId: resolveRecordDepotId(record) }))
+            : records);
       }
       let filter = { type };
       if (!isAdminRole(user.role)) {
@@ -225,6 +265,19 @@ export default async function handler(req, res) {
             : { type, ...ownerFilter };
         }
       }
+      if (depotFilter && ['stockInLogs', 'damageLogs'].includes(type)) {
+        const dataFilter = requestedDepotId === DEFAULT_DEPOT_ID
+          ? {
+            $or: [
+              { 'data.depotId': requestedDepotId },
+              { 'data.depotId': { $exists: false } },
+              { 'data.depotId': null },
+              { 'data.depotId': '' }
+            ]
+          }
+          : { 'data.depotId': requestedDepotId };
+        filter = { $and: [filter, dataFilter] };
+      }
       const recordsQuery = BusinessRecord.find(filter);
       if (type === 'stockInLogs') {
         recordsQuery.sort({ 'data.date': -1, createdAt: -1 });
@@ -234,10 +287,15 @@ export default async function handler(req, res) {
         type === 'stockInLogs'
           ? {
             ...record.data,
+            depotId: resolveRecordDepotId(record.data),
             id: record.data?.id || record.recordId,
             recordUpdatedAt: record.updatedAt
           }
-          : record.data
+          : type === 'damageLogs'
+            ? { ...record.data, depotId: resolveRecordDepotId(record.data) }
+          : type === 'payments'
+            ? { ...record.data, depotId: resolveRecordDepotId(record.data) }
+            : record.data
       )));
     }
 

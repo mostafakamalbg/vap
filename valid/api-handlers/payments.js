@@ -16,6 +16,12 @@ import { normalizeSessionText } from '../shared/sessions.js';
 import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { syncInvoicePayment } from './invoices.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -24,8 +30,13 @@ function isValidDate(value) {
 }
 
 export function paymentValues(payment) {
+  const depotId = payment.depotId == null || String(payment.depotId).trim() === ''
+    ? DEFAULT_DEPOT_ID
+    : String(payment.depotId).trim();
+  if (!isValidDepotId(depotId)) throw new Error('সঠিক ডিপো নির্বাচন করুন।');
   return {
     id: String(payment.id || `PAY-${randomUUID()}`),
+    depotId,
     date: payment.date,
     session: normalizeSessionText(payment.session),
     paymentType: canonicalizePaymentType(resolvePaymentRecordType(payment)) || 'office_payment',
@@ -93,6 +104,9 @@ export default async function handler(req, res) {
       || !parseSessionDateRange(normalizeSessionText(update.session))) {
       return res.status(400).json({ error: 'তারিখ ও সেশন নির্বাচন করুন।' });
     }
+    if (update.depotId != null && !isValidDepotId(update.depotId)) {
+      return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+    }
     if (!Number.isFinite(Number(update.amount)) || Number(update.amount) < 0) {
       return res.status(400).json({ error: 'পেমেন্টের পরিমাণ সঠিকভাবে দিন।' });
     }
@@ -105,6 +119,12 @@ export default async function handler(req, res) {
       const existing = currentPayment || legacyRecord?.data;
       const originalUpdatedAt = currentPayment?.updatedAt || legacyRecord?.updatedAt || null;
       if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
+      if (
+        resolveRecordDepotId(existing) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস পেমেন্ট সম্পাদনার অনুমতি নেই।' });
+      }
 
       const existingValues = Object.fromEntries(Object.entries(existing).filter(([key]) => (
         !['_id', '__v', 'createdAt', 'updatedAt'].includes(key)
@@ -114,6 +134,15 @@ export default async function handler(req, res) {
         ...paymentValues({ ...existing, ...update, id }),
         sourceInvoiceId: existing.sourceInvoiceId || ''
       };
+      if (resolveRecordDepotId(existing) !== proposed.depotId) {
+        return res.status(409).json({ error: 'পেমেন্টের ডিপো পরিবর্তন করা যাবে না।' });
+      }
+      if (
+        proposed.depotId === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস পেমেন্ট সম্পাদনার অনুমতি নেই।' });
+      }
 
       if (!await hasSuperAdminAccess(user)) {
         const approvalRequest = await createApprovalRequest({
@@ -243,12 +272,19 @@ export default async function handler(req, res) {
     || Number(payment.amount) <= 0
     || !String(payment.dealerId || '').trim()
     || !String(payment.officerId || '').trim()
+    || (payment.depotId != null && !isValidDepotId(payment.depotId))
   ))) {
     return res.status(400).json({ error: 'তারিখ, সেশন, ডিলার, অফিসার, পেমেন্টের ধরন ও টাকার পরিমাণ সঠিকভাবে দিন।' });
   }
 
   try {
     const values = payments.map(paymentValues);
+    if (
+      values.some(({ depotId }) => depotId === 'head-office')
+      && !canAccessHeadOfficeStock(user.role)
+    ) {
+      return res.status(403).json({ error: 'হেড অফিস পেমেন্ট সংরক্ষণের অনুমতি নেই।' });
+    }
     if (new Set(values.map(({ id }) => id)).size !== values.length) {
       return res.status(400).json({ error: 'পেমেন্টের আইডি পুনরাবৃত্তি হয়েছে।' });
     }

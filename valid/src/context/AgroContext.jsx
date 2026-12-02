@@ -22,6 +22,15 @@ import {
   normalizePaymentMethod
 } from '../../shared/paymentMethods';
 import { applyInvoiceStockChanges } from '../../shared/invoiceStock';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  DEPOTS,
+  getProductsForDepot,
+  HEAD_OFFICE_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../../shared/depots';
 import { getInvoicePackageCount, getItemCartons } from '../../shared/invoiceCartons';
 import { getInvoiceSalesAmount, roundCurrency } from '../../shared/invoiceTotals';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
@@ -61,6 +70,9 @@ function normalizeBusinessRecords(type, records, officers = []) {
     const normalized = Object.fromEntries(Object.entries(record).map(([key, value]) => (
       [key, normalizeHotlineNumber(value)]
     )));
+    if (['invoices', 'stockInLogs', 'damageLogs', 'payments'].includes(type)) {
+      normalized.depotId = resolveRecordDepotId(record);
+    }
     if (type === 'officers') {
       normalized.id = String(record.id || record.officerId || normalizeOfficerCode(record.code, record.designation));
       normalized.code = normalizeOfficerCode(record.code, record.designation);
@@ -161,6 +173,7 @@ function createExcelWorksheet(name, rows) {
 
 export function AgroProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
+  const [selectedDepotId, setSelectedDepotId] = useState(DEFAULT_DEPOT_ID);
   const [authLoading, setAuthLoading] = useState(true);
   const [authError, setAuthError] = useState('');
   const [presenceError, setPresenceError] = useState('');
@@ -190,7 +203,10 @@ export function AgroProvider({ children }) {
 
   const [stockInLogs, setStockInLogs] = useState(() => {
     const saved = localStorage.getItem('vap_stock_in_v5');
-    return normalizeProductDisplayNames(saved ? JSON.parse(saved) : INITIAL_STOCK_IN);
+    return normalizeProductDisplayNames(normalizeBusinessRecords(
+      'stockInLogs',
+      saved ? JSON.parse(saved) : INITIAL_STOCK_IN
+    ));
   });
 
   const [damageLogs, setDamageLogs] = useState(() => {
@@ -205,6 +221,33 @@ export function AgroProvider({ children }) {
     const saved = localStorage.getItem('vap_sales_agreements_v1');
     return normalizeBusinessRecords('salesAgreements', saved ? JSON.parse(saved) : []);
   });
+  const activeDepotId = selectedDepotId === HEAD_OFFICE_DEPOT_ID
+    && !canAccessHeadOfficeStock(currentUser?.role)
+    ? DEFAULT_DEPOT_ID
+    : selectedDepotId;
+  const productsForSelectedDepot = useMemo(
+    () => getProductsForDepot(products, invoices, stockInLogs, activeDepotId),
+    [products, invoices, stockInLogs, activeDepotId]
+  );
+  const depotInvoices = useMemo(
+    () => invoices.filter((record) => resolveRecordDepotId(record) === activeDepotId),
+    [invoices, activeDepotId]
+  );
+  const depotPayments = useMemo(
+    () => payments.filter((record) => resolveRecordDepotId(record) === activeDepotId),
+    [payments, activeDepotId]
+  );
+  const depotStockInLogs = useMemo(
+    () => stockInLogs.filter((record) => resolveRecordDepotId(record) === activeDepotId),
+    [stockInLogs, activeDepotId]
+  );
+  const selectDepot = (depotId) => {
+    if (!isValidDepotId(depotId)) throw new Error('সঠিক ডিপো নির্বাচন করুন।');
+    if (depotId === HEAD_OFFICE_DEPOT_ID && !canAccessHeadOfficeStock(currentUser?.role)) {
+      throw new Error('হেড অফিস স্টক দেখার অনুমতি নেই।');
+    }
+    setSelectedDepotId(depotId);
+  };
   const localRecordsRef = useRef({
     products,
     officers,
@@ -500,7 +543,7 @@ export function AgroProvider({ children }) {
 
   // Helper: Flattened list of all product variants for 1-click selection with pack sizes
   const allProductVariants = useMemo(() => {
-    return products.flatMap((p) =>
+    return productsForSelectedDepot.flatMap((p) =>
       (p.variants || []).map((v) => ({
         key: `${p.id}::${v.sku}`,
         productId: p.id,
@@ -520,7 +563,7 @@ export function AgroProvider({ children }) {
         displayText: `${p.name} (${v.size})`
       }))
     );
-  }, [products]);
+  }, [productsForSelectedDepot]);
 
   const createInvoicePayment = (invoice) => ({
     id: `PAY-${globalThis.crypto.randomUUID()}`,
@@ -532,6 +575,7 @@ export function AgroProvider({ children }) {
     officerId: invoice.officerId,
     officerCode: invoice.officerCode,
     officerName: invoice.officerName,
+    depotId: resolveRecordDepotId(invoice),
     amount: Number(invoice.paidAmount),
     paymentMethod: normalizePaymentMethod(invoice.paymentMethod),
     reference: `চালান #${invoice.id}`,
@@ -584,6 +628,7 @@ export function AgroProvider({ children }) {
     ...entry,
     id: `DMG-${invoice.id}-${globalThis.crypto.randomUUID()}-${index}`,
     date: invoice.date,
+    depotId: resolveRecordDepotId(invoice),
     dealerId: invoice.dealerId,
     dealerName: invoice.dealerName,
     officerId: invoice.officerId,
@@ -616,6 +661,7 @@ export function AgroProvider({ children }) {
       ...newInvoice,
       ...getInvoicePaymentFields(newInvoice),
       id: finalId,
+      depotId: resolveRecordDepotId({ ...newInvoice, depotId: newInvoice.depotId || activeDepotId }),
       invoiceType: newInvoice.invoiceType || 'regular',
       totalCartons: calculatedTotalCartons
     };
@@ -744,7 +790,12 @@ export function AgroProvider({ children }) {
     const response = await fetch('/api/stock-in', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ entries: stockEntries })
+      body: JSON.stringify({
+        entries: stockEntries.map((entry) => ({
+          ...entry,
+          depotId: entry.depotId || activeDepotId
+        }))
+      })
     });
     const { entries } = await readJsonResponse(response);
     setStockInLogs((prev) => [...entries, ...prev]);
@@ -828,6 +879,7 @@ export function AgroProvider({ children }) {
     }
     const inputPayments = (Array.isArray(paymentData) ? paymentData : [paymentData]).map((payment) => ({
       ...payment,
+      depotId: payment.depotId || activeDepotId,
       id: payment.id || `PAY-${globalThis.crypto.randomUUID()}`,
       amount: roundCurrency(payment.amount)
     }));
@@ -1279,10 +1331,13 @@ export function AgroProvider({ children }) {
   return (
     <AgroContext.Provider
       value={{
-        products,
+        products: productsForSelectedDepot,
         officers,
         dealers,
         invoices,
+        depotInvoices,
+        depotPayments,
+        depotStockInLogs,
         stockInLogs,
         damageLogs,
         payments,
@@ -1311,6 +1366,9 @@ export function AgroProvider({ children }) {
         exportBackup,
         importBackup,
         currentUser,
+        selectedDepotId: activeDepotId,
+        depots: DEPOTS,
+        selectDepot,
         authLoading,
         authError,
         presenceError,

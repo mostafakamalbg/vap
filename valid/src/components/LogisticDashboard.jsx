@@ -32,9 +32,9 @@ async function requestJson(url) {
 export default function LogisticDashboard({ onNavigate }) {
   const {
     products,
-    stockInLogs,
-    invoices,
-    payments,
+    depotStockInLogs: stockInLogs,
+    depotInvoices: invoices,
+    depotPayments: payments,
     refreshSharedRecords
   } = useAgro();
   const [pendingStockInCount, setPendingStockInCount] = useState(null);

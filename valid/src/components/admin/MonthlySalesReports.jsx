@@ -16,6 +16,7 @@ import {
 import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
 import { formatBDNumber } from '../../utils/bengali';
+import { DEFAULT_DEPOT_ID } from '../../../shared/depots';
 
 const amount = (value) => formatBDNumber(value);
 const emptyParty = () => ({
@@ -28,7 +29,7 @@ const emptyParty = () => ({
   presentMonthNetDues: 0
 });
 
-function createReportDraft() {
+function createReportDraft(depotId = DEFAULT_DEPOT_ID) {
   const date = getBangladeshBusinessDate();
   const now = new Date(`${date}T00:00:00`);
   return {
@@ -39,6 +40,7 @@ function createReportDraft() {
     monthOfReport: `${new Intl.DateTimeFormat('en', { month: 'long' }).format(now)}/${String(now.getFullYear()).slice(-2)}`,
     session: getInvoiceSessionForDate(now.toISOString().slice(0, 10)),
     reportingDate: date,
+    depotId,
     officerId: '',
     officerCode: '',
     parties: [emptyParty()]
@@ -78,12 +80,19 @@ function ReportField({ label, value, onChange, type = 'text', required = false, 
 }
 
 export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficers = [] }) {
-  const { currentUser, officers, invoices = [], payments = [], dealers = [] } = useAgro();
+  const {
+    currentUser,
+    officers,
+    depotInvoices: invoices = [],
+    depotPayments: payments = [],
+    dealers = [],
+    selectedDepotId
+  } = useAgro();
   const canEditReports = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const [reports, setReports] = useState([]);
   const [allReports, setAllReports] = useState([]);
-  const [reportDraft, setReportDraft] = useState(createReportDraft);
+  const [reportDraft, setReportDraft] = useState(() => createReportDraft(selectedDepotId));
   const [monthFilter, setMonthFilter] = useState('ALL');
   const [sessionFilter, setSessionFilter] = useState('ALL');
   const [selectedReportId, setSelectedReportId] = useState('');
@@ -94,15 +103,16 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
 
   useEffect(() => {
     let cancelled = false;
-    requestJson('/api/reports')
+    requestJson(`/api/reports?depotId=${encodeURIComponent(selectedDepotId)}`)
       .then((records) => { if (!cancelled) setAllReports(records); })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); });
     return () => { cancelled = true; };
-  }, []);
+  }, [selectedDepotId]);
 
   useEffect(() => {
     let cancelled = false;
     const query = new URLSearchParams();
+    query.set('depotId', selectedDepotId);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
     requestJson(`/api/reports?${query}`)
@@ -112,7 +122,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
       })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); });
     return () => { cancelled = true; };
-  }, [monthFilter, sessionFilter]);
+  }, [monthFilter, selectedDepotId, sessionFilter]);
 
   const reportOfficers = useMemo(
     () => mergeOfficerRecords([...officers, ...hierarchyOfficers]),
@@ -178,9 +188,9 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     ))) return;
     setSelectedReportId('');
     setReportDraft((current) => (
-      current._id === selectedReportId ? createReportDraft() : current
+      current._id === selectedReportId ? createReportDraft(selectedDepotId) : current
     ));
-  }, [selectedReportId, visibleReports]);
+  }, [selectedDepotId, selectedReportId, visibleReports]);
 
   useEffect(() => {
     if (selectedReportId || manuallyCreatingRef.current || !visibleReports.length) return;
@@ -251,7 +261,10 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
       const saved = await requestJson('/api/reports', {
         method: editingId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reportDraft)
+        body: JSON.stringify({
+          ...reportDraft,
+          depotId: editingId ? reportDraft.depotId : selectedDepotId
+        })
       });
       setAllReports((current) => [
         saved,
@@ -288,7 +301,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
       setReports((current) => current.filter((report) => report._id !== selectedReportId));
       setAllReports((current) => current.filter((report) => report._id !== selectedReportId));
       setSelectedReportId('');
-      setReportDraft(createReportDraft());
+      setReportDraft(createReportDraft(selectedDepotId));
       setMessage('রিপোর্ট মুছে ফেলা হয়েছে।');
     } catch (requestError) {
       setError(requestError.message);
@@ -330,7 +343,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
                 {availableSessions.map((session) => <option key={session} value={session}>{session}</option>)}
               </select>
             </label>
-            {canEditReports && <button type="button" onClick={() => { manuallyCreatingRef.current = true; setReportDraft(createReportDraft()); setSelectedReportId(''); setError(''); setMessage(''); }} className="rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800">নতুন রিপোর্ট</button>}
+            {canEditReports && <button type="button" onClick={() => { manuallyCreatingRef.current = true; setReportDraft(createReportDraft(selectedDepotId)); setSelectedReportId(''); setError(''); setMessage(''); }} className="rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800">নতুন রিপোর্ট</button>}
           </div>
         </div>
 
@@ -343,7 +356,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
             else {
               manuallyCreatingRef.current = true;
               setSelectedReportId('');
-              setReportDraft(createReportDraft());
+              setReportDraft(createReportDraft(selectedDepotId));
             }
           }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
             <option value="">নতুন রিপোর্ট তৈরি করুন</option>

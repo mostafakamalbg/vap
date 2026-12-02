@@ -9,6 +9,7 @@ import {
   resolvePaymentRecordType
 } from './paymentMethods.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
+import { DEFAULT_DEPOT_ID, isValidDepotId, resolveRecordDepotId } from './depots.js';
 
 const MONEY_FIELDS = [
   'lastMonthDues',
@@ -26,6 +27,9 @@ export function roundAmount(value) {
 }
 
 export function validateMonthlySalesReport(report) {
+  if (report?.depotId != null && !isValidDepotId(report.depotId)) {
+    return 'সঠিক ডিপো নির্বাচন করুন।';
+  }
   if (!String(report?.personName || '').trim()) return 'অফিসারের নাম দিন।';
   if (!String(report?.monthOfReport || '').trim()) return 'রিপোর্টের মাস দিন।';
   if (!String(report?.session || '').trim()) return 'সেশন নির্বাচন করুন।';
@@ -96,6 +100,7 @@ export function normalizeMonthlySalesReport(report) {
     monthOfReport: String(report.monthOfReport).trim(),
     session: String(report.session).trim(),
     reportingDate: String(report.reportingDate),
+    depotId: resolveRecordDepotId(report || { depotId: DEFAULT_DEPOT_ID }),
     officerId: String(report.officerId || ''),
     officerCode: String(report.officerCode || ''),
     parties

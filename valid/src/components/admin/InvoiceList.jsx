@@ -17,6 +17,7 @@ import { printInvoiceSheet } from '../../utils/printInvoice';
 import InvoicePrintHeader from './InvoicePrintHeader';
 import InvoiceGenerator from './InvoiceGenerator';
 import { LOGISTIC_OFFICER_ROLE, SUPER_ADMIN_ROLE, isAdminRole } from '../../../shared/roles';
+import { resolveRecordDepotId } from '../../../shared/depots';
 
 function getInvoiceSequence(invoice) {
   const match = String(invoice.invoiceNo || invoice.id || '').match(/^VAP-(\d{4})-(\d+)$/);
@@ -64,7 +65,7 @@ function toDamageInvoice(log) {
 }
 
 export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }) {
-  const { invoices, damageLogs, deleteInvoice, currentUser } = useAgro();
+  const { invoices, damageLogs, deleteInvoice, currentUser, selectedDepotId } = useAgro();
   const canEditSales = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canDeleteSales = currentUser?.role === SUPER_ADMIN_ROLE || currentUser?.isSuperAdmin;
@@ -97,6 +98,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     }
     let cancelled = false;
     const query = new URLSearchParams();
+    query.set('depotId', selectedDepotId);
     if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     if (dateFilter) query.set('date', dateFilter);
@@ -118,7 +120,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
       })
       .finally(() => { if (!cancelled) setFilterLoading(false); });
     return () => { cancelled = true; };
-  }, [dateFilter, hasPeriodFilter, monthFilter, sessionFilter]);
+  }, [dateFilter, hasPeriodFilter, monthFilter, selectedDepotId, sessionFilter]);
 
   const printSelectedInvoice = () => {
     document.body.classList.add('print-invoice-only');
@@ -133,10 +135,14 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     window.print();
     document.body.classList.remove('print-invoice-list-only');
   };
-  const historySource = hasPeriodFilter ? serverInvoices : invoices;
+  const historySource = hasPeriodFilter
+    ? serverInvoices
+    : invoices.filter((invoice) => resolveRecordDepotId(invoice) === selectedDepotId);
   const historyRecords = useMemo(() => [
     ...historySource.map((invoice) => ({ type: 'invoice', record: invoice })),
     ...damageLogs.filter((log) => (
+      resolveRecordDepotId(log) === selectedDepotId
+      &&
       (sessionFilter === 'ALL' || getInvoiceSessionForDate(log.date) === sessionFilter)
       && (monthFilter === 'ALL' || String(log.date || '').startsWith(monthFilter))
       && (!dateFilter || log.date === dateFilter)
@@ -148,7 +154,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     const aTime = new Date(a.record.createdAt || a.record.date || 0).getTime() || aSequence;
     const bTime = new Date(b.record.createdAt || b.record.date || 0).getTime() || bSequence;
     return bTime - aTime;
-  }), [dateFilter, damageLogs, historySource, monthFilter, sessionFilter]);
+  }), [dateFilter, damageLogs, historySource, monthFilter, selectedDepotId, sessionFilter]);
   const filteredRecords = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return historyRecords;

@@ -236,11 +236,11 @@ export default function MonthlyTargetReports() {
   const {
     currentUser,
     dealers,
-    invoices,
+    depotInvoices: invoices,
     officers,
-    payments,
+    depotPayments: payments,
     products,
-    stockInLogs
+    depotStockInLogs: stockInLogs
   } = useAgro();
   const canManageTargets = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;

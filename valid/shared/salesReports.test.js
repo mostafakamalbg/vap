@@ -22,6 +22,7 @@ const report = {
 
 test('monthly report rounds amounts and deducts returns before calculating due', () => {
   const saved = normalizeMonthlySalesReport(report);
+  assert.equal(saved.depotId, 'rangpur');
   assert.deepEqual(saved.parties[0], {
     slNo: 1,
     nameOfTheParty: 'M/s Nowsad traders',

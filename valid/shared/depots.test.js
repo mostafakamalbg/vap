@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  DEFAULT_DEPOT_ID,
+  DEPOTS,
+  HEAD_OFFICE_DEPOT_ID,
+  canAccessHeadOfficeStock,
+  getProductsForDepot,
+  resolveRecordDepotId
+} from './depots.js';
+
+test('legacy records without a depot remain mapped to Rangpur without changing explicit mappings', () => {
+  assert.equal(resolveRecordDepotId({}), DEFAULT_DEPOT_ID);
+  assert.equal(resolveRecordDepotId({ depotId: null }), DEFAULT_DEPOT_ID);
+  assert.equal(resolveRecordDepotId({ depotId: 'dhaka' }), 'dhaka');
+});
+
+test('legacy global stock stays in Rangpur and Head Office and other depots start empty', () => {
+  const products = [{
+    id: 'p1',
+    variants: [{ sku: 's1', stock: 120, stockCartons: 10, damageStock: 8 }]
+  }];
+  const invoices = [];
+  const stockInLogs = [];
+
+  assert.deepEqual(
+    getProductsForDepot(products, invoices, stockInLogs, DEFAULT_DEPOT_ID)[0].variants[0],
+    products[0].variants[0]
+  );
+  for (const depot of DEPOTS.filter(({ id }) => id !== DEFAULT_DEPOT_ID)) {
+    assert.deepEqual(
+      getProductsForDepot(products, invoices, stockInLogs, depot.id)[0].variants[0],
+      { ...products[0].variants[0], stock: 0, stockCartons: 0, damageStock: 0 }
+    );
+  }
+});
+
+test('Head Office balance counts only explicit Head Office stock-in and invoice movements', () => {
+  const products = [{ id: 'p1', variants: [{ sku: 's1', stock: 120, stockCartons: 10 }] }];
+  const invoices = [{
+    id: 'office-sale',
+    date: '2026-10-10',
+    depotId: HEAD_OFFICE_DEPOT_ID,
+    invoiceType: 'regular',
+    items: [{ productId: 'p1', sku: 's1', cartons: 2, packPerBox: 12 }]
+  }];
+  const stockInLogs = [{
+    id: 'office-receipt',
+    date: '2026-10-09',
+    depotId: HEAD_OFFICE_DEPOT_ID,
+    productId: 'p1',
+    sku: 's1',
+    cartons: 5,
+    quantityPieces: 60
+  }];
+
+  assert.deepEqual(
+    getProductsForDepot(products, invoices, stockInLogs, HEAD_OFFICE_DEPOT_ID)[0].variants[0],
+    { ...products[0].variants[0], stock: 36, stockCartons: 3, damageStock: 0 }
+  );
+  assert.deepEqual(
+    getProductsForDepot(products, invoices, stockInLogs, DEFAULT_DEPOT_ID)[0].variants[0],
+    { ...products[0].variants[0], stock: 84, stockCartons: 7, damageStock: 0 }
+  );
+  assert.deepEqual(products[0].variants[0], { sku: 's1', stock: 120, stockCartons: 10 });
+});
+
+test('Head Office stock access is limited to admin, general admin, and super admin roles', () => {
+  assert.equal(canAccessHeadOfficeStock('Admin'), true);
+  assert.equal(canAccessHeadOfficeStock('General Admin'), true);
+  assert.equal(canAccessHeadOfficeStock('SuperAdmin'), true);
+  assert.equal(canAccessHeadOfficeStock('MD'), false);
+  assert.equal(canAccessHeadOfficeStock('Logistic Officer'), false);
+});

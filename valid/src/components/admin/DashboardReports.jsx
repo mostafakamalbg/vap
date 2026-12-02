@@ -97,7 +97,7 @@ function printReportSection(section) {
 }
 
 export default function DashboardReports({ onNavigate }) {
-  const { currentUser } = useAgro();
+  const { currentUser, selectedDepotId } = useAgro();
   const [period, setPeriod] = useState('all');
   const [value, setValue] = useState('ALL');
   const [startSession, setStartSession] = useState(() => getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
@@ -118,7 +118,7 @@ export default function DashboardReports({ onNavigate }) {
   const isSuperAdmin = isSuperAdminRole(currentUser?.role) || Boolean(currentUser?.isSuperAdmin);
 
   const query = useMemo(() => {
-    const params = new URLSearchParams({ period, value });
+    const params = new URLSearchParams({ period, value, depotId: selectedDepotId });
     if (selectedAsm) params.set('asm', selectedAsm);
     if (period === 'session-range') {
       params.set('startSession', startSession);
@@ -130,7 +130,7 @@ export default function DashboardReports({ onNavigate }) {
     }
     if (selectedOfficer) params.set('officer', selectedOfficer);
     return params.toString();
-  }, [endDate, endSession, period, selectedAsm, selectedOfficer, startDate, startSession, value]);
+  }, [endDate, endSession, period, selectedAsm, selectedDepotId, selectedOfficer, startDate, startSession, value]);
   const targetScope = `${selectedAsm}|${selectedOfficer}`;
 
   useEffect(() => {
@@ -141,7 +141,8 @@ export default function DashboardReports({ onNavigate }) {
         const results = await Promise.all(TARGET_SESSION_REPORTS.map(async (targetReport) => {
           const params = new URLSearchParams({
             period: targetReport.period,
-            value: targetReport.value
+            value: targetReport.value,
+            depotId: selectedDepotId
           });
           if (selectedAsm) params.set('asm', selectedAsm);
           if (selectedOfficer) params.set('officer', selectedOfficer);
@@ -174,7 +175,7 @@ export default function DashboardReports({ onNavigate }) {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [query, refreshIndex, selectedAsm, selectedOfficer, targetScope]);
+  }, [query, refreshIndex, selectedAsm, selectedDepotId, selectedOfficer, targetScope]);
 
   useEffect(() => {
     let cancelled = false;

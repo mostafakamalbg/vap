@@ -23,6 +23,11 @@ import {
 import { sortProductsByCode } from '../../../shared/productSorting';
 import { getStockInChallanNumber, groupStockInEntries } from '../../../shared/stockInChallans';
 import { canEditStockInDirectly } from '../../../shared/stockInPermissions';
+import {
+  canAccessHeadOfficeStock,
+  HEAD_OFFICE_DEPOT_ID,
+  resolveRecordDepotId
+} from '../../../shared/depots';
 import { formatBDNumber } from '../../utils/bengali';
 
 const MINIMUM_STOCK_LEVEL = 20;
@@ -86,11 +91,19 @@ export default function StockManagement({
     refreshSharedRecords,
     addNewProduct,
     addProductVariant,
-    currentUser
+    currentUser,
+    selectedDepotId,
+    depots,
+    selectDepot
   } = useAgro();
   const canManageProducts = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
-  const canReceiveStock = canManageProducts || currentUser?.role === LOGISTIC_OFFICER_ROLE;
+  const canReceiveStock = (canManageProducts || currentUser?.role === LOGISTIC_OFFICER_ROLE)
+    && (selectedDepotId !== HEAD_OFFICE_DEPOT_ID || canAccessHeadOfficeStock(currentUser?.role));
+  const visibleDepots = depots.filter((depot) => (
+    depot.id !== HEAD_OFFICE_DEPOT_ID || canAccessHeadOfficeStock(currentUser?.role)
+  ));
+  const selectedDepot = depots.find((depot) => depot.id === selectedDepotId);
   const canEditStockInDirectlyUser = canEditStockInDirectly(currentUser);
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -171,7 +184,9 @@ export default function StockManagement({
     if (!product || !variant) return total;
     return total + count;
   }, 0);
-  const stockInChallanGroups = groupStockInEntries(stockInLogs).filter((group) => {
+  const stockInChallanGroups = groupStockInEntries(stockInLogs.filter(
+    (entry) => resolveRecordDepotId(entry) === selectedDepotId
+  )).filter((group) => {
     const search = stockInHistorySearch.trim().toLowerCase();
     if (!search) return true;
     return [
@@ -361,6 +376,7 @@ export default function StockManagement({
     setStockInSaveError('');
     try {
       await addStockIn(stockInPreview.map((entry) => ({
+        depotId: selectedDepotId,
         date: stockInForm.date,
         source: stockInForm.source,
         productId: entry.productId,
@@ -404,6 +420,11 @@ export default function StockManagement({
     const sku = `SKU-${Date.now().toString().slice(-4)}`;
     const packPerBox = Math.max(1, Number(newProdForm.packPerBox) || 1);
     const initialStock = Math.max(0, Number(newProdForm.initialStock) || 0);
+    if (selectedDepotId !== 'rangpur' && initialStock > 0) {
+      setFormError('নতুন পণ্যের প্রাথমিক স্টক রংপুর ডিপোতে থাকে। এই ডিপোর জন্য পণ্য তৈরির পর ম্যানুয়াল স্টক-ইন ব্যবহার করুন।');
+      setActiveTab('new-product');
+      return;
+    }
     const newProduct = {
       name: newProdForm.name,
       generic: newProdForm.generic || 'উন্নত কৃষি প্রযুক্তি',
@@ -483,12 +504,25 @@ export default function StockManagement({
             ইনভেন্টরি ও ডিস্ট্রিবিউশন স্টক ম্যানেজমেন্ট
           </h1>
           <p className="text-slate-500 text-sm mt-0.5">
-            নিশিন্দারা বগুড়া ডিস্ট্রিবিউশন অফিস • অনুমোদিত সকল {products.length}টি পণ্য ও প্যাক সাইজ স্টক
+            {selectedDepot?.name || 'রংপুর ডিপো'} • {products.length}টি পণ্য ও প্যাক সাইজের স্টক
           </p>
         </div>
 
         {/* Action Buttons to Switch Mode */}
         <div className="flex flex-wrap items-center gap-2">
+          <label className="text-xs font-bold text-slate-600">
+            ডিপো
+            <select
+              value={selectedDepotId}
+              onChange={(event) => selectDepot(event.target.value)}
+              className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              {visibleDepots.map((depot) => (
+                <option key={depot.id} value={depot.id}>{depot.name}</option>
+              ))}
+            </select>
+          </label>
+
           <button
             onClick={() => setActiveTab('inventory')}
             className={`px-3.5 py-2 text-xs font-bold rounded-lg transition ${

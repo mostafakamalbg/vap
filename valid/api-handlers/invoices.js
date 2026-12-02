@@ -21,6 +21,12 @@ import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 const isValidDate = (value) => {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -36,6 +42,9 @@ export function validateInvoice(body) {
     return 'সঠিক সেশন নির্বাচন করুন।';
   }
   const invoiceType = String(body.invoiceType || 'regular');
+  if (body.depotId != null && !isValidDepotId(body.depotId)) {
+    return 'সঠিক ডিপো নির্বাচন করুন।';
+  }
   if (!['regular', 'dealer_return', 'depot_factory_return', 'factory_damage'].includes(invoiceType)) {
     return 'ইনভয়েসের ধরন সঠিক নয়।';
   }
@@ -118,6 +127,7 @@ export function invoiceValues(body) {
   return {
     id: String(body.id).trim(),
     invoiceNo: String(body.invoiceNo || body.id).trim(),
+    depotId: resolveRecordDepotId(body),
     challanNo: String(body.challanNo || '').trim().slice(0, 100),
     date: body.date,
     session: normalizeSessionText(body.session),
@@ -157,6 +167,7 @@ function getInvoicePaymentValues(invoice) {
   return {
     id: `PAY-INVOICE-${invoice.id}`,
     sourceInvoiceId: invoice.id,
+    depotId: resolveRecordDepotId(invoice),
     date: invoice.date,
     session: normalizeSessionText(invoice.session),
     paymentType: 'dealer_collection',
@@ -306,6 +317,25 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const scope = await resolveHierarchyScope(user);
       const filters = [];
+      if (req.query?.depotId != null) {
+        const depotId = String(req.query.depotId);
+        if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+        if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+          return res.status(403).json({ error: 'হেড অফিসের রেকর্ড দেখার অনুমতি নেই।' });
+        }
+        filters.push(depotId === DEFAULT_DEPOT_ID
+          ? {
+            $or: [
+              { depotId },
+              { depotId: { $exists: false } },
+              { depotId: null },
+              { depotId: '' }
+            ]
+          }
+          : { depotId });
+      } else if (!canAccessHeadOfficeStock(user.role)) {
+        filters.push({ depotId: { $ne: 'head-office' } });
+      }
       if (!scope.global && user.role !== LOGISTIC_OFFICER_ROLE) {
         filters.push(buildOfficerOwnerFilter(scope));
       }
@@ -332,6 +362,7 @@ export default async function handler(req, res) {
       const orderedProducts = sortProductsByCode(products);
       return res.status(200).json(invoices.map((invoice) => ({
         ...invoice,
+        depotId: resolveRecordDepotId(invoice),
         items: sortInvoiceItems(invoice.items, orderedProducts),
         returnAdjustments: sortInvoiceItems(invoice.returnAdjustments, orderedProducts)
       })));
@@ -357,6 +388,14 @@ export default async function handler(req, res) {
           if (!invoice) {
             const error = new Error('ইনভয়েস পাওয়া যায়নি।');
             error.statusCode = 404;
+            throw error;
+          }
+          if (
+            resolveRecordDepotId(invoice) === 'head-office'
+            && !canAccessHeadOfficeStock(user.role)
+          ) {
+            const error = new Error('হেড অফিস ইনভয়েস পরিবর্তনের অনুমতি নেই।');
+            error.statusCode = 403;
             throw error;
           }
           if (!isWithinDeleteWindow(invoice)) {
@@ -393,6 +432,12 @@ export default async function handler(req, res) {
     const input = req.method === 'PATCH' ? req.body?.invoice : req.body;
     const validationError = validateInvoice(input);
     if (validationError) return res.status(400).json({ error: validationError });
+    if (
+      resolveRecordDepotId(input) === 'head-office'
+      && !canAccessHeadOfficeStock(user.role)
+    ) {
+      return res.status(403).json({ error: 'হেড অফিসে ইনভয়েস সংরক্ষণের অনুমতি নেই।' });
+    }
 
     const dealer = input.dealerId ? await Dealer.findOne({ id: String(input.dealerId) }).lean() : null;
     if (input.dealerId && !dealer) {
@@ -430,6 +475,15 @@ export default async function handler(req, res) {
     if (req.method === 'PATCH' && !await hasSuperAdminAccess(user)) {
       const existingInvoice = await Invoice.findOne({ id: values.id }).lean();
       if (!existingInvoice) return res.status(404).json({ error: 'ইনভয়েস পাওয়া যায়নি।' });
+      if (resolveRecordDepotId(existingInvoice) !== values.depotId) {
+        return res.status(409).json({ error: 'ইনভয়েসের ডিপো পরিবর্তন করা যাবে না।' });
+      }
+      if (
+        resolveRecordDepotId(existingInvoice) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস ইনভয়েস সম্পাদনার অনুমতি নেই।' });
+      }
       if (!isWithinEditWindow(existingInvoice)) {
         return res.status(403).json({ error: 'ইনভয়েস তৈরির ১৫ দিনের মধ্যে সম্পাদনা করা যাবে।' });
       }
@@ -477,6 +531,19 @@ export default async function handler(req, res) {
       if (!existingInvoice) {
         const error = new Error('ইনভয়েস পাওয়া যায়নি।');
         error.statusCode = 404;
+        throw error;
+      }
+      if (resolveRecordDepotId(existingInvoice) !== values.depotId) {
+        const error = new Error('ইনভয়েসের ডিপো পরিবর্তন করা যাবে না।');
+        error.statusCode = 409;
+        throw error;
+      }
+      if (
+        resolveRecordDepotId(existingInvoice) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        const error = new Error('হেড অফিস ইনভয়েস সম্পাদনার অনুমতি নেই।');
+        error.statusCode = 403;
         throw error;
       }
       if (!isWithinEditWindow(existingInvoice)) {

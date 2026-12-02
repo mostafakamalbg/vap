@@ -18,6 +18,7 @@ import InvoicePrintHeader from './InvoicePrintHeader';
 import SearchableRecordSelect from './SearchableRecordSelect';
 import { printInvoiceSheet } from '../../utils/printInvoice';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
+import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const TRANSPORT_OPTIONS = ['কাভার্ড ভ্যান', 'অটো', 'ভ্যান'];
@@ -90,7 +91,10 @@ export default function InvoiceGenerator({
     currentUser,
     officers,
     dealers,
-    getDealerSummary
+    getDealerSummary,
+    selectedDepotId,
+    depots,
+    selectDepot
   } = useAgro();
   const canAdminister = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
@@ -425,6 +429,9 @@ export default function InvoiceGenerator({
       ...(editInvoiceData || {}),
       id: nextInvoice.candidateId,
       invoiceNo: nextInvoice.candidateId,
+      depotId: editInvoiceData
+        ? resolveRecordDepotId(editInvoiceData)
+        : selectedDepotId,
       challanNo: form.challanNo.trim(),
       seqNumber: editInvoiceData?.seqNumber || nextInvoice.seqNumber,
       invoiceType,
@@ -617,6 +624,24 @@ export default function InvoiceGenerator({
           <label className="text-sm font-semibold text-slate-700">
             তারিখ <span className="text-rose-600">*</span>
             <input type="date" required value={form.date} onChange={(event) => updateForm('date', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+          </label>
+          <label className="text-sm font-semibold text-slate-700">
+            ডিপো
+            {canAccessHeadOfficeStock(currentUser?.role) && !editInvoiceData ? (
+              <select
+                value={selectedDepotId}
+                onChange={(event) => selectDepot(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2"
+              >
+                {depots.map((depot) => <option key={depot.id} value={depot.id}>{depot.name}</option>)}
+              </select>
+            ) : (
+              <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                {depots.find((depot) => depot.id === (
+                  editInvoiceData ? resolveRecordDepotId(editInvoiceData) : selectedDepotId
+                ))?.name || 'রংপুর ডিপো'}
+              </span>
+            )}
           </label>
           <label className="text-sm font-semibold text-slate-700">
             পরিবহনের মাধ্যম

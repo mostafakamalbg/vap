@@ -8,6 +8,12 @@ import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 function getMonthFilter(value) {
   const month = String(value || '').trim();
@@ -42,6 +48,21 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const filters = [];
       const scope = await resolveHierarchyScope(user);
+      const depotId = String(req.query?.depotId || DEFAULT_DEPOT_ID);
+      if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+      if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+        return res.status(403).json({ error: 'হেড অফিস রিপোর্ট দেখার অনুমতি নেই।' });
+      }
+      filters.push(depotId === DEFAULT_DEPOT_ID
+        ? {
+          $or: [
+            { depotId },
+            { depotId: { $exists: false } },
+            { depotId: null },
+            { depotId: '' }
+          ]
+        }
+        : { depotId });
       if (req.query?.month) filters.push(getMonthFilter(req.query.month));
       if (req.query?.date) filters.push(getMonthFilter(req.query.date));
       if (req.query?.session) {
@@ -55,6 +76,7 @@ export default async function handler(req, res) {
       }).lean();
       return res.status(200).json(records.map((record) => ({
         ...record,
+        depotId: resolveRecordDepotId(record),
         ...normalizeMonthlySalesReport(record)
       })));
     }
@@ -68,6 +90,14 @@ export default async function handler(req, res) {
       if (!mongoose.isValidObjectId(id)) {
         return res.status(400).json({ error: 'সঠিক রিপোর্ট নির্বাচন করুন।' });
       }
+      const existing = await MonthlySalesCollection.findById(id).lean();
+      if (!existing) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
+      if (
+        resolveRecordDepotId(existing) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)
+      ) {
+        return res.status(403).json({ error: 'হেড অফিস রিপোর্ট মুছার অনুমতি নেই।' });
+      }
       const result = await MonthlySalesCollection.deleteOne({ _id: id });
       if (!result.deletedCount) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
       return res.status(200).json({ deleted: true });
@@ -77,6 +107,12 @@ export default async function handler(req, res) {
     const validationError = validateMonthlySalesReport(report);
     if (validationError) return res.status(400).json({ error: validationError });
     const normalized = normalizeMonthlySalesReport(report);
+    if (
+      normalized.depotId === 'head-office'
+      && !canAccessHeadOfficeStock(user.role)
+    ) {
+      return res.status(403).json({ error: 'হেড অফিস রিপোর্ট সংরক্ষণের অনুমতি নেই।' });
+    }
 
     if (req.method === 'POST') {
       const saved = await MonthlySalesCollection.create(normalized);
@@ -84,6 +120,17 @@ export default async function handler(req, res) {
     }
     if (!mongoose.isValidObjectId(report?._id)) {
       return res.status(400).json({ error: 'সঠিক রিপোর্ট নির্বাচন করুন।' });
+    }
+    const existing = await MonthlySalesCollection.findById(report._id).lean();
+    if (!existing) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
+    if (resolveRecordDepotId(existing) !== normalized.depotId) {
+      return res.status(409).json({ error: 'রিপোর্টের ডিপো পরিবর্তন করা যাবে না।' });
+    }
+    if (
+      resolveRecordDepotId(existing) === 'head-office'
+      && !canAccessHeadOfficeStock(user.role)
+    ) {
+      return res.status(403).json({ error: 'হেড অফিস রিপোর্ট সম্পাদনার অনুমতি নেই।' });
     }
     const saved = await MonthlySalesCollection.findByIdAndUpdate(
       report._id,

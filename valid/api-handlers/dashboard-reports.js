@@ -39,6 +39,11 @@ import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
 import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
+import {
+  canAccessHeadOfficeStock,
+  DEFAULT_DEPOT_ID,
+  isValidDepotId
+} from '../shared/depots.js';
 
 const DAMAGE_TYPES = ['factory_damage', 'depot_factory_return'];
 const EXPENSE_FIELDS = {
@@ -135,11 +140,24 @@ export function getPeriodRange(period, value, startSession, endSession, startDat
   return null;
 }
 
-export function getLegacyPaymentFilter(period, periodRange) {
+export function getLegacyPaymentFilter(period, periodRange, depotId = '') {
   const filter = { type: { $in: LEGACY_PAYMENT_RECORD_TYPES } };
+  if (depotId) {
+    filter.$and = [depotId === DEFAULT_DEPOT_ID
+      ? {
+        $or: [
+          { 'data.depotId': depotId },
+          { 'data.depotId': { $exists: false } },
+          { 'data.depotId': null },
+          { 'data.depotId': '' }
+        ]
+      }
+      : { 'data.depotId': depotId }];
+  }
   if (['month', 'year', 'date-range'].includes(period)) {
     const dateFilter = dateRangeCondition('data.date', periodRange);
-    if (dateFilter) Object.assign(filter, dateFilter);
+    if (dateFilter && filter.$and) filter.$and.push(dateFilter);
+    else if (dateFilter) Object.assign(filter, dateFilter);
   }
   return filter;
 }
@@ -855,6 +873,12 @@ function roundAmount(value) {
   return Number.isFinite(amount) ? Math.round(amount) : 0;
 }
 
+function combineMatches(...matches) {
+  const filters = matches.filter((match) => match && Object.keys(match).length);
+  if (!filters.length) return {};
+  return filters.length === 1 ? filters[0] : { $and: filters };
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
   if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
@@ -867,6 +891,11 @@ export default async function handler(req, res) {
   if (!user) return;
 
   const requestedPeriod = String(req.query?.period || 'all');
+  const depotId = String(req.query?.depotId || DEFAULT_DEPOT_ID);
+  if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
+  if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+    return res.status(403).json({ error: 'হেড অফিস রিপোর্ট দেখার অনুমতি নেই।' });
+  }
   const requestedValue = String(req.query?.value || (requestedPeriod === 'all' ? 'ALL' : ''));
   const { period, value } = normalizeReportPeriod(requestedPeriod, requestedValue);
   const periodRange = getPeriodRange(
@@ -950,7 +979,19 @@ export default async function handler(req, res) {
     };
     const scopedDealerIds = scopedDealers.map((dealer) => String(dealer.id || '')).filter(Boolean);
     const ownerMatch = buildOfficerOwnerFilter(scope);
-    const reportOwnerMatch = buildReportOwnerMatch(scope, scopedDealerIds);
+    const reportOwnerMatch = combineMatches(
+      buildReportOwnerMatch(scope, scopedDealerIds),
+      depotId === DEFAULT_DEPOT_ID
+        ? {
+          $or: [
+            { depotId },
+            { depotId: { $exists: false } },
+            { depotId: null },
+            { depotId: '' }
+          ]
+        }
+        : { depotId }
+    );
     const asmFilter = String(req.query?.asm || '');
     const selectedAsm = asmFilter
       ? user.role === RSM_ROLE
@@ -975,15 +1016,28 @@ export default async function handler(req, res) {
       : Promise.resolve(scope.users);
     const periodMatch = period === 'all'
       ? reportOwnerMatch
-      : period === 'session'
-        ? { $and: [sessionPrimaryCondition(value), reportOwnerMatch] }
-        : { ...dateRangeCondition('date', periodRange), ...reportOwnerMatch };
+      : combineMatches(
+        period === 'session'
+          ? sessionPrimaryCondition(value)
+          : dateRangeCondition('date', periodRange),
+        reportOwnerMatch
+      );
     const priorMatch = period === 'all' ? { _id: null } : {
       $and: [
+        depotId === DEFAULT_DEPOT_ID
+          ? {
+            $or: [
+              { depotId },
+              { depotId: { $exists: false } },
+              { depotId: null },
+              { depotId: '' }
+            ]
+          }
+          : { depotId },
         period === 'session'
           ? priorSessionCondition(value)
           : { date: { $lt: periodRange.start } },
-        reportOwnerMatch
+        buildReportOwnerMatch(scope, scopedDealerIds)
       ]
     };
     const { values: reportSources, warnings: sourceWarnings } = await settleReportSources([
@@ -995,7 +1049,7 @@ export default async function handler(req, res) {
       ['typedPaymentRecords', Payment.find(reportOwnerMatch).lean()],
       ['orders', Order.find(reportOwnerMatch).lean()],
       ['legacyPaymentRecords', BusinessRecord.find(
-        getLegacyPaymentFilter(period, periodRange)
+        getLegacyPaymentFilter(period, periodRange, depotId)
       ).select('data').lean()],
       ['userRecords', userRosterQuery]
     ]);

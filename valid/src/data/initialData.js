@@ -1381,6 +1381,7 @@ export const INITIAL_INVOICES = [
   {
     id: 'VAP-2026-0001',
     invoiceNo: 'VAP-2026-0001',
+    depotId: 'rangpur',
     session: 'জানুয়ারি - জুন ২০২৭',
     seqNumber: 1,
     date: '2027-01-10',
