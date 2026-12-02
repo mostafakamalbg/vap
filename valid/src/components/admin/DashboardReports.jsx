@@ -33,6 +33,22 @@ const currentYear = String(new Date().getFullYear());
 const amount = (value) => `৳${formatBDNumber(value)}`;
 const number = (value) => formatBDNumber(value);
 const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+const partyTotalFields = [
+  'previousDue',
+  'sales',
+  'returns',
+  'netSales',
+  'salary',
+  'officePayment',
+  'fare',
+  'lc',
+  'invoicePaid',
+  'totalCollection',
+  'actualReceived',
+  'previousPlusNetSales',
+  'dues',
+  'ledgerDues'
+];
 const TARGET_SESSION_REPORTS = [
   {
     key: 'julyDecember2026',
@@ -253,7 +269,23 @@ export default function DashboardReports({ onNavigate }) {
       officer.officerId === selectedOfficer || officer.officerCode === selectedOfficer
     ))
     : officers[0];
-  const selectedParties = Array.isArray(selected?.parties) ? selected.parties : [];
+  const selectedRows = selectedOfficer ? officers : selected ? [selected] : [];
+  const selectedParties = [...selectedRows
+    .flatMap((officer) => (Array.isArray(officer.parties) ? officer.parties : []))
+    .reduce((parties, party) => {
+      const key = String(party.dealerId || party.dealerName || party.mobileNo || '');
+      const existing = parties.get(key) || {
+        ...party,
+        ...Object.fromEntries(partyTotalFields.map((field) => [field, 0]))
+      };
+      partyTotalFields.forEach((field) => {
+        existing[field] += numeric(party[field]);
+      });
+      parties.set(key, existing);
+      return parties;
+    }, new Map())
+    .values()]
+    .map((party, index) => ({ ...party, slNo: index + 1 }));
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
     sales: sum.sales + numeric(party.sales),
@@ -431,10 +463,12 @@ export default function DashboardReports({ onNavigate }) {
         <label className="text-xs font-bold text-slate-600">
           অফিসার
           <select value={selectedOfficer} onChange={(event) => setSelectedOfficer(event.target.value)} disabled={!canSelectOfficer} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100">
-            {canSelectOfficer && <option value="">সকল অধীনস্থ অফিসার (Top Sheet)</option>}
+            {canSelectOfficer && <option value="">সকল অফিসার</option>}
             {officers.map((officer) => (
               <option key={officer.officerId || officer.officerCode} value={officer.officerId || officer.officerCode}>
-                {officer.officerName} {officer.officerCode ? `(${officer.officerCode})` : ''}
+                {officer.officerName}
+                {officer.role ? ` • ${officer.role}` : ''}
+                {officer.officerCode ? ` (${officer.officerCode})` : ''}
               </option>
             ))}
           </select>

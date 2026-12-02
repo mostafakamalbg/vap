@@ -41,10 +41,12 @@ import {
   LOGISTIC_OFFICER_ROLE,
   SUPER_ADMIN_ROLE,
   isAdminRole,
-  isSalesOfficerRole
+  isSalesOfficerRole,
+  normalizeRole
 } from '../../../shared/roles';
 import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
+import { getOfficerHierarchyMembers } from '../../../shared/hierarchy';
 import { formatBDNumber } from '../../utils/bengali';
 
 const createPaymentEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
@@ -184,9 +186,11 @@ function getOfficerOptionKey(officer) {
   );
 }
 
-function createOfficerFilteredSummary(summary, officer) {
+function createOfficerFilteredSummary(summary, officers) {
+  const selectedOfficers = Array.isArray(officers) ? officers : [officers];
   const belongsToOfficer = (record) => (
-    !hasOfficerReference(record) || officerRecordsMatch(record, officer)
+    !hasOfficerReference(record)
+    || selectedOfficers.some((officer) => officerRecordsMatch(record, officer))
   );
   const invoicesForOfficer = (summary.invoices || []).filter(belongsToOfficer);
   const paymentsForOfficer = deduplicatePayments((summary.payments || []).filter(belongsToOfficer));
@@ -208,7 +212,10 @@ function createOfficerFilteredSummary(summary, officer) {
   const previousDueOfficerId = summary.previousDueOfficerId
     || summary.previousDueHistory?.[summary.previousDueHistory.length - 1]?.officerId;
   const openingDue = previousDueOfficerId
-    && !officerRecordsMatch({ officerId: previousDueOfficerId }, officer)
+    && !selectedOfficers.some((officer) => officerRecordsMatch(
+      { officerId: previousDueOfficerId },
+      officer
+    ))
     ? 0
     : summary.openingDue;
   return {
@@ -343,6 +350,12 @@ export default function DealerLedger() {
   const selectedOfficer = officerOptions.find(
     (officer) => getOfficerOptionKey(officer) === selectedOfficerId
   ) || null;
+  const selectedOfficerGroup = useMemo(
+    () => selectedOfficer
+      ? getOfficerHierarchyMembers(selectedOfficer, officerOptions)
+      : [],
+    [officerOptions, selectedOfficer]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -437,9 +450,11 @@ export default function DealerLedger() {
   const officerScopedSummaries = useMemo(() => {
     if (!selectedOfficer) return dealerSummaries;
     return dealerSummaries
-      .filter((summary) => officerRecordsMatch(summary, selectedOfficer))
-      .map((summary) => createOfficerFilteredSummary(summary, selectedOfficer));
-  }, [dealerSummaries, selectedOfficer]);
+      .filter((summary) => selectedOfficerGroup.some((officer) => (
+        officerRecordsMatch(summary, officer)
+      )))
+      .map((summary) => createOfficerFilteredSummary(summary, selectedOfficerGroup));
+  }, [dealerSummaries, selectedOfficer, selectedOfficerGroup]);
   const filteredSummaries = officerScopedSummaries.filter((summary) => {
     const normalizedSearch = searchTerm.toLowerCase();
     return (
@@ -745,6 +760,9 @@ export default function DealerLedger() {
               {officerOptions.map((officer) => (
                 <option key={getOfficerOptionKey(officer)} value={getOfficerOptionKey(officer)}>
                   {officer.name || officer.officerName || 'অফিসার'}
+                  {normalizeRole(officer.role || officer.designation)
+                    ? ` • ${normalizeRole(officer.role || officer.designation)}`
+                    : ''}
                   {(officer.code || officer.officerCode)
                     ? ` • ${formatOfficerCode(officer.code || officer.officerCode, officer.designation)}`
                     : ''}

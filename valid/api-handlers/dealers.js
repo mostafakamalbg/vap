@@ -1,4 +1,4 @@
-import dbConnect from '../lib/mongodb.js';
+import dbConnect, { isMongoUnavailableError } from '../lib/mongodb.js';
 import { hasSuperAdminAccess } from '../lib/auth.js';
 import { Dealer } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
@@ -37,7 +37,12 @@ export default async function handler(req, res) {
       )));
     } catch (error) {
       console.error('Dealer lookup failed:', error);
-      return res.status(500).json({ error: 'ডিলার লোড করা যায়নি।' });
+      const unavailable = isMongoUnavailableError(error);
+      return res.status(unavailable ? 503 : 500).json({
+        error: unavailable
+          ? 'Database is temporarily unavailable.'
+          : 'ডিলার লোড করা যায়নি।'
+      });
     }
   }
 

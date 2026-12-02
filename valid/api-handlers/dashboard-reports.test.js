@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   addPaymentRows,
   buildReportOwnerMatch,
+  filterDashboardOfficerRows,
   getActivityRoster,
   getLegacyPaymentFilter,
   getPeriodRange,
@@ -12,6 +13,35 @@ import {
   paymentPipeline,
   priorSessionCondition
 } from './dashboard-reports.js';
+
+test('dashboard officer filtering expands supervisor selections and keeps SO selections exact', () => {
+  const hierarchy = [
+    { _id: 'rsm-1', role: 'RSM', officerCode: 'RSM-01' },
+    { _id: 'asm-1', role: 'ASM', officerCode: 'ASM-01', rsmId: 'rsm-1' },
+    { _id: 'so-1', role: 'SO', officerCode: 'SO-01', asmId: 'asm-1' },
+    { _id: 'so-2', role: 'SO', officerCode: 'SO-02', asmId: 'other-asm' }
+  ];
+  const rows = hierarchy.map((officer) => ({
+    officerId: officer._id,
+    officerCode: officer.officerCode,
+    hierarchyUserId: officer._id,
+    role: officer.role,
+    totalNetSales: officer._id === 'so-1' ? 100 : 10
+  }));
+
+  assert.deepEqual(
+    filterDashboardOfficerRows(rows, 'asm-1', hierarchy).map((row) => row.officerId).sort(),
+    ['asm-1', 'so-1']
+  );
+  assert.deepEqual(
+    filterDashboardOfficerRows(rows, 'rsm-1', hierarchy).map((row) => row.officerId).sort(),
+    ['asm-1', 'rsm-1', 'so-1']
+  );
+  assert.deepEqual(
+    filterDashboardOfficerRows(rows, 'so-1', hierarchy).map((row) => row.officerId),
+    ['so-1']
+  );
+});
 
 test('payment summary pipeline resolves categories from legacy payment fields', () => {
   const pipeline = paymentPipeline({ date: { $gte: '2026-07-01' } });

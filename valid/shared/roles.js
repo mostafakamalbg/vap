@@ -46,6 +46,8 @@ export const HIERARCHY_ROLE_VALUES = Object.freeze([
   SO_ROLE,
   OFFICER_ROLE
 ]);
+export const HIERARCHY_ROLE_REGEX = /^(?:rsm|regional[\s_-]+sales[\s_-]+manager|asm|area[\s_-]+sales[\s_-]+manager|so|sr[\s_-]+officer|sales[\s_-]+officer|officer)$/i;
+export const ACTIVE_USER_STATUS_REGEX = /^\s*(?:active|একটিভ|এডমিন|সুপার\s+এডমিন)\s*$/i;
 export const USER_ROLE_VALUES = Object.freeze([
   ...ADMIN_ROLE_VALUES,
   ...HIERARCHY_ROLE_VALUES,
@@ -77,8 +79,12 @@ const ROLE_ALIASES = new Map([
   [LOGISTIC_OFFICER_ROLE.toLowerCase(), LOGISTIC_OFFICER_ROLE],
   ...LOGISTIC_OFFICER_ROLE_ALIASES.map((alias) => [alias, LOGISTIC_OFFICER_ROLE]),
   [RSM_ROLE.toLowerCase(), RSM_ROLE],
+  ['regional sales manager', RSM_ROLE],
   [ASM_ROLE.toLowerCase(), ASM_ROLE],
+  ['area sales manager', ASM_ROLE],
   [SO_ROLE.toLowerCase(), SO_ROLE],
+  ['sr officer', SO_ROLE],
+  ['sales officer', SO_ROLE],
   [OFFICER_ROLE, OFFICER_ROLE],
   [DEALER_ROLE.toLowerCase(), DEALER_ROLE]
 ]);
@@ -126,11 +132,15 @@ export function normalizeAdminRole(role, isSuperAdmin = false) {
 }
 
 export function isActiveUserStatus(status) {
-  return status === 'active' || LEGACY_ACTIVE_STATUSES.includes(status);
+  const normalizedStatus = String(status || '').normalize('NFKC').trim().toLocaleLowerCase();
+  return normalizedStatus === 'active'
+    || LEGACY_ACTIVE_STATUSES.some((legacyStatus) => (
+      legacyStatus.toLocaleLowerCase() === normalizedStatus
+    ));
 }
 
 export function normalizeUserStatus(status) {
-  return LEGACY_ACTIVE_STATUSES.includes(status) ? 'active' : status;
+  return isActiveUserStatus(status) ? 'active' : status;
 }
 
 export function matchesExpectedRole(expectedRole, actualRole) {

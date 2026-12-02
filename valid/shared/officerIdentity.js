@@ -1,4 +1,5 @@
 import { normalizeOfficerCode } from './codes.js';
+import { isHierarchyRole } from './roles.js';
 
 function normalizeName(value) {
   return String(value || '')
@@ -9,16 +10,27 @@ function normalizeName(value) {
 }
 
 function getIdentity(record) {
+  const isHierarchyUser = isHierarchyRole(record?.role);
+  const assignedOfficer = record?.assignedOfficer;
+  const assignedOfficerId = assignedOfficer && typeof assignedOfficer === 'object'
+    ? assignedOfficer.userId
+      || assignedOfficer.officerId
+      || assignedOfficer.id
+      || assignedOfficer._id
+      || assignedOfficer.toHexString?.()
+    : assignedOfficer;
+  const assignedOfficerCode = typeof assignedOfficer === 'object'
+    ? assignedOfficer?.officerCode || assignedOfficer?.code
+    : assignedOfficer;
   const primaryIds = [
     record?.userId,
     record?.hierarchyUserId,
     record?.officerId,
     record?.employeeId,
     record?.assignedOfficerId,
+    assignedOfficerId,
     record?.salesOfficerId,
-    record?.soId,
-    record?.asmId,
-    record?.rsmId
+    ...(!isHierarchyUser ? [record?.soId, record?.asmId, record?.rsmId] : [])
   ].map((value) => String(value || '').trim()).filter(Boolean);
   const ids = [...new Set([
     record?._id,
@@ -28,10 +40,9 @@ function getIdentity(record) {
     record?.hierarchyUserId,
     record?.officerId,
     record?.assignedOfficerId,
+    assignedOfficerId,
     record?.salesOfficerId,
-    record?.soId,
-    record?.asmId,
-    record?.rsmId,
+    ...(!isHierarchyUser ? [record?.soId, record?.asmId, record?.rsmId] : []),
     ...(primaryIds.length ? [] : [record?.createdBy])
   ].map((value) => String(value || '').trim()).filter(Boolean))];
   const codes = [...new Set([
@@ -40,18 +51,32 @@ function getIdentity(record) {
     record?.assignedOfficerCode,
     record?.soCode,
     record?.asmCode,
-    record?.rsmCode
+    record?.rsmCode,
+    assignedOfficerCode
   ].map((value) => (
     normalizeOfficerCode(value, record?.designation)
     || String(value || '').trim().toUpperCase()
   )).filter(Boolean))];
   return {
-    id: String(record?.id || record?.officerId || record?.userId || record?._id || '').trim(),
+    id: String(
+      record?.id || record?.officerId || record?.userId || record?.hierarchyUserId || record?._id || ''
+    ).trim(),
     ids,
     code: codes[0] || '',
     codes,
-    name: normalizeName(record?.name || record?.officerName || record?.assignedOfficerName),
-    displayName: String(record?.name || record?.officerName || record?.assignedOfficerName || '').trim()
+    name: normalizeName(
+      record?.name
+      || record?.officerName
+      || record?.assignedOfficerName
+      || (typeof assignedOfficer === 'object' ? assignedOfficer.name : '')
+    ),
+    displayName: String(
+      record?.name
+      || record?.officerName
+      || record?.assignedOfficerName
+      || (typeof assignedOfficer === 'object' ? assignedOfficer.name : '')
+      || ''
+    ).trim()
   };
 }
 

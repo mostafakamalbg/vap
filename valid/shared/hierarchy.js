@@ -5,6 +5,7 @@ import {
   isAdminRole,
   isDataWriterRole,
   isSalesOfficerRole,
+  normalizeRole,
   SO_ROLE
 } from './roles.js';
 
@@ -25,23 +26,71 @@ export function getHierarchyUsers(user, users) {
   };
   add(byId.get(userId(user)) || user);
 
-  if (user?.role === RSM_ROLE) {
+  const role = normalizeRole(user?.role);
+  if (role === RSM_ROLE) {
     const asmIds = new Set(users
-      .filter((entry) => entry.role === ASM_ROLE && String(entry.rsmId || '') === userId(user))
+      .filter((entry) => normalizeRole(entry.role) === ASM_ROLE
+        && String(entry.rsmId || '') === userId(user))
       .map(userId));
     users.forEach((entry) => {
       if (asmIds.has(userId(entry))
-        || ((isSalesOfficerRole(entry.role) || entry.role === SO_ROLE)
-          && asmIds.has(String(entry.asmId || '')))) {
+        || ((isSalesOfficerRole(entry.role) || normalizeRole(entry.role) === SO_ROLE)
+          && (asmIds.has(String(entry.asmId || ''))
+            || String(entry.rsmId || '') === userId(user)))) {
         add(entry);
       }
     });
-  } else if (user?.role === ASM_ROLE) {
+  } else if (role === ASM_ROLE) {
     users.forEach((entry) => {
       if (isSalesOfficerRole(entry.role) && String(entry.asmId || '') === userId(user)) add(entry);
     });
   }
   return [...visible.values()];
+}
+
+function getOfficerIdentityIds(officer) {
+  return [
+    officer?._id,
+    officer?.id,
+    officer?.userId,
+    officer?.hierarchyUserId,
+    officer?.officerId
+  ].map((value) => String(value || '').trim()).filter(Boolean);
+}
+
+export function getOfficerHierarchyMembers(officer, officers = []) {
+  if (!officer) return [];
+  const role = normalizeRole(officer.role);
+  const officerIds = new Set(getOfficerIdentityIds(officer));
+  const members = [officer];
+  if (![RSM_ROLE, ASM_ROLE].includes(role)) return members;
+
+  const isDirectReport = (candidate, field) => (
+    officerIds.has(String(candidate?.[field] || '').trim())
+  );
+  const childAsms = role === RSM_ROLE
+    ? officers.filter((candidate) => (
+      normalizeRole(candidate.role) === ASM_ROLE && isDirectReport(candidate, 'rsmId')
+    ))
+    : [];
+  const childAsmIds = new Set(childAsms.flatMap(getOfficerIdentityIds));
+  officers.forEach((candidate) => {
+    const candidateRole = normalizeRole(candidate.role);
+    const isSalesOfficer = isSalesOfficerRole(candidateRole) || candidateRole === SO_ROLE;
+    const reportsToSelectedAsm = role === ASM_ROLE
+      && isSalesOfficer
+      && isDirectReport(candidate, 'asmId');
+    const reportsToSelectedRsm = role === RSM_ROLE
+      && isSalesOfficer
+      && (isDirectReport(candidate, 'rsmId')
+        || childAsmIds.has(String(candidate.asmId || '').trim()));
+    if (reportsToSelectedAsm || reportsToSelectedRsm) members.push(candidate);
+  });
+  members.push(...childAsms);
+  return [...new Map(members.map((member) => [
+    getOfficerIdentityIds(member)[0] || member,
+    member
+  ])).values()];
 }
 
 export function createHierarchyScope(user, users) {

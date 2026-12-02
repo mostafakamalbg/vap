@@ -11,19 +11,35 @@ export class MongoConnectionError extends Error {
   }
 }
 
+export function isMongoUnavailableError(error) {
+  return error instanceof MongoConnectionError
+    || [
+      'MongoServerSelectionError',
+      'MongoNetworkError',
+      'MongoNetworkTimeoutError'
+    ].includes(error?.name);
+}
+
 function trackConnection(promise) {
   let trackedPromise;
-  trackedPromise = promise.catch((error) => {
-    if (globalConnection.mongoConnectionPromise === trackedPromise) {
-      globalConnection.mongoConnectionPromise = null;
+  trackedPromise = promise.then(
+    () => {
+      if (globalConnection.mongoConnectionPromise === trackedPromise) {
+        globalConnection.mongoConnectionPromise = null;
+      }
+    },
+    (error) => {
+      if (globalConnection.mongoConnectionPromise === trackedPromise) {
+        globalConnection.mongoConnectionPromise = null;
+      }
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      const errorCode = typeof error?.code === 'string' || typeof error?.code === 'number'
+        ? `, code ${error.code}`
+        : '';
+      console.error(`MongoDB connection failed (${errorName}${errorCode}).`);
+      throw new MongoConnectionError(error);
     }
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    const errorCode = typeof error?.code === 'string' || typeof error?.code === 'number'
-      ? `, code ${error.code}`
-      : '';
-    console.error(`MongoDB connection failed (${errorName}${errorCode}).`);
-    throw new MongoConnectionError(error);
-  });
+  );
   globalConnection.mongoConnectionPromise = trackedPromise;
   return trackedPromise;
 }
@@ -42,7 +58,6 @@ export default async function dbConnect() {
 
   if (!uri) return false;
 
-  globalConnection.mongoConnectionPromise = null;
   if (!globalConnection.mongoConnectionPromise) {
     trackConnection(mongoose.connect(uri, {
       maxPoolSize: 10,

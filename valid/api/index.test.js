@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler, { getApiErrorResponse } from './index.js';
-import { MongoConnectionError } from '../lib/mongodb.js';
+import { isMongoUnavailableError, MongoConnectionError } from '../lib/mongodb.js';
 
 test('API route errors always include a JSON error message', async () => {
   const res = {
@@ -36,6 +36,12 @@ test('API handler maps connection failures to a retryable service error', () => 
     statusCode: 503,
     message: 'Database is temporarily unavailable.'
   });
+});
+
+test('database load handlers can recognize query-time Mongo network failures', () => {
+  assert.equal(isMongoUnavailableError(new MongoConnectionError(new Error('offline'))), true);
+  assert.equal(isMongoUnavailableError({ name: 'MongoNetworkTimeoutError' }), true);
+  assert.equal(isMongoUnavailableError({ name: 'ValidationError' }), false);
 });
 
 test('API handler maps invalid Mongo identifiers to a client error', () => {

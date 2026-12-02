@@ -1,4 +1,4 @@
-import dbConnect from '../lib/mongodb.js';
+import dbConnect, { isMongoUnavailableError } from '../lib/mongodb.js';
 import { BusinessRecord, Dealer, Invoice, Payment, Product } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import {
@@ -370,6 +370,9 @@ export default async function handler(req, res) {
     return res.status(200).json({ saved: records.length });
   } catch (error) {
     console.error(`Record sync failed for ${type}:`, error);
+    if (isMongoUnavailableError(error)) {
+      return res.status(503).json({ error: 'Database is temporarily unavailable.' });
+    }
     if (error?.name === 'ValidationError') {
       return res.status(400).json({ error: 'রেকর্ডের তথ্য সঠিক নয়।' });
     }

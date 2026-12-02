@@ -1,8 +1,10 @@
 import { User } from './models.js';
 import { createHierarchyScope } from '../shared/hierarchy.js';
-import { HIERARCHY_ROLE_VALUES, isAdminRole } from '../shared/roles.js';
-
-const ACTIVE_STATUSES = ['active', 'একটিভ', 'এডমিন', 'সুপার এডমিন'];
+import {
+  ACTIVE_USER_STATUS_REGEX,
+  HIERARCHY_ROLE_REGEX,
+  isAdminRole
+} from '../shared/roles.js';
 
 export async function resolveHierarchyScope(user) {
   if (!user) throw new Error('A signed-in user is required to resolve hierarchy access.');
@@ -10,8 +12,8 @@ export async function resolveHierarchyScope(user) {
     return createHierarchyScope(user, []);
   }
   const users = await User.find({
-    role: { $in: HIERARCHY_ROLE_VALUES },
-    status: { $in: ACTIVE_STATUSES }
+    role: { $regex: HIERARCHY_ROLE_REGEX },
+    status: { $regex: ACTIVE_USER_STATUS_REGEX }
   }).select('_id role officerId officerCode name territory rsmId asmId').lean();
   return createHierarchyScope(user, users);
 }

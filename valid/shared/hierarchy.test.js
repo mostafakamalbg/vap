@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   buildOfficerOwnerFilter,
   createHierarchyScope,
+  getOfficerHierarchyMembers,
   getHierarchyUsers,
   matchesOfficerScope
 } from './hierarchy.js';
@@ -24,6 +25,32 @@ test('RSM and ASM scopes include only self and direct hierarchy descendants', ()
     getHierarchyUsers(users[1], users).map((entry) => entry._id).sort(),
     ['asm-1', 'so-1']
   );
+});
+
+test('supervisor officer selections include child officers while SO selections remain exact', () => {
+  const selectedAsm = getOfficerHierarchyMembers(users[1], users);
+  assert.deepEqual(
+    selectedAsm.map((entry) => entry._id).sort(),
+    ['asm-1', 'so-1']
+  );
+  const selectedRsm = getOfficerHierarchyMembers(users[0], users);
+  assert.deepEqual(
+    selectedRsm.map((entry) => entry._id).sort(),
+    ['asm-1', 'rsm-1', 'so-1']
+  );
+  assert.deepEqual(getOfficerHierarchyMembers(users[3], users), [users[3]]);
+
+  const aliasUsers = [
+    { _id: 'area', role: 'area_sales_manager', rsmId: 'regional' },
+    { _id: 'regional', role: 'regional_sales_manager' },
+    { _id: 'senior', role: 'sr_officer', asmId: 'area' },
+    { _id: 'direct', role: 'SO', rsmId: 'regional' }
+  ];
+  assert.deepEqual(
+    getOfficerHierarchyMembers(aliasUsers[1], aliasUsers).map((entry) => entry._id).sort(),
+    ['area', 'direct', 'regional', 'senior']
+  );
+  assert.ok(getHierarchyUsers(aliasUsers[1], aliasUsers).some((entry) => entry._id === 'direct'));
 });
 
 test('hierarchy scope matches owner ids, legacy codes, and owner-name-only records', () => {

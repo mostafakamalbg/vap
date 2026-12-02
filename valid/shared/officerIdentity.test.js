@@ -75,6 +75,17 @@ test('officer matching recognizes assigned officer identity aliases on transacti
   ), true);
 });
 
+test('officer identities include hierarchy user IDs and nested assigned-officer references', () => {
+  assert.equal(officerRecordsMatch(
+    { assignedOfficer: { _id: 'account-7', name: 'Sales Officer' } },
+    { hierarchyUserId: 'account-7', name: 'Sales Officer' }
+  ), true);
+  assert.equal(officerRecordsMatch(
+    { assignedOfficer: { code: 'SO-07', name: 'Sales Officer' } },
+    { officerCode: 'SO-07', name: 'Sales Officer' }
+  ), true);
+});
+
 test('merging user and officer records preserves display capitalization and target data', () => {
   const [officer] = mergeOfficerRecords([
     { _id: 'account-1', name: 'Sales Officer', officerCode: 'SO-01' },

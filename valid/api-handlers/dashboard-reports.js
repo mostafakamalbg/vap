@@ -33,10 +33,21 @@ import {
   LEGACY_INVOICE_SESSION,
   normalizeSessionText
 } from '../shared/sessions.js';
-import { ADMIN_ROLES, ASM_ROLE, RSM_ROLE } from '../shared/roles.js';
-import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
+import {
+  ACTIVE_USER_STATUS_REGEX,
+  ADMIN_ROLES,
+  ASM_ROLE,
+  HIERARCHY_ROLE_REGEX,
+  HIERARCHY_ROLE_VALUES,
+  normalizeRole,
+  RSM_ROLE
+} from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
-import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
+import {
+  buildOfficerOwnerFilter,
+  getOfficerHierarchyMembers,
+  matchesOfficerScope
+} from '../shared/hierarchy.js';
 import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
 import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
 import {
@@ -784,6 +795,26 @@ function matchesHierarchyUser(officer, entry) {
   });
 }
 
+export function filterDashboardOfficerRows(rows, officerFilter, hierarchyUsers = []) {
+  if (!officerFilter) return rows;
+  const selectedUser = hierarchyUsers.find((entry) => officerRecordsMatch(
+    { officerId: officerFilter, officerCode: officerFilter },
+    entry
+  ));
+  if (!selectedUser) {
+    return rows.filter((row) => (
+      row.officerId === officerFilter || row.officerCode === officerFilter
+    ));
+  }
+  const selectedOfficers = getOfficerHierarchyMembers(selectedUser, hierarchyUsers);
+  return rows.filter((row) => selectedOfficers.some((officer) => (
+    officerRecordsMatch(row, {
+      ...officer,
+      hierarchyUserId: officer._id || officer.id || officer.userId
+    })
+  )));
+}
+
 export function addPaymentRows(groups, rows, { period, periodValue, periodRange, beforePeriod, scope }) {
   deduplicatePayments(rows).forEach((payment) => {
     const date = String(payment.date || '');
@@ -994,9 +1025,9 @@ export default async function handler(req, res) {
     );
     const asmFilter = String(req.query?.asm || '');
     const selectedAsm = asmFilter
-      ? user.role === RSM_ROLE
+      ? normalizeRole(user.role) === RSM_ROLE
         ? scope.users.find((entry) => (
-          entry.role === ASM_ROLE && String(entry._id || entry.id) === asmFilter
+          normalizeRole(entry.role) === ASM_ROLE && String(entry._id || entry.id) === asmFilter
         ))
         : null
       : null;
@@ -1010,8 +1041,8 @@ export default async function handler(req, res) {
       : scope.users;
     const userRosterQuery = scope.global
       ? User.find({
-          role: { $in: HIERARCHY_ROLE_VALUES },
-          status: { $in: ['active', 'একটিভ', 'এডমিন', 'সুপার এডমিন'] }
+          role: { $regex: HIERARCHY_ROLE_REGEX },
+          status: { $regex: ACTIVE_USER_STATUS_REGEX }
         }).select('_id id userId name role officerId officerCode phone territory asmId rsmId').lean()
       : Promise.resolve(scope.users);
     const periodMatch = period === 'all'
@@ -1064,6 +1095,10 @@ export default async function handler(req, res) {
     const typedPaymentIds = typedPayments;
     const legacyRecords = reportSources.legacyPaymentRecords;
     const userRecords = reportSources.userRecords;
+    const userRoster = userRecords.map((record) => ({
+      ...record,
+      role: normalizeRole(record.role)
+    }));
     const excludedInvoiceIds = [...new Set(invoiceIdentities.flatMap((invoice) => (
       [invoice.id, invoice.invoiceNo].filter(Boolean).map(String)
     )))];
@@ -1152,7 +1187,7 @@ export default async function handler(req, res) {
       ...officerRecords.map((record) => record.data),
       ...salesOfficerRecords,
       ...activityRoster,
-      ...userRecords.map((entry) => ({
+      ...userRoster.map((entry) => ({
         id: String(entry.officerId || entry.id || entry.userId || entry._id || ''),
         userId: String(entry.userId || entry._id || entry.id || ''),
         hierarchyUserId: String(entry._id || entry.id || entry.userId || ''),
@@ -1162,7 +1197,7 @@ export default async function handler(req, res) {
         name: entry.name || '',
         phone: entry.phone || '',
         territory: entry.territory || '',
-        role: entry.role,
+        role: normalizeRole(entry.role),
         asmId: String(entry.asmId || ''),
         rsmId: String(entry.rsmId || '')
       }))
@@ -1371,6 +1406,11 @@ export default async function handler(req, res) {
         officerId: officer.id || officer.officerId || '',
         officerCode: officer.code || officer.officerCode || '',
         officerName: officer.name || officer.officerName || user.name || '',
+        role: normalizeRole(officer.role || officer.designation),
+        userId: officer.userId || '',
+        hierarchyUserId: officer.hierarchyUserId || '',
+        asmId: officer.asmId || '',
+        rsmId: officer.rsmId || '',
         mobileNo: officer.phone || officer.mobileNo || '',
         yearlyTarget: roundAmount(yearlyTarget),
         sessionTarget: roundAmount(sessionTarget),
@@ -1412,11 +1452,9 @@ export default async function handler(req, res) {
     });
 
     const officerFilter = String(req.query?.officer || '');
-    const resultRows = officerFilter
-      ? rows.filter((row) => row.officerId === officerFilter || row.officerCode === officerFilter)
-      : rows;
-    const asms = user.role === RSM_ROLE
-      ? scope.users.filter((entry) => entry.role === ASM_ROLE).map((entry) => ({
+    const resultRows = filterDashboardOfficerRows(rows, officerFilter, userRoster);
+    const asms = normalizeRole(user.role) === RSM_ROLE
+      ? userRoster.filter((entry) => normalizeRole(entry.role) === ASM_ROLE).map((entry) => ({
         id: String(entry._id || entry.id || ''),
         name: String(entry.name || ''),
         officerCode: String(entry.officerCode || '')

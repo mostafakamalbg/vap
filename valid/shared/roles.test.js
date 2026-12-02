@@ -74,6 +74,21 @@ test('role aliases normalize consistently for login, routing, and write permissi
   assert.equal(matchesExpectedRole(SUPER_ADMIN_ROLE, 'general_admin'), false);
 });
 
+test('officer role and active-status aliases normalize case-insensitively', () => {
+  for (const [alias, expected] of [
+    ['SO', SO_ROLE],
+    ['sr_officer', SO_ROLE],
+    ['Sales-Officer', SO_ROLE],
+    ['area_sales_manager', ASM_ROLE],
+    ['REGIONAL_SALES_MANAGER', RSM_ROLE]
+  ]) {
+    assert.equal(normalizeRole(alias), expected);
+    assert.equal(isHierarchyRole(alias), true);
+  }
+  assert.equal(isActiveUserStatus(' ACTIVE '), true);
+  assert.equal(normalizeUserStatus('ACTIVE'), 'active');
+});
+
 test('business-write access excludes hierarchy and dealer roles', () => {
   assert.ok(DATA_WRITE_ROLES.includes(SUPER_ADMIN_ROLE));
   assert.ok(DATA_WRITE_ROLES.includes(ADMIN_ROLE));

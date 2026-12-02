@@ -1,8 +1,15 @@
-import dbConnect from '../lib/mongodb.js';
+import dbConnect, { isMongoUnavailableError } from '../lib/mongodb.js';
 import { authorize } from '../lib/auth.js';
 import { BusinessRecord, SalesOfficer, User } from '../lib/models.js';
-import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
-import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
+import {
+  ACTIVE_USER_STATUS_REGEX,
+  ADMIN_ROLES,
+  HIERARCHY_ROLE_REGEX,
+  HIERARCHY_ROLE_VALUES,
+  isAdminRole,
+  LOGISTIC_OFFICER_ROLE,
+  normalizeRole
+} from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords } from '../shared/officerIdentity.js';
@@ -22,8 +29,8 @@ export default async function handler(req, res) {
       BusinessRecord.find({ type: 'officers' }).select('data').lean(),
       SalesOfficer.find({}).sort({ slNo: 1 }).lean(),
       User.find({
-        role: { $in: HIERARCHY_ROLE_VALUES },
-        status: { $in: ['active', 'একটিভ', 'এডমিন', 'সুপার এডমিন'] }
+        role: { $regex: HIERARCHY_ROLE_REGEX },
+        status: { $regex: ACTIVE_USER_STATUS_REGEX }
       })
         .select('name role officerId officerCode phone territory asmId rsmId')
         .lean()
@@ -42,17 +49,18 @@ export default async function handler(req, res) {
         mobileNo: record.mobileNo
       })),
       ...users.map((record) => ({
-        id: record.officerId,
+        id: record.officerId || String(record._id),
         officerId: record.officerId,
         code: record.officerCode,
         officerCode: record.officerCode,
         name: record.name,
         phone: record.phone,
-        designation: record.role,
+        designation: normalizeRole(record.role),
         territory: record.territory,
-        role: record.role,
+        role: normalizeRole(record.role),
         asmId: record.asmId ? String(record.asmId) : '',
         rsmId: record.rsmId ? String(record.rsmId) : '',
+        userId: String(record._id),
         hierarchyUserId: String(record._id)
       }))
     ]).filter((officer) => officer.name);
@@ -67,6 +75,11 @@ export default async function handler(req, res) {
     }, scope)));
   } catch (error) {
     console.error('Officer lookup failed:', error);
-    return res.status(500).json({ error: 'অফিসারের তালিকা লোড করা যায়নি।' });
+    const unavailable = isMongoUnavailableError(error);
+    return res.status(unavailable ? 503 : 500).json({
+      error: unavailable
+        ? 'Database is temporarily unavailable.'
+        : 'অফিসারের তালিকা লোড করা যায়নি।'
+    });
   }
 }
