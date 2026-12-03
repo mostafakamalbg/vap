@@ -108,34 +108,6 @@ function getInvoicePaymentFields(invoice) {
   };
 }
 
-// Guaranteed unique sequential invoice generator
-export function getNextInvoiceNumber(existingInvoices = []) {
-  const currentYear = new Date().getFullYear();
-  let maxSeq = 0;
-
-  existingInvoices.forEach((inv) => {
-    if (inv && inv.id) {
-      const match = inv.id.match(/VAP-\d{4}-(\d+)/);
-      if (match) {
-        const num = parseInt(match[1], 10);
-        if (!isNaN(num) && num > maxSeq) {
-          maxSeq = num;
-        }
-      }
-    }
-  });
-
-  let nextSeq = maxSeq + 1;
-  let candidateId = `VAP-${currentYear}-${nextSeq.toString().padStart(4, '0')}`;
-
-  while (existingInvoices.some((inv) => inv.id === candidateId)) {
-    nextSeq += 1;
-    candidateId = `VAP-${currentYear}-${nextSeq.toString().padStart(4, '0')}`;
-  }
-
-  return { candidateId, seqNumber: nextSeq };
-}
-
 function escapeXml(value) {
   return String(value)
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
@@ -643,14 +615,6 @@ export function AgroProvider({ children }) {
     if (!isDataWriterRole(currentUser?.role)) {
       throw new Error('ইনভয়েস তৈরির অনুমতি নেই।');
     }
-    let finalId = newInvoice.id;
-    if (finalId && invoices.some((inv) => inv.id === finalId)) {
-      throw new Error('এই ইনভয়েস নম্বরটি আগে থেকেই আছে। নতুন ইনভয়েস নম্বর ব্যবহার করুন।');
-    }
-    if (!finalId) {
-      const { candidateId } = getNextInvoiceNumber(invoices);
-      finalId = candidateId;
-    }
 
     const calculatedTotalCartons = (newInvoice.items || []).reduce(
       (sum, it) => sum + getItemCartons(it),
@@ -660,7 +624,8 @@ export function AgroProvider({ children }) {
     const invoiceToSave = {
       ...newInvoice,
       ...getInvoicePaymentFields(newInvoice),
-      id: finalId,
+      id: newInvoice.id,
+      invoiceNo: newInvoice.invoiceNo || newInvoice.id,
       depotId: resolveRecordDepotId({ ...newInvoice, depotId: newInvoice.depotId || activeDepotId }),
       invoiceType: newInvoice.invoiceType || 'regular',
       totalCartons: calculatedTotalCartons

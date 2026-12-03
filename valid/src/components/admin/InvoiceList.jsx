@@ -3,6 +3,7 @@ import { FilePlus2, Pencil, Printer, Search, Trash2 } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
 import { toBn, toBnCurrency, toBnDate } from '../../utils/bengali';
 import { formatInvoiceNumber } from '../../../shared/codes';
+import { parseInvoiceNumber } from '../../../shared/invoiceNumbers';
 import {
   getInvoiceSessionForDate,
   INVOICE_SESSIONS,
@@ -20,8 +21,7 @@ import { LOGISTIC_OFFICER_ROLE, SUPER_ADMIN_ROLE, isAdminRole } from '../../../s
 import { resolveRecordDepotId } from '../../../shared/depots';
 
 function getInvoiceSequence(invoice) {
-  const match = String(invoice.invoiceNo || invoice.id || '').match(/^VAP-(\d{4})-(\d+)$/);
-  return match ? Number(`${match[1]}${String(match[2]).padStart(8, '0')}`) : 0;
+  return parseInvoiceNumber(invoice.invoiceNo || invoice.id);
 }
 
 function toDamageInvoice(log) {
@@ -150,9 +150,14 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
   ].sort((a, b) => {
     const aSequence = a.type === 'invoice' ? getInvoiceSequence(a.record) : 0;
     const bSequence = b.type === 'invoice' ? getInvoiceSequence(b.record) : 0;
-    if (aSequence && bSequence && aSequence !== bSequence) return bSequence - aSequence;
-    const aTime = new Date(a.record.createdAt || a.record.date || 0).getTime() || aSequence;
-    const bTime = new Date(b.record.createdAt || b.record.date || 0).getTime() || bSequence;
+    if (aSequence && bSequence) {
+      if (aSequence.year !== bSequence.year) return bSequence.year - aSequence.year;
+      if (aSequence.sequence !== bSequence.sequence) {
+        return bSequence.sequence - aSequence.sequence;
+      }
+    }
+    const aTime = new Date(a.record.createdAt || a.record.date || 0).getTime();
+    const bTime = new Date(b.record.createdAt || b.record.date || 0).getTime();
     return bTime - aTime;
   }), [dateFilter, damageLogs, historySource, monthFilter, selectedDepotId, sessionFilter]);
   const filteredRecords = useMemo(() => {

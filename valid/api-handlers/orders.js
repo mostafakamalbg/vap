@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import dbConnect from '../lib/mongodb.js';
 import { Invoice, Order, Product, User } from '../lib/models.js';
+import { reserveNextInvoiceNumber } from '../lib/invoiceNumbering.js';
 import { authorize, hasSuperAdminAccess } from '../lib/auth.js';
 import { getBangladeshBusinessDate, getInvoiceSessionForDate } from '../shared/sessions.js';
 import { isDealerAssignedToOfficer, normalizeOfficerCode } from '../shared/codes.js';
@@ -20,25 +21,7 @@ import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { sortProductsByCode, sortProductItemsByInventory } from '../shared/productSorting.js';
-
-const invoiceIdPattern = /^VAP-(\d{4})-(\d+)$/;
-
-async function getNextInvoiceNumber(year) {
-  const [invoices, orders] = await Promise.all([
-    Invoice.find({}).select('id').lean(),
-    Order.find({ invoiceNo: { $exists: true, $ne: '' } }).select('invoiceNo').lean()
-  ]);
-  const maxSequence = [...invoices.map((invoice) => invoice.id), ...orders.map((order) => order.invoiceNo)]
-    .reduce((max, id) => {
-      const match = String(id || '').match(invoiceIdPattern);
-      return match && Number(match[1]) === year ? Math.max(max, Number(match[2]) || 0) : max;
-    }, 0);
-  const seqNumber = maxSequence + 1;
-  return {
-    invoiceNo: `VAP-${year}-${String(seqNumber).padStart(4, '0')}`,
-    seqNumber
-  };
-}
+import { DEFAULT_DEPOT_ID, isValidDepotId, resolveRecordDepotId } from '../shared/depots.js';
 
 async function loadOrderItems(requestedItems, session = null) {
   if (!Array.isArray(requestedItems) || requestedItems.length < 1 || requestedItems.length > 50) {
@@ -132,17 +115,21 @@ export default async function handler(req, res) {
       const date = getBangladeshBusinessDate();
       const invoiceSession = getInvoiceSessionForDate(date);
       if (!invoiceSession) return res.status(400).json({ error: 'এই তারিখের জন্য ইনভয়েস সেশন নির্ধারিত নেই।' });
+      const requestedDepotId = req.body?.depotId || dealer.depotId || DEFAULT_DEPOT_ID;
+      const depotId = resolveRecordDepotId({ depotId: requestedDepotId });
+      if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
 
       const items = await loadOrderItems(req.body?.items);
       let order;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const year = Number(date.slice(0, 4));
-        const number = await getNextInvoiceNumber(year);
+        const number = await reserveNextInvoiceNumber(year, depotId);
         try {
           order = await Order.create({
             id: `ORD-${year}-${randomUUID().slice(0, 8).toUpperCase()}`,
             invoiceNo: number.invoiceNo,
             seqNumber: number.seqNumber,
+            depotId,
             date,
             session: invoiceSession,
             dealerId: dealer.id,
@@ -273,6 +260,7 @@ export default async function handler(req, res) {
             id: pendingOrder.invoiceNo,
             invoiceNo: pendingOrder.invoiceNo,
             seqNumber: pendingOrder.seqNumber,
+            depotId: resolveRecordDepotId(pendingOrder),
             date: pendingOrder.date,
             session: pendingOrder.session,
             officerId: pendingOrder.officerId,

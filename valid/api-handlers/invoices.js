@@ -21,6 +21,7 @@ import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
+import { reserveNextInvoiceNumber } from '../lib/invoiceNumbering.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
@@ -34,8 +35,8 @@ const isValidDate = (value) => {
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 };
 
-export function validateInvoice(body) {
-  if (!body?.id || !isValidDate(body.date) || !String(body.session || '').trim() || String(body.session).length > 100) {
+export function validateInvoice(body, allowMissingId = false) {
+  if ((!allowMissingId && !body?.id) || !isValidDate(body.date) || !String(body.session || '').trim() || String(body.session).length > 100) {
     return 'ইনভয়েস নম্বর, সঠিক তারিখ ও সেশন নির্বাচন করুন।';
   }
   if (!parseSessionDateRange(normalizeSessionText(body.session))) {
@@ -125,8 +126,8 @@ export function invoiceValues(body) {
   const paidAmount = isReturn || paymentMethod === 'credit' ? 0 : roundCurrency(body.paidAmount);
   const dueAmount = isReturn ? 0 : Math.max(0, netPayable - paidAmount);
   return {
-    id: String(body.id).trim(),
-    invoiceNo: String(body.invoiceNo || body.id).trim(),
+    id: String(body.id || '').trim(),
+    invoiceNo: String(body.invoiceNo || body.id || '').trim(),
     depotId: resolveRecordDepotId(body),
     challanNo: String(body.challanNo || '').trim().slice(0, 100),
     date: body.date,
@@ -430,7 +431,7 @@ export default async function handler(req, res) {
     }
 
     const input = req.method === 'PATCH' ? req.body?.invoice : req.body;
-    const validationError = validateInvoice(input);
+    const validationError = validateInvoice(input, req.method === 'POST');
     if (validationError) return res.status(400).json({ error: validationError });
     if (
       resolveRecordDepotId(input) === 'head-office'
@@ -469,6 +470,15 @@ export default async function handler(req, res) {
       dealerAddress: dealer?.address || dealer?.businessAddress || input.dealerAddress || '',
       dealerPhone: dealer?.phone || dealer?.mobile || dealer?.phoneNumber || input.dealerPhone || ''
     });
+    if (req.method === 'POST' && !String(input.id || '').trim()) {
+      const number = await reserveNextInvoiceNumber(
+        Number(values.date.slice(0, 4)),
+        values.depotId
+      );
+      values.id = number.id;
+      values.invoiceNo = number.invoiceNo;
+      values.seqNumber = number.seqNumber;
+    }
     const productCatalog = sortProductsByCode(await Product.find({}).lean());
     values.items = sortInvoiceItems(values.items, productCatalog);
     values.returnAdjustments = sortInvoiceItems(values.returnAdjustments, productCatalog);

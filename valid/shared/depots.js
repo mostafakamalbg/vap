@@ -17,7 +17,23 @@ export const DEPOTS = Object.freeze([
   { id: 'mymensingh', name: 'ময়মনসিংহ ডিপো' }
 ]);
 
+export const DEPOT_CODES = Object.freeze({
+  rangpur: 'RNG',
+  dhaka: 'DHK',
+  chattogram: 'CTG',
+  rajshahi: 'RAJ',
+  khulna: 'KHL',
+  sylhet: 'SYL',
+  barishal: 'BAR',
+  mymensingh: 'MYM'
+});
+
 const DEPOT_IDS = new Set(DEPOTS.map(({ id }) => id));
+
+export function getDepotCode(depotId) {
+  const depotKey = String(depotId || '').trim();
+  return DEPOT_CODES[depotKey] || DEPOT_CODES[DEFAULT_DEPOT_ID] || 'RNG';
+}
 
 export function isValidDepotId(depotId) {
   return DEPOT_IDS.has(String(depotId || '').trim());

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AdminSeat, DealerSalesTarget, Order, Payment, SalesOfficer, User } from './models.js';
+import {
+  AdminSeat,
+  DealerSalesTarget,
+  InvoiceSequence,
+  Order,
+  Payment,
+  SalesOfficer,
+  User
+} from './models.js';
 import {
   ADMIN_ROLE,
   LEGACY_ADMIN_ROLE,
@@ -20,6 +28,12 @@ test('administrator seats are limited to one primary and ten regular accounts', 
   const seatId = AdminSeat.schema.path('_id');
   assert.equal(seatId.options.min, 1);
   assert.equal(seatId.options.max, 11);
+});
+
+test('invoice sequences use one numeric year key and a nonnegative atomic counter field', () => {
+  assert.equal(InvoiceSequence.schema.path('_id').instance, 'Number');
+  assert.equal(InvoiceSequence.schema.path('sequence').instance, 'Number');
+  assert.equal(InvoiceSequence.schema.path('sequence').options.min, 0);
 });
 
 test('user status schema accepts canonical and legacy active values', () => {

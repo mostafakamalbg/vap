@@ -187,6 +187,11 @@ const orderSchema = new Schema({
 }, flexibleOptions);
 orderSchema.index({ invoiceNo: 1 }, { unique: true, sparse: true });
 
+const invoiceSequenceSchema = new Schema({
+  _id: { type: Number, required: true, min: 2000, max: 9999 },
+  sequence: { type: Number, required: true, min: 0 }
+}, { timestamps: true });
+
 const paymentAndExpenseSchema = new Schema({
   officePayment: { type: Number, default: 0 },
   fare: { type: Number, default: 0 },
@@ -274,6 +279,8 @@ export const Dealer = mongoose.models.Dealer || mongoose.model('Dealer', dealerS
 export const Invoice = mongoose.models.Invoice || mongoose.model('Invoice', invoiceSchema);
 export const Payment = mongoose.models.Payment || mongoose.model('Payment', paymentSchema);
 export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);
+export const InvoiceSequence = mongoose.models.InvoiceSequence
+  || mongoose.model('InvoiceSequence', invoiceSequenceSchema);
 export const SalesOfficer = mongoose.models.SalesOfficer
   || mongoose.model('SalesOfficer', salesOfficerSchema);
 export const DealerSalesTarget = mongoose.models.DealerSalesTarget

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Save, Trash2 } from 'lucide-react';
-import { getNextInvoiceNumber, useAgro } from '../../context/AgroContext';
-import { INVOICE_SESSIONS } from '../../../shared/sessions';
+import { useAgro } from '../../context/AgroContext';
+import { getBangladeshBusinessDate, INVOICE_SESSIONS } from '../../../shared/sessions';
 import {
   formatDealerCode,
   formatInvoiceNumber,
@@ -20,7 +20,7 @@ import { printInvoiceSheet } from '../../utils/printInvoice';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => getBangladeshBusinessDate();
 const TRANSPORT_OPTIONS = ['কাভার্ড ভ্যান', 'অটো', 'ভ্যান'];
 const emptyItem = () => ({
   productKey: '',
@@ -87,7 +87,6 @@ export default function InvoiceGenerator({
     allProductVariants,
     createInvoice,
     updateInvoice,
-    invoices,
     currentUser,
     officers,
     dealers,
@@ -159,7 +158,7 @@ export default function InvoiceGenerator({
       : [emptyItem()]
   }));
   const [invoiceType, setInvoiceType] = useState(editInvoiceData?.invoiceType || 'regular');
-  const [pendingInvoiceIds, setPendingInvoiceIds] = useState([]);
+  const [reservedInvoiceNumber, setReservedInvoiceNumber] = useState(null);
   const [invoiceNumberLoading, setInvoiceNumberLoading] = useState(
     !editInvoiceData && canAdminister
   );
@@ -178,38 +177,34 @@ export default function InvoiceGenerator({
     let cancelled = false;
     setInvoiceNumberLoading(true);
     setInvoiceNumberError('');
-    Promise.all([fetch('/api/invoices'), fetch('/api/orders')])
-      .then(async ([invoiceResponse, orderResponse]) => {
-        const [serverInvoices, orders] = await Promise.all([
-          invoiceResponse.json(),
-          orderResponse.json()
-        ]);
-        if (!invoiceResponse.ok) {
-          throw new Error(serverInvoices.error || 'ইনভয়েস তালিকা থেকে নম্বর যাচাই করা যায়নি।');
+    setReservedInvoiceNumber(null);
+    fetch('/api/invoice-number', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ date: form.date, depotId: selectedDepotId })
+    })
+      .then(async (response) => {
+        const result = await response.json();
+        if (!response.ok) {
+          throw new Error(result.error || 'ইনভয়েস নম্বর সংরক্ষণ করা যায়নি।');
         }
-        if (!orderResponse.ok) {
-          throw new Error(orders.error || 'অর্ডার তালিকা থেকে ইনভয়েস নম্বর যাচাই করা যায়নি।');
+        if (!result?.invoiceNo || !Number.isSafeInteger(result.seqNumber)) {
+          throw new Error('সার্ভার থেকে সঠিক ইনভয়েস নম্বর পাওয়া যায়নি।');
         }
-        if (!Array.isArray(serverInvoices) || !Array.isArray(orders)) {
-          throw new Error('ইনভয়েস বা অর্ডার তালিকার তথ্য সঠিক নয়।');
-        }
-        return [
-          ...serverInvoices.map((invoice) => invoice.id).filter(Boolean),
-          ...orders.map((order) => order.invoiceNo).filter(Boolean)
-        ];
+        return result;
       })
-      .then((reservedIds) => {
-        if (!cancelled) setPendingInvoiceIds(reservedIds);
+      .then((number) => {
+        if (!cancelled) setReservedInvoiceNumber(number);
       })
       .catch((loadError) => {
-        if (!cancelled) setInvoiceNumberError(loadError.message || 'ইনভয়েস নম্বর যাচাই করা যায়নি।');
+        if (!cancelled) setInvoiceNumberError(loadError.message || 'ইনভয়েস নম্বর সংরক্ষণ করা যায়নি।');
       })
       .finally(() => {
         if (!cancelled) setInvoiceNumberLoading(false);
       });
 
     return () => { cancelled = true; };
-  }, [canAdminister, editInvoiceData]);
+  }, [canAdminister, editInvoiceData, form.date, selectedDepotId]);
 
   const selectedOfficer = officers.find((officer) => officer.id === form.officerId);
   const selectedDealer = dealers.find((dealer) => dealer.id === form.dealerId);
@@ -253,11 +248,10 @@ export default function InvoiceGenerator({
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
   const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
-  const invoiceNumbers = useMemo(() => [
-    ...invoices,
-    ...pendingInvoiceIds.map((id) => ({ id }))
-  ], [invoices, pendingInvoiceIds]);
-  const { candidateId } = getNextInvoiceNumber(invoiceNumbers);
+  const reservationMatchesForm = reservedInvoiceNumber
+    && reservedInvoiceNumber.year === Number(form.date.slice(0, 4))
+    && reservedInvoiceNumber.depotId === selectedDepotId;
+  const candidateId = reservationMatchesForm ? reservedInvoiceNumber.invoiceNo : '';
 
   const updateForm = (key, value) => {
     setForm((current) => ({
@@ -420,9 +414,12 @@ export default function InvoiceGenerator({
 
     const nextInvoice = editInvoiceData
       ? { candidateId: editInvoiceData.id, seqNumber: editInvoiceData.seqNumber || 0 }
-      : getNextInvoiceNumber(invoiceNumbers);
-    if (!editInvoiceData && invoiceNumbers.some((entry) => entry.id === nextInvoice.candidateId)) {
-      setError('এই ইনভয়েস নম্বরটি আগে থেকেই আছে। নতুন ইনভয়েস নম্বর তৈরি করুন।');
+      : {
+        candidateId,
+        seqNumber: reservationMatchesForm ? reservedInvoiceNumber.seqNumber : 0
+      };
+    if (!nextInvoice.candidateId) {
+      setError('ইনভয়েস নম্বর সংরক্ষণ না হওয়া পর্যন্ত অপেক্ষা করুন।');
       return;
     }
     const invoice = {

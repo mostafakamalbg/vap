@@ -29,6 +29,29 @@ test('API route errors always include a JSON error message', async () => {
   });
 });
 
+test('invoice number reservation route is registered', async () => {
+  const res = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    }
+  };
+
+  await handler({
+    method: 'GET',
+    query: { __path: 'invoice-number' },
+    headers: {}
+  }, res);
+
+  assert.equal(res.statusCode, 405);
+  assert.equal(res.body.error, 'Method Not Allowed');
+});
+
 test('API handler maps connection failures to a retryable service error', () => {
   const response = getApiErrorResponse(new MongoConnectionError(new Error('private connection detail')));
 

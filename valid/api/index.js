@@ -4,6 +4,7 @@ import combinedReports from '../api-handlers/combined-reports.js';
 import damageReturns from '../api-handlers/damage-returns.js';
 import dealers from '../api-handlers/dealers.js';
 import invoices from '../api-handlers/invoices.js';
+import invoiceNumber from '../api-handlers/invoice-number.js';
 import officers from '../api-handlers/officers.js';
 import orders from '../api-handlers/orders.js';
 import payments from '../api-handlers/payments.js';
@@ -29,6 +30,7 @@ const handlers = {
   'damage-returns': damageReturns,
   dealers,
   invoices,
+  'invoice-number': invoiceNumber,
   officers,
   orders,
   payments,
