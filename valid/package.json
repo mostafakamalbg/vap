@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "provision:admin": "node --env-file-if-exists=.env scripts/provision-admin.mjs",
-    "cleanup:legacy-sessions": "node --env-file-if-exists=.env scripts/cleanup-legacy-sessions.mjs"
+    "cleanup:legacy-sessions": "node --env-file-if-exists=.env scripts/cleanup-legacy-sessions.mjs",
+    "backfill:rangpur-invoice-numbers": "node --env-file-if-exists=.env scripts/backfill-rangpur-invoice-numbers.mjs"
   },
   "dependencies": {
     "dotenv": "^16.6.1",
