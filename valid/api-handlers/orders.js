@@ -123,7 +123,7 @@ export default async function handler(req, res) {
       let order;
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const year = Number(date.slice(0, 4));
-        const number = await reserveNextInvoiceNumber(year, depotId);
+        const number = await reserveNextInvoiceNumber(depotId);
         try {
           order = await Order.create({
             id: `ORD-${year}-${randomUUID().slice(0, 8).toUpperCase()}`,

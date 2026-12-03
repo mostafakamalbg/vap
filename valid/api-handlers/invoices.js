@@ -471,10 +471,7 @@ export default async function handler(req, res) {
       dealerPhone: dealer?.phone || dealer?.mobile || dealer?.phoneNumber || input.dealerPhone || ''
     });
     if (req.method === 'POST' && !String(input.id || '').trim()) {
-      const number = await reserveNextInvoiceNumber(
-        Number(values.date.slice(0, 4)),
-        values.depotId
-      );
+      const number = await reserveNextInvoiceNumber(values.depotId);
       values.id = number.id;
       values.invoiceNo = number.invoiceNo;
       values.seqNumber = number.seqNumber;

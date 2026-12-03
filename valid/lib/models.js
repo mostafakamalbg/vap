@@ -188,7 +188,7 @@ const orderSchema = new Schema({
 orderSchema.index({ invoiceNo: 1 }, { unique: true, sparse: true });
 
 const invoiceSequenceSchema = new Schema({
-  _id: { type: Number, required: true, min: 2000, max: 9999 },
+  _id: { type: String, required: true },
   sequence: { type: Number, required: true, min: 0 }
 }, { timestamps: true });
 

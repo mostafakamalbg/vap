@@ -30,8 +30,8 @@ test('administrator seats are limited to one primary and ten regular accounts', 
   assert.equal(seatId.options.max, 11);
 });
 
-test('invoice sequences use one numeric year key and a nonnegative atomic counter field', () => {
-  assert.equal(InvoiceSequence.schema.path('_id').instance, 'Number');
+test('invoice sequences use a shared string key and a nonnegative atomic counter field', () => {
+  assert.equal(InvoiceSequence.schema.path('_id').instance, 'String');
   assert.equal(InvoiceSequence.schema.path('sequence').instance, 'Number');
   assert.equal(InvoiceSequence.schema.path('sequence').options.min, 0);
 });

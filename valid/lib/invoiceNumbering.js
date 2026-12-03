@@ -2,7 +2,7 @@ import { Invoice, InvoiceSequence, Order } from './models.js';
 import { DEFAULT_DEPOT_ID, getDepotCode } from '../shared/depots.js';
 import { formatDepotInvoiceNumber, parseInvoiceNumber } from '../shared/invoiceNumbers.js';
 
-async function getHighestStoredSequence(year) {
+async function getHighestStoredSequence() {
   const [invoices, orders] = await Promise.all([
     Invoice.find({}).select('id invoiceNo').lean(),
     Order.find({ invoiceNo: { $exists: true, $ne: '' } }).select('invoiceNo').lean()
@@ -12,27 +12,22 @@ async function getHighestStoredSequence(year) {
     ...orders.map((order) => order.invoiceNo)
   ].reduce((highest, invoiceNumber) => {
     const parsed = parseInvoiceNumber(invoiceNumber);
-    return parsed?.year === year ? Math.max(highest, parsed.sequence) : highest;
+    return parsed ? Math.max(highest, parsed.sequence) : highest;
   }, 0);
 }
 
-export async function reserveNextInvoiceNumber(year, depotId) {
-  const normalizedYear = Number(year);
-  if (!Number.isInteger(normalizedYear) || normalizedYear < 2000 || normalizedYear > 9999) {
-    throw new RangeError('Invoice year must be a four-digit year.');
-  }
-
+export async function reserveNextInvoiceNumber(depotId) {
   let sequence = await InvoiceSequence.findOneAndUpdate(
-    { _id: normalizedYear },
+    { _id: 'global' },
     { $inc: { sequence: 1 } },
     { new: true, runValidators: true }
   );
 
   if (!sequence) {
-    const highestStoredSequence = await getHighestStoredSequence(normalizedYear);
+    const highestStoredSequence = await getHighestStoredSequence();
     try {
       await InvoiceSequence.updateOne(
-        { _id: normalizedYear },
+        { _id: 'global' },
         { $setOnInsert: { sequence: highestStoredSequence } },
         { upsert: true, runValidators: true }
       );
@@ -41,25 +36,24 @@ export async function reserveNextInvoiceNumber(year, depotId) {
     }
 
     sequence = await InvoiceSequence.findOneAndUpdate(
-      { _id: normalizedYear },
+      { _id: 'global' },
       { $inc: { sequence: 1 } },
       { new: true, runValidators: true }
     );
   }
 
   if (!sequence || !Number.isSafeInteger(sequence.sequence)) {
-    throw new Error(`Could not reserve an invoice number for ${normalizedYear}.`);
+    throw new Error('Could not reserve a centralized invoice number.');
   }
 
   const depotCode = getDepotCode(depotId);
   const resolvedDepotId = String(depotId || DEFAULT_DEPOT_ID).trim();
-  const invoiceNo = formatDepotInvoiceNumber(depotCode, normalizedYear, sequence.sequence);
+  const invoiceNo = formatDepotInvoiceNumber(depotCode, sequence.sequence);
   return {
     id: invoiceNo,
     invoiceNo,
     depotId: resolvedDepotId,
     depotCode,
-    year: normalizedYear,
     seqNumber: sequence.sequence
   };
 }

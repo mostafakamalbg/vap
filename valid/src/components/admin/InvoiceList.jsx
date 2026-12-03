@@ -151,8 +151,13 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     const aSequence = a.type === 'invoice' ? getInvoiceSequence(a.record) : 0;
     const bSequence = b.type === 'invoice' ? getInvoiceSequence(b.record) : 0;
     if (aSequence && bSequence) {
-      if (aSequence.year !== bSequence.year) return bSequence.year - aSequence.year;
-      if (aSequence.sequence !== bSequence.sequence) {
+      if (aSequence.year != null && bSequence.year != null && aSequence.year !== bSequence.year) {
+        return bSequence.year - aSequence.year;
+      }
+      if (
+        (aSequence.year == null) === (bSequence.year == null)
+        && aSequence.sequence !== bSequence.sequence
+      ) {
         return bSequence.sequence - aSequence.sequence;
       }
     }

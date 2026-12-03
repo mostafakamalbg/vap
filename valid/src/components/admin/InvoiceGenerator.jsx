@@ -181,7 +181,7 @@ export default function InvoiceGenerator({
     fetch('/api/invoice-number', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ date: form.date, depotId: selectedDepotId })
+      body: JSON.stringify({ depotId: selectedDepotId })
     })
       .then(async (response) => {
         const result = await response.json();
@@ -204,7 +204,7 @@ export default function InvoiceGenerator({
       });
 
     return () => { cancelled = true; };
-  }, [canAdminister, editInvoiceData, form.date, selectedDepotId]);
+  }, [canAdminister, editInvoiceData, selectedDepotId]);
 
   const selectedOfficer = officers.find((officer) => officer.id === form.officerId);
   const selectedDealer = dealers.find((dealer) => dealer.id === form.dealerId);
@@ -249,7 +249,6 @@ export default function InvoiceGenerator({
     : 0;
   const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
   const reservationMatchesForm = reservedInvoiceNumber
-    && reservedInvoiceNumber.year === Number(form.date.slice(0, 4))
     && reservedInvoiceNumber.depotId === selectedDepotId;
   const candidateId = reservationMatchesForm ? reservedInvoiceNumber.invoiceNo : '';
 
