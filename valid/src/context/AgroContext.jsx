@@ -36,6 +36,7 @@ import { getInvoiceSalesAmount, roundCurrency } from '../../shared/invoiceTotals
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
 import { getDealerNetDue } from '../../shared/dealerLedger';
 import { getOfficerPreviousDueTotal } from '../../shared/officerLedger';
+import { clearMatchingDealerDueFields } from '../../shared/staleDealerDues';
 import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
 import { getStockInQuantities } from '../../shared/quantityUnits';
 import { STOCK_RECONCILIATION_START_DATE } from '../../shared/stockReconciliation';
@@ -83,7 +84,11 @@ function normalizeBusinessRecords(type, records, officers = []) {
     }
     if (type === 'dealers') {
       normalized.code = formatDealerCode(record.code);
-      return normalizeDealerAssignment(normalized, officers);
+      const dealer = normalizeDealerAssignment(normalized, officers);
+      return {
+        ...dealer,
+        ...clearMatchingDealerDueFields(dealer, 215322).patch
+      };
     }
     if (record.officerCode) normalized.officerCode = normalizeOfficerCode(record.officerCode);
     if (record.dealerCode) normalized.dealerCode = formatDealerCode(record.dealerCode);

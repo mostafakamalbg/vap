@@ -34,6 +34,23 @@ test('monthly report rounds amounts and deducts returns before calculating due',
   });
 });
 
+test('monthly report clears only Lion Traders stale prior dues before calculating totals', () => {
+  const saved = normalizeMonthlySalesReport({
+    ...report,
+    parties: [{
+      ...report.parties[0],
+      nameOfTheParty: 'মেসার্স লিয়ন ট্রেডার্স',
+      lastMonthDues: 215322,
+      presentMonth: { sales: 1000, return: 250 },
+      lastAndPresent: { salary: 10, collection: 20, fare: 5, l_c: 5 }
+    }]
+  });
+
+  assert.equal(saved.parties[0].lastMonthDues, 0);
+  assert.equal(saved.parties[0].lastAndPresent.netSales, 750);
+  assert.equal(saved.parties[0].presentMonthNetDues, 710);
+});
+
 test('monthly report rejects missing party names and invalid dates', () => {
   assert.match(validateMonthlySalesReport({ ...report, reportingDate: '2026-02-30' }), /তারিখ/);
   assert.match(validateMonthlySalesReport({

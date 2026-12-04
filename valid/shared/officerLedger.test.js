@@ -64,6 +64,22 @@ test('previous due history follows its officer and active session/month filters'
   }).get('DLR-01').amount, 100);
 });
 
+test('Lion Traders stale historical due contributes zero to officer ledger totals', () => {
+  const dealer = {
+    id: 'DLR-LION',
+    shopName: 'মেসার্স লিয়ন ট্রেডার্স',
+    previousDueHistory: [{
+      date: '2026-10-14',
+      session: 'জুলাই - ডিসেম্বর 2026',
+      amount: 215322,
+      officerId: 'OFF-SO-01'
+    }]
+  };
+
+  assert.equal(getOfficerPreviousDueByDealer([dealer], officer).get('DLR-LION').amount, 0);
+  assert.equal(getOfficerPreviousDueTotal([dealer], officer), 0);
+});
+
 test('legacy dealer due falls back to assignment and only appears without unsupported period metadata', () => {
   const dealer = {
     id: 'DLR-02',

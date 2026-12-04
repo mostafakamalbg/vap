@@ -12,8 +12,8 @@ export default function CompanyLetterhead({ className = '' }) {
         <div className="invoice-company-copy">
           <h1>ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড</h1>
           <h2>মহানন্দা এগ্রো ইন্ডাস্ট্রিজ</h2>
-          <p>হেড অফিস: {HEAD_OFFICE_ADDRESS}</p>
-          <p>হটলাইন: {toBn(HOTLINE_NUMBER)} • ঠিকানা: {HOTLINE_ADDRESS}</p>
+          <p>হেড অফিস: {toBn(HEAD_OFFICE_ADDRESS)}</p>
+          <p>হটলাইন: {toBn(HOTLINE_NUMBER)} • ঠিকানা: {toBn(HOTLINE_ADDRESS)}</p>
         </div>
         <div className="invoice-print-logo invoice-print-logo-mahananda">
           <img src="/logos/mahananda-logo-transparent.png" alt="" />

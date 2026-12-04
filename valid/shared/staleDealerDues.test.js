@@ -2,14 +2,22 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   clearMatchingDealerDueFields,
-  clearMatchingMonthlyReportDue
+  clearMatchingMonthlyReportDue,
+  isLionTradersStaleDue
 } from './staleDealerDues.js';
 
 const staleDue = 215322;
 
+test('only the exact Lion Traders stale due amount is targeted', () => {
+  assert.equal(isLionTradersStaleDue('মেসার্স লিয়ন ট্রেডার্স', '৳২,১৫,৩২২'), true);
+  assert.equal(isLionTradersStaleDue('অন্য ডিলার', staleDue), false);
+  assert.equal(isLionTradersStaleDue('মেসার্স লিয়ন ট্রেডার্স', staleDue - 1), false);
+});
+
 test('only matching dealer due fields and history entries are zeroed', () => {
   const dealer = {
     lastSessionDue: '৳2,15,322',
+    lastMonthDues: staleDue,
     lastMonthDue: 1200,
     previousDue: staleDue,
     openingDue: 800,
@@ -25,13 +33,14 @@ test('only matching dealer due fields and history entries are zeroed', () => {
   assert.deepEqual(result, {
     patch: {
       lastSessionDue: 0,
+      lastMonthDues: 0,
       previousDue: 0,
       previousDueHistory: [
         { amount: 0, session: 'Old session' },
         { amount: 500, session: 'Current session' }
       ]
     },
-    clearedFields: ['lastSessionDue', 'previousDue', 'previousDueHistory'],
+    clearedFields: ['lastSessionDue', 'lastMonthDues', 'previousDue', 'previousDueHistory'],
     clearedHistoryEntries: 1
   });
   assert.equal(dealer.creditLimit, 500000);

@@ -12,10 +12,21 @@ function roundAmount(value) {
   return Number.isFinite(amount) ? Math.round(amount) : 0;
 }
 
+export function isLionTradersStaleDue(dealerName, amount) {
+  return String(dealerName || '').trim() === 'মেসার্স লিয়ন ট্রেডার্স'
+    && parseAmount(amount) === 215322;
+}
+
 export function clearMatchingDealerDueFields(dealer, staleAmount) {
   const patch = {};
   const clearedFields = [];
-  const dueFields = ['lastSessionDue', 'lastMonthDue', 'previousDue', 'openingDue'];
+  const dueFields = [
+    'lastSessionDue',
+    'lastMonthDue',
+    'lastMonthDues',
+    'previousDue',
+    'openingDue'
+  ];
 
   dueFields.forEach((field) => {
     if (parseAmount(dealer?.[field]) === staleAmount) {

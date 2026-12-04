@@ -13,7 +13,7 @@ import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
 
 const money = (value) => {
-  return `৳${formatBDNumber(roundCurrency(value))}`;
+  return `৳${toBn(formatBDNumber(roundCurrency(value)))}`;
 };
 
 function getItemValues(item) {
@@ -57,7 +57,7 @@ function getProductDescription(item) {
   const packageSize = size && packPerBox > 1 && !/[×x]/i.test(size)
     ? `${size} × ${toBn(packPerBox)}`
     : size;
-  return `${item.productName || 'পণ্য'}${packageSize ? ` (${packageSize})` : ''}`;
+  return `${toBn(item.productName || 'পণ্য')}${packageSize ? ` (${toBn(packageSize)})` : ''}`;
 }
 
 export default function InvoicePrintHeader({ invoice }) {
@@ -125,9 +125,9 @@ export default function InvoicePrintHeader({ invoice }) {
         <div className="invoice-party">
           <h2>ডিলার তথ্য</h2>
           <p><strong>ডিলার কোড:</strong> {toBn(formatDealerCode(invoice.dealerCode || invoice.dealerId || '—'))}</p>
-          <p><strong>প্রতিষ্ঠান:</strong> {invoice.dealerName || dealer?.shopName || '—'}</p>
-          <p><strong>প্রোপাইটর:</strong> {invoice.dealerProprietor || dealer?.proprietor || '—'}</p>
-          <p><strong>ঠিকানা:</strong> {invoice.dealerAddress || dealer?.address || dealer?.businessAddress || '—'}</p>
+          <p><strong>প্রতিষ্ঠান:</strong> {toBn(invoice.dealerName || dealer?.shopName || '—')}</p>
+          <p><strong>প্রোপাইটর:</strong> {toBn(invoice.dealerProprietor || dealer?.proprietor || '—')}</p>
+          <p><strong>ঠিকানা:</strong> {toBn(invoice.dealerAddress || dealer?.address || dealer?.businessAddress || '—')}</p>
           <p><strong>মোবাইল:</strong> {toBn(normalizeHotlineNumber(invoice.dealerPhone || dealer?.phone || dealer?.mobile || dealer?.phoneNumber || '—'))}</p>
         </div>
         <div className="invoice-party invoice-party-invoice">
@@ -136,7 +136,7 @@ export default function InvoicePrintHeader({ invoice }) {
           <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
           <p><strong>তারিখ:</strong> {toBnDate(invoice.date)}</p>
           <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
-          <p><strong>পরিবহন মাধ্যম:</strong> {invoice.transport || '—'}</p>
+          <p><strong>পরিবহন মাধ্যম:</strong> {toBn(invoice.transport || '—')}</p>
         </div>
       </section>
 
@@ -175,8 +175,8 @@ export default function InvoicePrintHeader({ invoice }) {
                     <td className="invoice-product-name">
                       {getProductDescription(item)}
                     </td>
-                    <td>{values.quantityLabel}</td>
-                    <td>{money(values.unitTradePrice)}{values.priceUnit}</td>
+                    <td>{toBn(values.quantityLabel)}</td>
+                    <td>{money(values.unitTradePrice)}{toBn(values.priceUnit)}</td>
                     <td>{money(values.tradePrice)}</td>
                     <td>{toBn(values.commissionPercent)}%</td>
                     <td>{money(values.commission)}</td>
@@ -228,8 +228,8 @@ export default function InvoicePrintHeader({ invoice }) {
                     <tr key={`${item.sku || item.productId}-return-${index}`}>
                       <td className="invoice-product-name">{getProductDescription({ ...item, productName: item.productName || 'ফেরত পণ্য' })}</td>
                       <td>{quantityUnit === 'কার্টুন'
-                        ? <>{toBn(values.cartons)} কার্টুন{values.loosePieces > 0 && ` ${toBn(values.loosePieces)} ${item.unit || 'পিস/বোতল'}`}</>
-                        : <>{toBn(values.quantity)} {quantityUnit}</>}</td>
+                          ? <>{toBn(values.cartons)} কার্টুন{values.loosePieces > 0 && toBn(` ${values.loosePieces} ${item.unit || 'পিস/বোতল'}`)}</>
+                          : <>{toBn(values.quantity)} {toBn(quantityUnit)}</>}</td>
                       <td>{money(values.price)}</td>
                       <td className="invoice-return-deduction">− {money(values.total)}</td>
                     </tr>
@@ -248,9 +248,9 @@ export default function InvoicePrintHeader({ invoice }) {
       <section className="invoice-summary-grid">
         <div className="invoice-notes">
           <h2 className="invoice-section-heading">বিতরণ ও পরিশোধের বিবরণ</h2>
-          <p><strong>চালান মন্তব্য:</strong> {invoice.deliveryComment || defaultComment}</p>
+          <p><strong>চালান মন্তব্য:</strong> {toBn(invoice.deliveryComment || defaultComment)}</p>
           <p><strong>পরিশোধের মাধ্যম:</strong> {paymentMethod}</p>
-          <p><strong>নোট:</strong> {invoice.note || defaultNote}</p>
+          <p><strong>নোট:</strong> {toBn(invoice.note || defaultNote)}</p>
         </div>
         <div className="invoice-totals">
           <div><span>মোট প্যাকেজ</span><strong>{toBn(itemTotals.cartons)}</strong></div>

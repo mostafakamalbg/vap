@@ -17,8 +17,17 @@ import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
 import { formatBDNumber } from '../../utils/bengali';
 import { DEFAULT_DEPOT_ID } from '../../../shared/depots';
+import { clearMatchingMonthlyReportDue } from '../../../shared/staleDealerDues';
 
 const amount = (value) => formatBDNumber(value);
+const normalizeStoredReport = (report) => {
+  const result = clearMatchingMonthlyReportDue(
+    report,
+    'মেসার্স লিয়ন ট্রেডার্স',
+    215322
+  );
+  return result.updatedPartyCount ? { ...report, parties: result.parties } : report;
+};
 const emptyParty = () => ({
   slNo: 1,
   nameOfTheParty: '',
@@ -104,7 +113,9 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
   useEffect(() => {
     let cancelled = false;
     requestJson(`/api/reports?depotId=${encodeURIComponent(selectedDepotId)}`)
-      .then((records) => { if (!cancelled) setAllReports(records); })
+      .then((records) => {
+        if (!cancelled) setAllReports(records.map(normalizeStoredReport));
+      })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); });
     return () => { cancelled = true; };
   }, [selectedDepotId]);
@@ -118,7 +129,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     requestJson(`/api/reports?${query}`)
       .then((records) => {
         if (cancelled) return;
-        setReports(records);
+        setReports(records.map(normalizeStoredReport));
       })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); });
     return () => { cancelled = true; };
@@ -266,16 +277,17 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
           depotId: editingId ? reportDraft.depotId : selectedDepotId
         })
       });
+      const normalizedSaved = normalizeStoredReport(saved);
       setAllReports((current) => [
-        saved,
-        ...current.filter((report) => report._id !== saved._id)
+        normalizedSaved,
+        ...current.filter((report) => report._id !== normalizedSaved._id)
       ]);
       setReports((current) => [
-        saved,
-        ...current.filter((report) => report._id !== saved._id)
+        normalizedSaved,
+        ...current.filter((report) => report._id !== normalizedSaved._id)
       ]);
-      setSelectedReportId(saved._id);
-      setReportDraft({ ...saved });
+      setSelectedReportId(normalizedSaved._id);
+      setReportDraft({ ...normalizedSaved });
       setMessage('মাসিক বিক্রয় রিপোর্ট সংরক্ষণ হয়েছে।');
     } catch (requestError) {
       setError(requestError.message);

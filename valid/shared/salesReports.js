@@ -10,6 +10,7 @@ import {
 } from './paymentMethods.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
 import { DEFAULT_DEPOT_ID, isValidDepotId, resolveRecordDepotId } from './depots.js';
+import { isLionTradersStaleDue } from './staleDealerDues.js';
 
 const MONEY_FIELDS = [
   'lastMonthDues',
@@ -64,7 +65,9 @@ export function validateMonthlySalesReport(report) {
 
 export function normalizeMonthlySalesReport(report) {
   const parties = report.parties.map((party, index) => {
-    const lastMonthDues = roundAmount(party.lastMonthDues);
+    const lastMonthDues = isLionTradersStaleDue(party.nameOfTheParty, party.lastMonthDues)
+      ? 0
+      : roundAmount(party.lastMonthDues);
     const sales = roundAmount(party.presentMonth?.sales);
     const returned = roundAmount(party.presentMonth?.return);
     const netSales = sales - returned;

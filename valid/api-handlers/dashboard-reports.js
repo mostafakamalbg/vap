@@ -51,6 +51,10 @@ import {
 import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
 import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
 import {
+  clearMatchingDealerDueFields,
+  isLionTradersStaleDue
+} from '../shared/staleDealerDues.js';
+import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
   isValidDepotId
@@ -950,6 +954,7 @@ export default async function handler(req, res) {
     const scopedDealers = dealerSource.values.dealerRecords;
     const reportDealers = scopedDealers.map((dealer) => ({
       ...dealer,
+      ...clearMatchingDealerDueFields(dealer, 215322).patch,
       officerId: dealer.assignedOfficerId
         || dealer.officerId
         || dealer.salesOfficerId
@@ -1086,8 +1091,22 @@ export default async function handler(req, res) {
     ]);
     const officerRecords = reportSources.officerRecords;
     const salesOfficerRecords = reportSources.salesOfficerRecords;
-    const periodInvoices = reportSources.periodInvoices;
-    const priorInvoices = reportSources.priorInvoices;
+    const normalizeAggregatedDealerDues = (rows) => rows.map((row) => {
+      const dealerName = row._id?.dealerName;
+      const openingDue = row._id?.openingDue;
+      return {
+        ...row,
+        _id: {
+          ...row._id,
+          openingDue: isLionTradersStaleDue(dealerName, openingDue) ? 0 : openingDue
+        },
+        recordedPreviousDue: isLionTradersStaleDue(dealerName, row.recordedPreviousDue)
+          ? 0
+          : row.recordedPreviousDue
+      };
+    });
+    const periodInvoices = normalizeAggregatedDealerDues(reportSources.periodInvoices);
+    const priorInvoices = normalizeAggregatedDealerDues(reportSources.priorInvoices);
     const invoiceIdentities = reportSources.invoiceIdentities;
     const typedPayments = reportSources.typedPaymentRecords.map(addDealerOfficer);
     const reportOrders = reportSources.orders.map(addDealerOfficer)
@@ -1119,8 +1138,12 @@ export default async function handler(req, res) {
       ...sourceWarnings,
       ...legacyInvoiceSources.warnings
     ];
-    const legacyPeriodInvoices = legacyInvoiceSources.values.legacyPeriodInvoices;
-    const legacyPriorInvoices = legacyInvoiceSources.values.legacyPriorInvoices;
+    const legacyPeriodInvoices = normalizeAggregatedDealerDues(
+      legacyInvoiceSources.values.legacyPeriodInvoices
+    );
+    const legacyPriorInvoices = normalizeAggregatedDealerDues(
+      legacyInvoiceSources.values.legacyPriorInvoices
+    );
     periodInvoices.push(...legacyPeriodInvoices);
     priorInvoices.push(...legacyPriorInvoices);
 
@@ -1168,14 +1191,14 @@ export default async function handler(req, res) {
       beforePeriod: true,
       scope
     });
-    const allPeriodPayments = [
+    const allPeriodPayments = normalizeAggregatedDealerDues([
       ...typedPeriodPaymentGroups.values(),
       ...periodPaymentGroups.values()
-    ];
-    const allPriorPayments = [
+    ]);
+    const allPriorPayments = normalizeAggregatedDealerDues([
       ...typedPriorPaymentGroups.values(),
       ...priorPaymentGroups.values()
-    ];
+    ]);
     const activityRoster = getActivityRoster([
       ...periodInvoices,
       ...priorInvoices,

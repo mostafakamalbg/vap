@@ -1,9 +1,14 @@
 import { isDealerAssignedToOfficer, normalizeOfficerCode } from './codes.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
+import { isLionTradersStaleDue } from './staleDealerDues.js';
 
 function getDueEntries(dealer) {
   if (Array.isArray(dealer?.previousDueHistory) && dealer.previousDueHistory.length) {
-    return dealer.previousDueHistory;
+    return dealer.previousDueHistory.map((entry) => (
+      isLionTradersStaleDue(dealer.shopName, entry?.amount)
+        ? { ...entry, amount: 0 }
+        : entry
+    ));
   }
 
   const hasMetadata = dealer?.previousDueDate
@@ -16,7 +21,7 @@ function getDueEntries(dealer) {
   if (amount == null || (!hasMetadata && Number(amount) === 0)) return [];
 
   return [{
-    amount,
+    amount: isLionTradersStaleDue(dealer.shopName, amount) ? 0 : amount,
     date: dealer.previousDueDate,
     session: dealer.previousDueSession,
     officerId: dealer.previousDueOfficerId
