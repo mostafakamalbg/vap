@@ -7,6 +7,7 @@ export const PAYMENT_METHODS = [
 
 export const PAYMENT_TYPES = [
   { value: 'dealer_collection', label: 'অফিস পেমেন্ট' },
+  { value: 'dealer_discount', label: 'কমিশন / ছাড়' },
   { value: 'office_payment', label: 'অফিস পেমেন্ট' },
   { value: 'salary', label: 'বেতন' },
   { value: 'vehicle_rent', label: 'গাড়ি ভাড়া' },
@@ -15,6 +16,7 @@ export const PAYMENT_TYPES = [
 
 export const DEALER_BALANCE_CREDIT_TYPES = new Set([
   'dealer_collection',
+  'dealer_discount',
   'office_payment',
   'salary',
   'vehicle_rent',
@@ -22,7 +24,7 @@ export const DEALER_BALANCE_CREDIT_TYPES = new Set([
 ]);
 
 export const LEDGER_PAYMENT_TYPES = PAYMENT_TYPES.filter((entry) => (
-  entry.value !== 'dealer_collection'
+  !['dealer_collection', 'dealer_discount'].includes(entry.value)
 ));
 
 export const LEGACY_PAYMENT_RECORD_TYPES = Object.freeze([

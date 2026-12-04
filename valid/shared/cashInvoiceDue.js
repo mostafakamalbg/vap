@@ -20,17 +20,18 @@ export function isCashInvoice(invoice) {
 }
 
 export function getCashInvoiceDue(invoice) {
+  const paidAmount = Math.max(0, finiteAmount(invoice?.paidAmount) || 0);
+  const invoiceTotal = finiteAmount(invoice?.totalAmount)
+    ?? finiteAmount(invoice?.grandTotal);
+  if (invoiceTotal !== null) {
+    return roundCurrency(Math.max(0, invoiceTotal - paidAmount));
+  }
+
   const dueAmount = finiteAmount(invoice?.dueAmount);
   if (dueAmount !== null) return roundCurrency(Math.max(0, dueAmount));
 
   const currentDue = finiteAmount(invoice?.currentDue);
-  if (currentDue !== null) return roundCurrency(Math.max(0, currentDue));
-
-  const paidAmount = Math.max(0, finiteAmount(invoice?.paidAmount) || 0);
-  const invoiceTotal = finiteAmount(invoice?.totalAmount)
-    || finiteAmount(invoice?.grandTotal)
-    || 0;
-  return roundCurrency(Math.max(0, invoiceTotal - paidAmount));
+  return currentDue === null ? 0 : roundCurrency(Math.max(0, currentDue));
 }
 
 export function getCashInvoicePaymentUpdate(invoice, amount) {
@@ -45,9 +46,13 @@ export function getCashInvoicePaymentUpdate(invoice, amount) {
   }
 
   const remainingDue = roundCurrency(Math.max(0, dueAmount - paymentAmount));
+  const hasInvoiceTotal = finiteAmount(invoice?.totalAmount) !== null
+    || finiteAmount(invoice?.grandTotal) !== null;
+  const carriedDue = hasInvoiceTotal ? finiteAmount(invoice?.previousDue) || 0 : 0;
+  const ledgerDue = roundCurrency(Math.max(0, carriedDue + remainingDue));
   return {
     paidAmount: roundCurrency(Math.max(0, finiteAmount(invoice?.paidAmount) || 0) + paymentAmount),
-    dueAmount: remainingDue,
-    currentDue: remainingDue
+    dueAmount: ledgerDue,
+    currentDue: ledgerDue
   };
 }

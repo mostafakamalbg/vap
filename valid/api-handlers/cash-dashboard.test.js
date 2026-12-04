@@ -75,6 +75,18 @@ test('cash invoice due avoids stale previous-due carry-forward calculations', ()
     dueAmount: null,
     currentDue: 100000
   }), 100000);
+  assert.equal(getCashInvoiceDue({
+    totalAmount: 1860,
+    previousDue: 706957,
+    netPayable: 708817,
+    dueAmount: 708817,
+    paidAmount: 0
+  }), 1860);
+  assert.equal(getCashInvoiceDue({
+    totalAmount: 0,
+    dueAmount: 708817,
+    paidAmount: 0
+  }), 0);
 });
 
 test('cash due payments update only that invoice balance and reject overpayment', () => {
@@ -92,4 +104,15 @@ test('cash due payments update only that invoice balance and reject overpayment'
     () => getCashInvoicePaymentUpdate({ paidAmount: 250, dueAmount: 750 }, 751),
     /বকেয়ার চেয়ে বেশি/
   );
+  assert.deepEqual(getCashInvoicePaymentUpdate({
+    totalAmount: 1860,
+    previousDue: 706957,
+    paidAmount: 0,
+    dueAmount: 708817,
+    currentDue: 708817
+  }, 860), {
+    paidAmount: 860,
+    dueAmount: 707957,
+    currentDue: 707957
+  });
 });

@@ -9,6 +9,7 @@ import {
   getInvoiceSessionsForDealer,
   getInvoiceSessionForDate
 } from '../../shared/sessions';
+import { getCashInvoiceDue, isCashInvoice } from '../../shared/cashInvoiceDue';
 import { readImageFile } from '../utils/imageUpload';
 
 const createEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
@@ -28,6 +29,8 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
       session: getInvoiceSessionForDate(date),
       dealerId: '',
       officerId: getOfficerId(officer),
+      companyReceivedAmount: '0',
+      commissionAmount: '0',
       entries: createEntries(),
       paymentMethod: 'cash',
       reference: '',
@@ -44,7 +47,32 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
     () => getInvoiceSessionsForDealer(invoices, form.dealerId),
     [invoices, form.dealerId]
   );
-  const hasPositiveEntry = form.entries.some((entry) => Number(entry.amount) > 0);
+  const cashInvoices = useMemo(() => {
+    const selectedDealer = dealers.find((dealer) => String(dealer.id) === form.dealerId);
+    const dealerAliases = new Set([
+      selectedDealer?.id,
+      selectedDealer?.code,
+      selectedDealer?.shopName
+    ].map((value) => String(value || '').trim().toLowerCase()).filter(Boolean));
+    return invoices
+      .filter(isCashInvoice)
+      .filter((invoice) => !form.dealerId || [
+        invoice.dealerId,
+        invoice.dealerCode,
+        invoice.dealerName
+      ].some((value) => dealerAliases.has(String(value || '').trim().toLowerCase())))
+      .map((invoice) => ({
+        ...invoice,
+        cashDue: getCashInvoiceDue(invoice)
+      }))
+      .sort((left, right) => (
+        String(right.date || '').localeCompare(String(left.date || ''))
+        || String(right.invoiceNo || right.id || '').localeCompare(String(left.invoiceNo || left.id || ''))
+      ));
+  }, [dealers, form.dealerId, invoices]);
+  const hasPositiveEntry = Number(form.companyReceivedAmount) > 0
+    || Number(form.commissionAmount) > 0
+    || form.entries.some((entry) => Number(entry.amount) > 0);
 
   useEffect(() => {
     setForm((previous) => ({
@@ -83,7 +111,11 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
       const response = await fetch('/api/officer-payments', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form)
+        body: JSON.stringify({
+          ...form,
+          companyReceivedAmount: Number(form.companyReceivedAmount) || 0,
+          commissionAmount: Number(form.commissionAmount) || 0
+        })
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'পেমেন্ট জমা করা যায়নি।');
@@ -92,6 +124,8 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
         ...previous,
         dealerId: '',
         session: '',
+        companyReceivedAmount: '0',
+        commissionAmount: '0',
         entries: createEntries(),
         reference: '',
         note: '',
@@ -109,7 +143,7 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
       <div>
         <h2 className="font-black text-slate-900">টাকা জমা দিন</h2>
         <p className="mt-1 text-xs text-slate-500">
-          ডিলার লেনদেন / আয়-ব্যয় পোস্টিংয়ের মতো তথ্য দিন; অ্যাডমিন অনুমোদনের পরেই লেজারে যোগ হবে{officer?.name ? ` • ${officer.name}` : ''}।
+          কোম্পানিতে জমা ও কমিশন/ছাড় আলাদা করে দিন; ডিস্ট্রিবিউশন অফিসার, অ্যাডমিন বা সুপার অ্যাডমিন অনুমোদনের পরেই লেজারে যোগ হবে{officer?.name ? ` • ${officer.name}` : ''}।
         </p>
       </div>
 
@@ -169,6 +203,29 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
               </option>
             )}
           </select>
+        </label>
+      </div>
+
+      <div className="grid gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 sm:grid-cols-2">
+        <label className="block text-xs font-semibold text-slate-700">কোম্পানি পাবে / জমা
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.companyReceivedAmount}
+            onChange={(event) => update('companyReceivedAmount', event.target.value)}
+            className="mt-1 w-full rounded border border-emerald-300 bg-white p-2 text-sm font-bold"
+          />
+        </label>
+        <label className="block text-xs font-semibold text-slate-700">কমিশন / ছাড়
+          <input
+            type="number"
+            min="0"
+            step="1"
+            value={form.commissionAmount}
+            onChange={(event) => update('commissionAmount', event.target.value)}
+            className="mt-1 w-full rounded border border-emerald-300 bg-white p-2 text-sm font-bold"
+          />
         </label>
       </div>
 
@@ -265,6 +322,41 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
       >
         <Send className="h-4 w-4" /> {busy ? 'জমা হচ্ছে…' : 'অনুমোদনের জন্য জমা দিন'}
       </button>
+      <section className="space-y-2 border-t border-slate-200 pt-4">
+        <div>
+          <h3 className="text-sm font-black text-slate-900">ক্যাশ ইনভয়েস</h3>
+          <p className="text-[11px] text-slate-500">নির্বাচিত ডিলারের ক্যাশ ইনভয়েস নম্বর ও অবশিষ্ট বকেয়া</p>
+        </div>
+        <div className="max-h-64 overflow-auto rounded-lg border border-slate-200">
+          <table className="w-full min-w-[440px] text-left text-xs">
+            <thead className="sticky top-0 bg-slate-100 text-slate-600">
+              <tr>
+                <th className="px-3 py-2">ইনভয়েস নং</th>
+                <th className="px-3 py-2">ধরন</th>
+                <th className="px-3 py-2 text-right">অবশিষ্ট বকেয়া</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {cashInvoices.map((invoice) => (
+                <tr key={invoice.id || invoice.invoiceNo}>
+                  <td className="px-3 py-2 font-semibold">{invoice.invoiceNo || invoice.id}</td>
+                  <td className="px-3 py-2">ক্যাশ ইনভয়েস</td>
+                  <td className="px-3 py-2 text-right font-bold">
+                    ৳{Number(invoice.cashDue).toLocaleString('bn-BD')}
+                  </td>
+                </tr>
+              ))}
+              {!cashInvoices.length && (
+                <tr>
+                  <td colSpan="3" className="px-3 py-5 text-center text-slate-500">
+                    {form.dealerId ? 'নির্বাচিত ডিলারের কোনো ক্যাশ ইনভয়েস নেই।' : 'ক্যাশ ইনভয়েস দেখতে ডিলার নির্বাচন করুন।'}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
     </form>
   );
 }

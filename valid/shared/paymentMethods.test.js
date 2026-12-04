@@ -7,6 +7,7 @@ import {
   deduplicatePayments,
   getBanglaPaymentMethodLabel,
   getPaymentAmount,
+  isDealerBalanceCredit,
   isDealerCollection,
   resolvePaymentRecordType,
   resolvePaymentType
@@ -51,6 +52,9 @@ test('office payment is the only active category for legacy company, office and 
   assert.equal(resolvePaymentType('লেস কমিশন (LC)'), 'lc_commission');
   assert.equal(resolvePaymentType('LC / খরচ'), 'lc_commission');
   assert.equal(resolvePaymentType('L/C খরচ'), 'lc_commission');
+  assert.equal(resolvePaymentType('dealer_discount'), 'dealer_discount');
+  assert.equal(isDealerCollection({ paymentType: 'dealer_discount' }), false);
+  assert.equal(isDealerBalanceCredit({ paymentType: 'dealer_discount' }), true);
   assert.equal(canonicalizePaymentType('dealer_collection'), 'office_payment');
 });
 

@@ -36,7 +36,16 @@ function exactFieldMatch(record, field) {
 
 function cashInvoiceUpdateFilter(invoice) {
   const filter = { id: invoice.id };
-  ['invoiceNo', 'paidAmount', 'dueAmount', 'currentDue', 'depotId'].forEach((field) => {
+  [
+    'invoiceNo',
+    'totalAmount',
+    'grandTotal',
+    'previousDue',
+    'paidAmount',
+    'dueAmount',
+    'currentDue',
+    'depotId'
+  ].forEach((field) => {
     Object.assign(filter, exactFieldMatch(invoice, field));
   });
   return filter;
@@ -48,7 +57,17 @@ function cashInvoiceLegacyUpdateFilter(record, invoice) {
     type: 'invoices',
     recordId: record.recordId
   };
-  ['id', 'invoiceNo', 'paidAmount', 'dueAmount', 'currentDue', 'depotId'].forEach((field) => {
+  [
+    'id',
+    'invoiceNo',
+    'totalAmount',
+    'grandTotal',
+    'previousDue',
+    'paidAmount',
+    'dueAmount',
+    'currentDue',
+    'depotId'
+  ].forEach((field) => {
     const match = exactFieldMatch(invoice, field);
     Object.entries(match).forEach(([key, value]) => {
       filter[`data.${key}`] = value;

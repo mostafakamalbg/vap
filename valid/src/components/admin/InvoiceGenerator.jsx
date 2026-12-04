@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Save, Trash2 } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
 import {
@@ -169,6 +169,9 @@ export default function InvoiceGenerator({
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState(null);
+  const [invoiceNumberPreview, setInvoiceNumberPreview] = useState(null);
+  const [invoiceNumberLoading, setInvoiceNumberLoading] = useState(!editInvoiceData);
+  const [invoiceNumberError, setInvoiceNumberError] = useState('');
   const selectedOfficer = officers.find((officer) => officer.id === form.officerId);
   const selectedDealer = dealers.find((dealer) => dealer.id === form.dealerId);
   const selectedDealerName = selectedDealer?.shopName || selectedDealer?.name || '';
@@ -211,9 +214,40 @@ export default function InvoiceGenerator({
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
   const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
+  useEffect(() => {
+    if (editInvoiceData) {
+      setInvoiceNumberLoading(false);
+      return undefined;
+    }
+
+    let active = true;
+    setInvoiceNumberPreview(null);
+    setInvoiceNumberError('');
+    setInvoiceNumberLoading(true);
+    fetch('/api/invoice-number', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        depotId: resolveRecordDepotId({ depotId: selectedDepotId })
+      })
+    }).then(async (response) => {
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'ইনভয়েস নম্বর পাওয়া যায়নি।');
+      if (active) setInvoiceNumberPreview(result);
+    }).catch((requestError) => {
+      if (active) setInvoiceNumberError(requestError.message);
+    }).finally(() => {
+      if (active) setInvoiceNumberLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [editInvoiceData, selectedDepotId]);
+
   const displayedInvoiceNumber = editInvoiceData
     ? formatInvoiceNumber(editInvoiceData.id)
-    : 'সংরক্ষণের পর নির্ধারিত হবে';
+    : invoiceNumberPreview?.invoiceNo || (invoiceNumberLoading
+      ? 'নম্বর প্রস্তুত হচ্ছে…'
+      : 'নম্বর পাওয়া যায়নি');
 
   const updateForm = (key, value) => {
     setForm((current) => ({
@@ -343,6 +377,13 @@ export default function InvoiceGenerator({
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    if (!editInvoiceData && (
+      !invoiceNumberPreview
+      || invoiceNumberPreview.depotId !== resolveRecordDepotId({ depotId: selectedDepotId })
+    )) {
+      setError(invoiceNumberError || 'ইনভয়েস নম্বর প্রস্তুত হওয়ার পর আবার চেষ্টা করুন।');
+      return;
+    }
     const invalidItem = items.some((item) => (
       !item.productId
       || !Number.isSafeInteger(item.cartons)
@@ -372,14 +413,17 @@ export default function InvoiceGenerator({
 
     const nextInvoice = editInvoiceData
       ? { candidateId: editInvoiceData.id, seqNumber: editInvoiceData.seqNumber || 0 }
-      : { candidateId: '', seqNumber: 0 };
+      : {
+        candidateId: invoiceNumberPreview.id,
+        seqNumber: invoiceNumberPreview.seqNumber
+      };
     const invoice = {
       ...(editInvoiceData || {}),
       id: nextInvoice.candidateId,
       invoiceNo: nextInvoice.candidateId,
       depotId: editInvoiceData
         ? resolveRecordDepotId(editInvoiceData)
-        : selectedDepotId,
+        : invoiceNumberPreview.depotId,
       challanNo: form.challanNo.trim(),
       seqNumber: editInvoiceData?.seqNumber || nextInvoice.seqNumber,
       invoiceType,
@@ -563,6 +607,11 @@ export default function InvoiceGenerator({
           <label className="text-sm font-semibold text-slate-700">
             ইনভয়েস নং
             <input value={displayedInvoiceNumber} readOnly className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2" />
+            {invoiceNumberError && !editInvoiceData && (
+              <span role="alert" className="mt-1 block text-xs font-medium text-rose-700">
+                {invoiceNumberError}
+              </span>
+            )}
           </label>
           <label className="text-sm font-semibold text-slate-700">
             চালান নং

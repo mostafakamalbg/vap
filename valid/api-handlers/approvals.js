@@ -318,7 +318,7 @@ export default async function handler(req, res) {
         || await hasSuperAdminAccess(user);
       if ((!isPaymentApproval && !await hasSuperAdminAccess(user))
         || (isPaymentApproval && !canApprovePayments)) {
-        fail(403, 'এই পরিবর্তন শুধু সুপার অ্যাডমিন অনুমোদন করতে পারবেন।');
+        fail(403, 'এই পেমেন্ট শুধু ডিস্ট্রিবিউশন অফিসার, অ্যাডমিন বা সুপার অ্যাডমিন অনুমোদন করতে পারবেন।');
       }
       if (record.data?.status === decision) {
         result = record.data;

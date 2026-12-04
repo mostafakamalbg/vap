@@ -13,7 +13,12 @@ import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import { normalizeSessionText } from '../shared/sessions.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { HIERARCHY_ROLE_VALUES, isSalesOfficerRole } from '../shared/roles.js';
-import { LEDGER_PAYMENT_TYPES, PAYMENT_METHODS, resolvePaymentType } from '../shared/paymentMethods.js';
+import {
+  LEDGER_PAYMENT_TYPES,
+  PAYMENT_METHODS,
+  PAYMENT_TYPES,
+  resolvePaymentType
+} from '../shared/paymentMethods.js';
 
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -42,11 +47,17 @@ export default async function handler(req, res) {
     const hasEntries = Array.isArray(req.body?.entries);
     const rawProof = String(req.body?.proofDataUrl || '');
     const proof = rawProof ? readImageDataUrl(rawProof) : null;
-    const entries = hasEntries
-      ? req.body.entries
-      : [{ paymentType: 'dealer_collection', amount: req.body?.amount }];
+    const entries = hasEntries ? req.body.entries : [];
+    const companyReceivedAmount = Number(
+      req.body?.companyReceivedAmount ?? req.body?.amount ?? 0
+    );
+    const commissionAmount = Number(req.body?.commissionAmount ?? 0);
     const seenTypes = new Set();
     const normalizedEntries = [];
+    if (!Number.isFinite(companyReceivedAmount) || companyReceivedAmount < 0
+      || !Number.isFinite(commissionAmount) || commissionAmount < 0) {
+      return res.status(400).json({ error: 'কোম্পানিতে জমা ও কমিশন/ছাড়ের পরিমাণ সঠিকভাবে দিন।' });
+    }
     for (const entry of entries) {
       const amount = Number(entry?.amount);
       const paymentType = resolvePaymentType(entry?.paymentType);
@@ -60,6 +71,18 @@ export default async function handler(req, res) {
       }
       seenTypes.add(paymentType);
       if (amount > 0) normalizedEntries.push({ paymentType, amount: roundCurrency(amount) });
+    }
+    if (companyReceivedAmount > 0) {
+      normalizedEntries.push({
+        paymentType: 'dealer_collection',
+        amount: roundCurrency(companyReceivedAmount)
+      });
+    }
+    if (commissionAmount > 0) {
+      normalizedEntries.push({
+        paymentType: 'dealer_discount',
+        amount: roundCurrency(commissionAmount)
+      });
     }
     if (!dealerId || !validDate(date) || !session || !parseSessionDateRange(session)
       || !normalizedEntries.length || normalizedEntries.some((entry) => entry.amount <= 0)
@@ -103,7 +126,7 @@ export default async function handler(req, res) {
       officerName: user.name,
       receivedBy,
       reference: reference || id,
-      note: note || LEDGER_PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label || ''
+      note: note || PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label || ''
     }));
     const proposed = {
       payments,
@@ -122,6 +145,7 @@ export default async function handler(req, res) {
       approvalRequest: request
     });
   } catch (error) {
+    if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
     console.error('Officer payment submission failed:', error);
     return res.status(500).json({ error: 'পেমেন্টের অনুরোধ জমা করা যায়নি।' });
   }

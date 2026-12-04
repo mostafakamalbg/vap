@@ -153,7 +153,7 @@ const paymentSchema = new Schema({
   session: { type: String, required: true, trim: true, maxlength: 100, index: true },
   paymentType: {
     type: String,
-    enum: ['dealer_collection', 'office_payment', 'salary', 'vehicle_rent', 'lc_commission'],
+    enum: ['dealer_collection', 'dealer_discount', 'office_payment', 'salary', 'vehicle_rent', 'lc_commission'],
     default: 'dealer_collection',
     index: true
   },

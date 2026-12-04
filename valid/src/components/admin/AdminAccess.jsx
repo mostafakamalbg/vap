@@ -5,6 +5,7 @@ import { formatOfficerCode } from '../../../shared/codes';
 import LivePresenceBoard from './LivePresenceBoard';
 import { formatBDNumber } from '../../utils/bengali';
 import StockInApprovalDetails from './StockInApprovalDetails';
+import { PAYMENT_TYPES } from '../../../shared/paymentMethods';
 import {
   ASM_ROLE,
   LOGISTIC_OFFICER_ROLE,
@@ -572,6 +573,38 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                       ))}
                     </div>
                   )}
+                {request.requestType === 'officer_payment_submission' && (
+                  <section className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
+                    <h3 className="text-xs font-black text-emerald-950">
+                      ডিলার ডিপোজিট ও কমিশন / ছাড় • {request.proposed?.payments?.[0]?.dealerName || 'ডিলার'}
+                    </h3>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {(request.proposed?.payments || []).map((payment) => {
+                        const label = payment.paymentType === 'dealer_collection'
+                          ? 'কোম্পানি পাবে / জমা'
+                          : payment.paymentType === 'dealer_discount'
+                            ? 'কমিশন / ছাড়'
+                            : PAYMENT_TYPES.find((type) => type.value === payment.paymentType)?.label
+                              || payment.paymentType;
+                        return (
+                          <div key={payment.id} className="rounded border border-emerald-100 bg-white px-3 py-2 text-xs">
+                            <span className="font-semibold text-slate-600">{label}</span>
+                            <span className="float-right font-black text-slate-900">
+                              ৳{formatBDNumber(payment.amount)}
+                            </span>
+                            <span className="mt-1 block text-[10px] text-slate-500">
+                              {payment.dealerName || payment.dealerId} • {payment.date}
+                              {payment.reference ? ` • রেফারেন্স ${payment.reference}` : ''}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-emerald-900">
+                      অনুমোদনের পরেই উপরোক্ত জমা ও ছাড় ডিলারের মেইন লেজারে প্রয়োগ হবে।
+                    </p>
+                  </section>
+                )}
                 {request.requestType === 'officer_payment_submission' && request.proposed?.proof?.dataUrl && (
                   <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
                     <h3 className="mb-2 text-xs font-black text-slate-700">পেমেন্টের ছবি প্রমাণ</h3>

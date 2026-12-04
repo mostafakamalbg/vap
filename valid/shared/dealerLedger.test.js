@@ -110,3 +110,20 @@ test('named office-payment aliases contribute to monthly collection totals', () 
     { paymentAndExpense: { officePay: '15' } }
   ]), 15);
 });
+
+test('approved dealer discount entries reduce the main ledger balance without counting as cash', () => {
+  const payment = {
+    id: 'discount',
+    paymentType: 'dealer_discount',
+    amount: 25,
+    date: '2026-10-03'
+  };
+  const transactions = getDealerLedgerTransactions({
+    openingDue: 100,
+    payments: [payment]
+  });
+
+  assert.equal(transactions[transactions.length - 1].balance, 75);
+  assert.equal(transactions.find((entry) => entry.id === 'payment-discount').credit, 25);
+  assert.equal(getDealerCollectionAmount([], [payment]), 0);
+});
