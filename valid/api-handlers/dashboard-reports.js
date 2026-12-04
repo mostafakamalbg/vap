@@ -92,15 +92,6 @@ export function normalizeReportPeriod(period, value) {
   };
 }
 
-function canonicalSession(session) {
-  const range = parseSessionDateRange(session);
-  if (!range) return '';
-  const year = range.start.slice(0, 4);
-  return range.start.endsWith('-01-01')
-    ? `জানুয়ারি - জুন ${year}`
-    : `জুলাই - ডিসেম্বর ${year}`;
-}
-
 function invoiceValidityCondition() {
   return {
     $and: [
@@ -1398,14 +1389,7 @@ export default async function handler(req, res) {
         : period === 'month'
           ? getInvoiceSessionForDate(periodRange.start)
           : period === 'year' ? `জানুয়ারি - জুন ${value}` : '';
-      const targetSessions = new Set([
-        ...INVOICE_SESSIONS,
-        ...Object.keys(officer.salesTargets || {})
-      ].map(canonicalSession).filter(Boolean));
-      const allTargets = [...targetSessions].reduce(
-        (sum, entry) => sum + getOfficerSalesTarget(officer, entry),
-        0
-      );
+      const allTargets = getOfficerSalesTarget(officer, 'ALL');
       const sessionTarget = period === 'all'
         ? allTargets
         : period === 'session-range' || period === 'date-range'
@@ -1416,13 +1400,7 @@ export default async function handler(req, res) {
         : session ? getOfficerSalesTarget(officer, session) : 0;
       const targetYear = periodRange.start.match(/\d{4}/)?.[0] || String(new Date().getFullYear());
       const julyDecemberTarget = getOfficerSalesTarget(officer, `জুলাই - ডিসেম্বর ${targetYear}`);
-      const yearlyTarget = period === 'all'
-        ? allTargets
-        : period === 'year'
-        ? getOfficerSalesTarget(officer, `জানুয়ারি - জুন ${value}`)
-          + getOfficerSalesTarget(officer, `জুলাই - ডিসেম্বর ${value}`)
-        : getOfficerSalesTarget(officer, `জানুয়ারি - জুন ${value.slice(0, 4)}`)
-          + getOfficerSalesTarget(officer, `জুলাই - ডিসেম্বর ${value.slice(0, 4)}`);
+      const yearlyTarget = allTargets;
       const target = period === 'year' ? yearlyTarget : sessionTarget;
       return {
         slNo: officer.slNo || index + 1,

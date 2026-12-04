@@ -39,7 +39,14 @@ test('officer targets match the provided values for each session', () => {
 
 test('officer targets can be totaled across sessions and unknown officers default to zero', () => {
   assert.equal(getOfficerSalesTarget({ code: '5' }), 11500000);
+  assert.equal(getOfficerSalesTarget({
+    salesTargets: {
+      'জুলাই - ডিসেম্বর ২০২৬': 2500000,
+      'জানুয়ারি - জুন ২০২৭': 9000000
+    }
+  }), 11500000);
   assert.equal(getOfficerSalesTarget({ code: '99' }, 'জুলাই - ডিসেম্বর 2026'), 0);
+  assert.equal(getOfficerSalesTarget({ salesTargetJanJune2027: Infinity }, 'জানুয়ারি - জুন ২০২৭'), 0);
 });
 
 test('officer target fields override defaults for Bengali and English session labels', () => {

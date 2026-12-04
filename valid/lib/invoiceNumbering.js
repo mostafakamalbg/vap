@@ -7,8 +7,8 @@ import {
 
 export async function reserveNextInvoiceNumber(depotId) {
   const [invoices, orders] = await Promise.all([
-    Invoice.find({}).select('id invoiceNo').lean(),
-    Order.find({ invoiceNo: { $exists: true, $ne: '' } }).select('invoiceNo').lean()
+    Invoice.find({}).select('id invoiceNo seqNumber').lean(),
+    Order.find({}).select('invoiceNo seqNumber').lean()
   ]);
   const highestStoredSequence = getHighestStoredInvoiceSequence(invoices, orders);
 

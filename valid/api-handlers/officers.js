@@ -13,6 +13,7 @@ import {
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords } from '../shared/officerIdentity.js';
+import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -63,7 +64,12 @@ export default async function handler(req, res) {
         userId: String(record._id),
         hierarchyUserId: String(record._id)
       }))
-    ]).filter((officer) => officer.name);
+    ])
+      .filter((officer) => officer.name)
+      .map((officer) => ({
+        ...officer,
+        annualSalesTarget: getOfficerSalesTarget(officer, 'ALL')
+      }));
     if (isAdminRole(user.role) || user.role === LOGISTIC_OFFICER_ROLE) {
       return res.status(200).json(officers);
     }

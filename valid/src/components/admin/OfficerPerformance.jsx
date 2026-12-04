@@ -69,6 +69,7 @@ export default function OfficerPerformance() {
     netSales: totals.netSales
       + (Number(officer.salesAmount) || 0)
       - (Number(officer.returnAmount) || 0),
+    annualSalesTarget: totals.annualSalesTarget + (Number(officer.annualSalesTarget) || 0),
     collected: totals.collected + officer.totalCollected,
     officePayment: totals.officePayment + officer.paymentAndExpense.officePayment,
     salary: totals.salary + officer.paymentAndExpense.salary,
@@ -77,7 +78,7 @@ export default function OfficerPerformance() {
     expenses: totals.expenses + officer.totalExpenses,
     due: totals.due + officer.totalAmountDues
   }), {
-    invoices: 0, cartons: 0, sales: 0, returns: 0, netSales: 0, collected: 0,
+    invoices: 0, cartons: 0, sales: 0, returns: 0, netSales: 0, annualSalesTarget: 0, collected: 0,
     officePayment: 0, salary: 0, fare: 0, lc: 0, expenses: 0, due: 0
   });
 
@@ -247,6 +248,7 @@ export default function OfficerPerformance() {
                 <th className="px-1.5 py-1 text-right">মোট সেলস (৳)</th>
                 <th className="px-1.5 py-1 text-right">মোট ফেরত (৳)</th>
                 <th className="px-1.5 py-1 text-right">নিট সেলস (৳)</th>
+                <th className="px-1.5 py-1 text-right">বাৎসরিক সেলস টার্গেট (৳)</th>
                 <th className="px-1.5 py-1 text-right">মোট আদায় (৳)</th>
                 <th className="px-1.5 py-1 text-right">অফিস পেমেন্ট (৳)</th>
                 <th className="px-1.5 py-1 text-right">বেতন (৳)</th>
@@ -329,6 +331,10 @@ export default function OfficerPerformance() {
                     ৳{formatBDNumber((Number(off.salesAmount) || 0) - (Number(off.returnAmount) || 0))}
                   </td>
 
+                  <td className="px-1.5 py-1 text-right font-mono font-bold text-indigo-800">
+                    ৳{formatBDNumber(off.annualSalesTarget)}
+                  </td>
+
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-emerald-700">
                     ৳{formatBDNumber(off.totalCollected)}
                   </td>
@@ -370,6 +376,7 @@ export default function OfficerPerformance() {
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.sales)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.returns)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.netSales)}</td>
+                <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.annualSalesTarget)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.collected)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.officePayment)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.salary)}</td>
@@ -415,6 +422,10 @@ export default function OfficerPerformance() {
               <div>
                 <p className="text-slate-500 font-medium">মোট সেলস ভ্যালু</p>
                 <p className="text-base font-black text-slate-800 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalSalesAmount)}</p>
+              </div>
+              <div>
+                <p className="text-slate-500 font-medium">বাৎসরিক সেলস টার্গেট</p>
+                <p className="text-base font-black text-indigo-800 font-mono">৳{formatBDNumber(selectedOfficerDetail.annualSalesTarget)}</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">আদায়কৃত কালেকশন</p>

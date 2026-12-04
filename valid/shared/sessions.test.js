@@ -4,13 +4,41 @@ import {
   getInvoiceSessionsForDealer,
   INVOICE_SESSIONS,
   isCurrentSession,
+  sortSessionsOldestFirst,
   sortSessionsNewestFirst
 } from './sessions.js';
 
-test('session filters start at July-December 2025 and sort newest first', () => {
-  assert.equal(INVOICE_SESSIONS.at(-1), 'জুলাই - ডিসেম্বর 2025');
+test('session filters follow chronological half-year order and sort newest first', () => {
+  assert.equal(INVOICE_SESSIONS[0], 'জুলাই - ডিসেম্বর 2025');
   assert.equal(INVOICE_SESSIONS.some((session) => !isCurrentSession(session)), false);
   assert.equal(isCurrentSession('জানুয়ারি - জুন 2025'), false);
+  assert.deepEqual(INVOICE_SESSIONS.filter((session) => [
+    'জুলাই - ডিসেম্বর 2026',
+    'জানুয়ারি - জুন 2027',
+    'জুলাই - ডিসেম্বর 2027'
+  ].includes(session)), [
+    'জুলাই - ডিসেম্বর 2026',
+    'জানুয়ারি - জুন 2027',
+    'জুলাই - ডিসেম্বর 2027'
+  ]);
+  assert.deepEqual(sortSessionsNewestFirst([
+    'জুলাই - ডিসেম্বর ২০২৬',
+    'জানুয়ারি - জুন ২০২৭',
+    'জুলাই - ডিসেম্বর ২০২৭'
+  ]), [
+    'জুলাই - ডিসেম্বর ২০২৭',
+    'জানুয়ারি - জুন ২০২৭',
+    'জুলাই - ডিসেম্বর ২০২৬'
+  ]);
+  assert.deepEqual(sortSessionsOldestFirst([
+    'জুলাই - ডিসেম্বর ২০২৬',
+    'জানুয়ারি - জুন ২০২৭',
+    'জুলাই - ডিসেম্বর ২০২৭'
+  ]), [
+    'জুলাই - ডিসেম্বর ২০২৬',
+    'জানুয়ারি - জুন ২০২৭',
+    'জুলাই - ডিসেম্বর ২০২৭'
+  ]);
   assert.deepEqual(sortSessionsNewestFirst([
     'জুলাই - ডিসেম্বর 2025',
     'January-June 2027',

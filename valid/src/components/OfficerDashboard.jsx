@@ -11,7 +11,7 @@ import {
 import { getPackageQuantityUnit } from '../../shared/quantityUnits';
 import { getInvoicePackageCount, getItemPackageCount } from '../../shared/invoiceCartons';
 import {
-  sortSessionsNewestFirst
+  sortSessionsOldestFirst
 } from '../../shared/sessions';
 import { getOfficerSalesTarget, OFFICER_TARGET_SESSIONS } from '../../shared/officerSalesTargets';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
@@ -230,7 +230,7 @@ export default function OfficerDashboard() {
     }
   }, [availableDealers, dealerId]);
   const sessions = useMemo(
-    () => sortSessionsNewestFirst([
+    () => sortSessionsOldestFirst([
       ...OFFICER_TARGET_SESSIONS,
       ...salesInvoices.map((invoice) => invoice.session).filter(Boolean),
       ...dashboardMonthlyReports.map((report) => report.session).filter(Boolean)

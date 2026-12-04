@@ -2,9 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEPOT_CODES, getDepotCode } from './depots.js';
 import {
+  buildInvoiceSequenceRemapPlan,
   formatDepotInvoiceNumber,
   getHighestStoredInvoiceSequence,
-  parseInvoiceNumber
+  parseInvoiceNumber,
+  replaceInvoiceNumberSequence
 } from './invoiceNumbers.js';
 
 test('all divisional depots map to their invoice number codes with a Rangpur fallback', () => {
@@ -48,6 +50,8 @@ test('compact depot invoice numbers use four-digit minimum padding and parse leg
     sequence: 1
   });
   assert.equal(parseInvoiceNumber('INV-UNKNOWN'), null);
+  assert.equal(replaceInvoiceNumberSequence('INV-RNG-3191', 3074), 'INV-RNG-3074');
+  assert.equal(replaceInvoiceNumberSequence('VAP:2026- 3192', 3075), 'VAP:2026- 3075');
 });
 
 test('highest stored invoice sequence includes invoice IDs, numbers, and reserved orders', () => {
@@ -58,4 +62,43 @@ test('highest stored invoice sequence includes invoice IDs, numbers, and reserve
     ],
     [{ invoiceNo: 'INV-RNG-0012' }]
   ), 100);
+});
+
+test('invoice sequence remap shifts metadata only and reserves the next unused number', () => {
+  const plan = buildInvoiceSequenceRemapPlan(
+    [{
+      _id: 'invoice-1',
+      id: 'INV-RNG-3191',
+      invoiceNo: 'INV-RNG-3191',
+      seqNumber: 3191
+    }],
+    [{
+      _id: 'order-2',
+      id: 'ORD-2026-ABC',
+      invoiceNo: 'INV-DHK-3192',
+      seqNumber: 3192
+    }]
+  );
+
+  assert.deepEqual(plan.sequenceMap, [
+    { from: 3191, to: 3074, invoices: 1, orders: 0 },
+    { from: 3192, to: 3075, invoices: 0, orders: 1 }
+  ]);
+  assert.equal(plan.invoiceUpdates[0].invoiceNo, 'INV-RNG-3074');
+  assert.equal(plan.orderUpdates[0].invoiceNo, 'INV-DHK-3075');
+  assert.equal(plan.nextSequence, 3076);
+  assert.equal(getHighestStoredInvoiceSequence([
+    { id: 'INV-RNG-3191', invoiceNo: 'INV-RNG-3074', seqNumber: 3074 }
+  ]), 3074);
+});
+
+test('invoice sequence remap refuses occupied or gapped number ranges', () => {
+  assert.throws(() => buildInvoiceSequenceRemapPlan([
+    { _id: 'occupied', id: 'INV-RNG-3074', invoiceNo: 'INV-RNG-3074', seqNumber: 3074 },
+    { _id: 'source', id: 'INV-RNG-3191', invoiceNo: 'INV-RNG-3191', seqNumber: 3191 }
+  ], []), /at or above 3074/);
+  assert.throws(() => buildInvoiceSequenceRemapPlan([], [
+    { _id: 'first', invoiceNo: 'INV-RNG-3191', seqNumber: 3191 },
+    { _id: 'third', invoiceNo: 'INV-RNG-3193', seqNumber: 3193 }
+  ]), /contain a gap/);
 });

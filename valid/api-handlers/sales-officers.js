@@ -50,6 +50,7 @@ function normalizeSalesOfficer(record) {
   return {
     ...record,
     ...Object.fromEntries(numericFields.map((field) => [field, roundAmount(record[field])])),
+    annualSalesTarget: getOfficerSalesTarget(record, 'ALL'),
     paymentAndExpense: Object.fromEntries(expenseFields.map((field) => [
       field,
       roundAmount(getStoredExpense(record, field))

@@ -1072,6 +1072,7 @@ export function AgroProvider({ children }) {
       totalSalesAmount: financials.totalNetSales,
       totalCartonsSold,
       totalCollected: financials.totalReceivedAmount,
+      annualSalesTarget: getOfficerSalesTarget(officer, 'ALL'),
       ...financials,
       invoices: officerInvoices,
       payments: officerPayments

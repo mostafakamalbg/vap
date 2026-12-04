@@ -1,7 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Save, Trash2 } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
-import { getBangladeshBusinessDate, INVOICE_SESSIONS } from '../../../shared/sessions';
+import {
+  getBangladeshBusinessDate,
+  getInvoiceSessionForDate,
+  INVOICE_SESSIONS,
+  normalizeSessionText
+} from '../../../shared/sessions';
 import {
   formatDealerCode,
   formatInvoiceNumber,
@@ -99,13 +104,14 @@ export default function InvoiceGenerator({
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canEditInvoice = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
+  const savedSession = normalizeSessionText(editInvoiceData?.session);
   const [form, setForm] = useState(() => ({
     id: editInvoiceData?.id || '',
     challanNo: editInvoiceData?.challanNo || '',
     date: editInvoiceData?.date || today(),
-    session: INVOICE_SESSIONS.includes(editInvoiceData?.session)
-      ? editInvoiceData.session
-      : INVOICE_SESSIONS[0],
+    session: INVOICE_SESSIONS.find((session) => normalizeSessionText(session) === savedSession)
+      || getInvoiceSessionForDate(editInvoiceData?.date || today())
+      || INVOICE_SESSIONS[0],
     officerId: editInvoiceData
       ? editInvoiceData.officerId || ''
       : getDealerOfficerId(dealers[0], officers) || officers[0]?.id || '',

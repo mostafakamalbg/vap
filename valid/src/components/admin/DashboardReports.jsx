@@ -14,7 +14,7 @@ import {
   INVOICE_SESSIONS,
   getInvoiceSessionForDate,
   isCurrentSession,
-  sortSessionsNewestFirst
+  sortSessionsOldestFirst
 } from '../../../shared/sessions';
 import { useAgro } from '../../context/AgroContext';
 import { readJsonResponse } from '../../utils/api';
@@ -58,11 +58,11 @@ const TARGET_SESSION_REPORTS = [
     label: 'জুলাই-ডিসেম্বর ২০২৬ টার্গেট ও অর্জন'
   },
   {
-    key: 'januaryJune2026',
+    key: 'januaryJune2027',
     period: 'session',
-    value: 'জানুয়ারি - জুন 2026',
+    value: 'জানুয়ারি - জুন 2027',
     targetField: 'sessionTarget',
-    label: 'জানুয়ারি-জুন ২০২৬ টার্গেট ও অর্জন'
+    label: 'জানুয়ারি-জুন ২০২৭ টার্গেট ও অর্জন'
   }
 ];
 const percentage = (numerator, denominator) => (
@@ -336,15 +336,15 @@ export default function DashboardReports({ onNavigate }) {
     0
   );
   const julyDecemberTargetSummary = targetReports.julyDecember2026 || { target: 0, achievement: 0 };
-  const januaryJuneTargetSummary = targetReports.januaryJune2026 || { target: 0, achievement: 0 };
+  const januaryJuneTargetSummary = targetReports.januaryJune2027 || { target: 0, achievement: 0 };
   const targetSummaryCards = [
     ...TARGET_SESSION_REPORTS.map((targetReport) => ({
       ...targetReport,
       summary: targetReports[targetReport.key] || { target: 0, achievement: 0 }
     })),
     {
-      key: 'year2026',
-      label: 'মোট বার্ষিক টার্গেট ও অর্জন',
+      key: 'year2026-27',
+      label: 'বাৎসরিক সেলস টার্গেট ও অর্জন (২০২৬-২৭)',
       summary: {
         target: julyDecemberTargetSummary.target + januaryJuneTargetSummary.target,
         achievement: julyDecemberTargetSummary.achievement + januaryJuneTargetSummary.achievement
@@ -421,10 +421,10 @@ export default function DashboardReports({ onNavigate }) {
           ) : period === 'session-range' ? (
             <div className="mt-1 grid grid-cols-2 gap-2">
               <select value={startSession} onChange={(event) => setStartSession(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
-                {sortSessionsNewestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+                {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
               </select>
               <select value={endSession} onChange={(event) => setEndSession(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
-                {sortSessionsNewestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+                {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
               </select>
             </div>
           ) : period === 'date-range' ? (
@@ -440,7 +440,7 @@ export default function DashboardReports({ onNavigate }) {
             </select>
           ) : (
             <select value={value} onChange={(event) => setValue(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-              {sortSessionsNewestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+              {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
             </select>
           )}
         </label>

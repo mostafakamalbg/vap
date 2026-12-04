@@ -6,7 +6,7 @@ const FIRST_SESSION_YEAR = 2025;
 const FIRST_SESSION_HALF = 1;
 
 export function getSessionOrder(session) {
-  const value = String(session || '');
+  const value = normalizeSessionText(session);
   const year = Number(value.match(/\b(20\d{2})\b/)?.[1]) || 0;
   const half = /জানুয়ারি|january/i.test(value) ? 0
     : /জুলাই|july/i.test(value) ? 1
@@ -22,6 +22,12 @@ export function sortSessionsNewestFirst(sessions) {
   return [...new Set(sessions.filter(Boolean))]
     .sort((left, right) => getSessionOrder(right) - getSessionOrder(left)
       || String(right).localeCompare(String(left)));
+}
+
+export function sortSessionsOldestFirst(sessions) {
+  return [...new Set(sessions.filter(Boolean))]
+    .sort((left, right) => getSessionOrder(left) - getSessionOrder(right)
+      || String(left).localeCompare(String(right)));
 }
 
 export function getInvoiceSessionsForDealer(invoices, dealerId) {
@@ -44,12 +50,10 @@ export function getInvoiceSessionsForDealer(invoices, dealerId) {
 export const INVOICE_SESSIONS = Array.from(
   { length: currentYear + 3 - FIRST_SESSION_YEAR },
   (_, index) => FIRST_SESSION_YEAR + index
-)
-  .sort((left, right) => right - left)
-  .flatMap((year) => [
-    `জুলাই - ডিসেম্বর ${year}`,
-    ...(year >= FIRST_SESSION_YEAR + 1 ? [`জানুয়ারি - জুন ${year}`] : [])
-  ]);
+).flatMap((year) => [
+  ...(year >= FIRST_SESSION_YEAR + 1 ? [`জানুয়ারি - জুন ${year}`] : []),
+  `জুলাই - ডিসেম্বর ${year}`
+]);
 
 export const LEGACY_INVOICE_SESSION = 'সেশন নির্ধারিত নয়';
 
