@@ -16,12 +16,184 @@ import { normalizeSessionText } from '../shared/sessions.js';
 import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { syncInvoicePayment } from './invoices.js';
+import { toCashInvoiceRow } from './cash-dashboard.js';
+import {
+  getCashInvoicePaymentUpdate,
+  isCashInvoice
+} from '../shared/cashInvoiceDue.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
+
+function exactFieldMatch(record, field) {
+  return record[field] === undefined
+    ? { [field]: { $exists: false } }
+    : { [field]: record[field] };
+}
+
+function cashInvoiceUpdateFilter(invoice) {
+  const filter = { id: invoice.id };
+  ['invoiceNo', 'paidAmount', 'dueAmount', 'currentDue', 'depotId'].forEach((field) => {
+    Object.assign(filter, exactFieldMatch(invoice, field));
+  });
+  return filter;
+}
+
+function cashInvoiceLegacyUpdateFilter(record, invoice) {
+  const filter = {
+    _id: record._id,
+    type: 'invoices',
+    recordId: record.recordId
+  };
+  ['id', 'invoiceNo', 'paidAmount', 'dueAmount', 'currentDue', 'depotId'].forEach((field) => {
+    const match = exactFieldMatch(invoice, field);
+    Object.entries(match).forEach(([key, value]) => {
+      filter[`data.${key}`] = value;
+    });
+  });
+  return filter;
+}
+
+async function postCashInvoiceDuePayment(input, user) {
+  const invoiceId = String(input?.invoiceId || '').trim();
+  const invoiceNumber = String(input?.invoiceNumber || '').trim();
+  const depotId = String(input?.depotId || '').trim();
+  const officerId = String(input?.officerId || '').trim();
+  const amount = Number(input?.amount);
+  if (!invoiceId || !invoiceNumber || !officerId || !isValidDepotId(depotId)) {
+    const error = new Error('ইনভয়েস, ডিপো ও অফিসারের সঠিক তথ্য দিন।');
+    error.statusCode = 400;
+    throw error;
+  }
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    const error = new Error('পেমেন্টের পরিমাণ পূর্ণ সংখ্যা হিসেবে সঠিকভাবে দিন।');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  let savedInvoice;
+  await withTransactionFallback(async (session) => {
+    let invoiceQuery = Invoice.findOne({ id: invoiceId });
+    if (session) invoiceQuery = invoiceQuery.session(session);
+    let invoice = await invoiceQuery.lean();
+    let legacyRecord = null;
+    if (!invoice) {
+      let legacyQuery = BusinessRecord.findOne({
+        type: 'invoices',
+        $or: [{ recordId: invoiceId }, { 'data.id': invoiceId }]
+      }).select('_id recordId data');
+      if (session) legacyQuery = legacyQuery.session(session);
+      legacyRecord = await legacyQuery.lean();
+      invoice = legacyRecord?.data || null;
+    }
+
+    if (!invoice || String(invoice.id || '') !== invoiceId) {
+      const error = new Error('নির্বাচিত ইনভয়েসটি পাওয়া যায়নি।');
+      error.statusCode = 404;
+      throw error;
+    }
+    if (String(invoice.invoiceNo || invoice.id) !== invoiceNumber) {
+      const error = new Error('ইনভয়েস নম্বরটি নির্বাচিত ইনভয়েসের সঙ্গে মেলে না।');
+      error.statusCode = 409;
+      throw error;
+    }
+    if (!isCashInvoice(invoice)) {
+      const error = new Error('শুধু ক্যাশ ইনভয়েসের বকেয়া পেমেন্ট গ্রহণ করা যাবে।');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const actualDepotId = resolveRecordDepotId(invoice);
+    if (actualDepotId !== depotId) {
+      const error = new Error('ইনভয়েসের ডিপো পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করুন।');
+      error.statusCode = 409;
+      throw error;
+    }
+    if (actualDepotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+      const error = new Error('হেড অফিস ইনভয়েসে পেমেন্টের অনুমতি নেই।');
+      error.statusCode = 403;
+      throw error;
+    }
+
+    let dealerQuery = Dealer.findOne({ id: String(invoice.dealerId || '') }).lean();
+    if (session) dealerQuery = Dealer.findOne({ id: String(invoice.dealerId || '') }).session(session).lean();
+    const dealer = await dealerQuery;
+    const cashInvoiceRow = toCashInvoiceRow(invoice, dealer || {});
+    if (!cashInvoiceRow || cashInvoiceRow.officerId !== officerId) {
+      const error = new Error('ইনভয়েসের অফিসার পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করুন।');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    let update;
+    try {
+      update = getCashInvoicePaymentUpdate(invoice, amount);
+    } catch (error) {
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const invoicePaymentId = `PAY-INVOICE-${invoice.id}`;
+    let existingPaymentQuery = Payment.findOne({ id: invoicePaymentId }).select('id sourceInvoiceId');
+    if (session) existingPaymentQuery = existingPaymentQuery.session(session);
+    const existingPayment = await existingPaymentQuery.lean();
+    if (existingPayment && existingPayment.sourceInvoiceId !== invoice.id) {
+      const error = new Error('এই ইনভয়েসের পেমেন্ট আইডি অন্য পেমেন্টে ব্যবহৃত হয়েছে।');
+      error.statusCode = 409;
+      throw error;
+    }
+
+    const options = transactionOptions(session);
+    const updatedValues = { ...invoice, ...update };
+    if (legacyRecord) {
+      let updateQuery = BusinessRecord.findOneAndUpdate(
+        cashInvoiceLegacyUpdateFilter(legacyRecord, invoice),
+        { $set: { data: updatedValues } },
+        { ...options, new: true }
+      ).lean();
+      if (session) updateQuery = updateQuery.session(session);
+      const updatedRecord = await updateQuery;
+      if (!updatedRecord) {
+        const error = new Error('ইনভয়েসটি ইতোমধ্যে পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+        error.statusCode = 409;
+        throw error;
+      }
+      savedInvoice = updatedRecord.data;
+    } else {
+      let updateQuery = Invoice.findOneAndUpdate(
+        cashInvoiceUpdateFilter(invoice),
+        { $set: update },
+        { ...options, new: true, runValidators: true }
+      ).lean();
+      if (session) updateQuery = updateQuery.session(session);
+      savedInvoice = await updateQuery;
+      if (!savedInvoice) {
+        const error = new Error('ইনভয়েসটি ইতোমধ্যে পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করে আবার চেষ্টা করুন।');
+        error.statusCode = 409;
+        throw error;
+      }
+    }
+
+    await syncInvoicePayment({
+      ...savedInvoice,
+      invoiceNo: invoiceNumber,
+      officerId: cashInvoiceRow.officerId,
+      officerCode: cashInvoiceRow.officerCode,
+      officerName: cashInvoiceRow.officerName
+    }, session, { strictInvoiceIdentity: true });
+  });
+
+  return {
+    invoiceId,
+    invoiceNumber,
+    paidAmount: savedInvoice.paidAmount,
+    dueAmount: savedInvoice.dueAmount,
+    currentDue: savedInvoice.currentDue
+  };
+}
 
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -258,6 +430,18 @@ export default async function handler(req, res) {
   }
 
   const payments = req.body?.payments;
+  if (req.body?.invoiceDuePayment) {
+    try {
+      const result = await postCashInvoiceDuePayment(req.body.invoiceDuePayment, user);
+      return res.status(200).json(result);
+    } catch (error) {
+      if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
+      console.error('Cash invoice due payment failed:', error);
+      const message = error?.message || 'ক্যাশ ইনভয়েসের বকেয়া পেমেন্ট সংরক্ষণ করা যায়নি।';
+      return res.status(500).json({ error: message, message });
+    }
+  }
+
   if (!Array.isArray(payments) || payments.length < 1 || payments.length > PAYMENT_TYPES.length) {
     return res.status(400).json({ error: 'পেমেন্টের তালিকা সঠিক নয়।' });
   }

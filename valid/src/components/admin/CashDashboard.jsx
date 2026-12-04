@@ -15,6 +15,7 @@ import {
   HEAD_OFFICE_DEPOT_ID,
   isValidDepotId
 } from '../../../shared/depots';
+import { isDataWriterRole } from '../../../shared/roles';
 import { roundCurrency } from '../../../shared/invoiceTotals';
 
 const today = new Date().toISOString().slice(0, 10);
@@ -32,6 +33,7 @@ async function requestCashInvoices(query) {
 export default function CashDashboard() {
   const { currentUser, selectedDepotId } = useAgro();
   const canViewHeadOffice = canAccessHeadOfficeStock(currentUser?.role);
+  const canPostCashDue = isDataWriterRole(currentUser?.role);
   const initialDepotId = canViewHeadOffice && isValidDepotId(selectedDepotId)
     ? selectedDepotId
     : isValidDepotId(selectedDepotId) && selectedDepotId !== HEAD_OFFICE_DEPOT_ID
@@ -45,6 +47,9 @@ export default function CashDashboard() {
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [paymentError, setPaymentError] = useState('');
+  const [paymentAmounts, setPaymentAmounts] = useState({});
+  const [savingInvoiceId, setSavingInvoiceId] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
 
   const query = useMemo(() => new URLSearchParams({
@@ -146,6 +151,42 @@ export default function CashDashboard() {
     });
     return [...grouped.values()].sort((left, right) => right.sales - left.sales);
   }, [filteredInvoices]);
+
+  const postCashDuePayment = async (invoice) => {
+    const paymentAmount = Number(paymentAmounts[invoice.id]);
+    if (!Number.isSafeInteger(paymentAmount) || paymentAmount <= 0) {
+      setPaymentError('পেমেন্টের পরিমাণ পূর্ণ সংখ্যা হিসেবে সঠিকভাবে দিন।');
+      return;
+    }
+    if (paymentAmount > finiteAmount(invoice.unpaidCashDue)) {
+      setPaymentError('পেমেন্টের পরিমাণ ইনভয়েসের বকেয়ার চেয়ে বেশি হতে পারবে না।');
+      return;
+    }
+
+    setSavingInvoiceId(invoice.id);
+    setPaymentError('');
+    try {
+      await readJsonResponse(await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invoiceDuePayment: {
+            invoiceId: invoice.id,
+            invoiceNumber: invoice.invoiceNumber,
+            depotId: invoice.depotId,
+            officerId: invoice.officerId,
+            amount: paymentAmount
+          }
+        })
+      }));
+      setPaymentAmounts((previous) => ({ ...previous, [invoice.id]: '' }));
+      setRefreshIndex((index) => index + 1);
+    } catch (requestError) {
+      setPaymentError(requestError.message);
+    } finally {
+      setSavingInvoiceId('');
+    }
+  };
 
   const setPeriodType = (nextPeriod) => {
     setPeriod(nextPeriod);
@@ -271,6 +312,11 @@ export default function CashDashboard() {
           {error}
         </div>
       )}
+      {paymentError && (
+        <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">
+          {paymentError}
+        </div>
+      )}
 
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
@@ -345,6 +391,7 @@ export default function CashDashboard() {
                 <th className="px-3 py-2">ক্যাশ বিক্রয়</th>
                 <th className="px-3 py-2">প্রাপ্ত</th>
                 <th className="px-3 py-2">বকেয়া</th>
+                {canPostCashDue && <th className="px-3 py-2">বকেয়া জমা</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -358,13 +405,46 @@ export default function CashDashboard() {
                   <td className="whitespace-nowrap px-3 py-2">{amount(invoice.cashSales)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{amount(invoice.received)}</td>
                   <td className="whitespace-nowrap px-3 py-2">{amount(invoice.unpaidCashDue)}</td>
+                  {canPostCashDue && (
+                    <td className="min-w-52 px-3 py-2">
+                      {invoice.unpaidCashDue > 0 && invoice.officerId ? (
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            min="1"
+                            max={invoice.unpaidCashDue}
+                            step="1"
+                            value={paymentAmounts[invoice.id] || ''}
+                            onChange={(event) => setPaymentAmounts((previous) => ({
+                              ...previous,
+                              [invoice.id]: event.target.value
+                            }))}
+                            aria-label={`${invoice.invoiceNumber} পেমেন্টের পরিমাণ`}
+                            className="w-24 rounded border border-slate-300 px-2 py-1"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => postCashDuePayment(invoice)}
+                            disabled={savingInvoiceId === invoice.id || loading}
+                            className="rounded bg-emerald-700 px-3 py-1 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {savingInvoiceId === invoice.id ? 'সংরক্ষণ...' : 'জমা'}
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs text-slate-500">
+                          {invoice.unpaidCashDue > 0 ? 'অফিসার নির্ধারিত নয়' : 'পরিশোধিত'}
+                        </span>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
               {!loading && filteredInvoices.length === 0 && (
-                <tr><td colSpan="8" className="px-3 py-8 text-center text-slate-500">এই ফিল্টারে কোনো ক্যাশ ইনভয়েস নেই।</td></tr>
+                <tr><td colSpan={canPostCashDue ? 9 : 8} className="px-3 py-8 text-center text-slate-500">এই ফিল্টারে কোনো ক্যাশ ইনভয়েস নেই।</td></tr>
               )}
               {loading && (
-                <tr><td colSpan="8" className="px-3 py-8 text-center text-slate-500">ক্যাশ ইনভয়েস লোড হচ্ছে...</td></tr>
+                <tr><td colSpan={canPostCashDue ? 9 : 8} className="px-3 py-8 text-center text-slate-500">ক্যাশ ইনভয়েস লোড হচ্ছে...</td></tr>
               )}
             </tbody>
           </table>

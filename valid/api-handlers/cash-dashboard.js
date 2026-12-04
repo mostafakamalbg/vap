@@ -7,8 +7,8 @@ import {
   dateRangeCondition,
   sessionPrimaryCondition
 } from '../shared/reportDateFilters.js';
-import { normalizePaymentMethod } from '../shared/paymentMethods.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
+import { getCashInvoiceDue, isCashInvoice } from '../shared/cashInvoiceDue.js';
 import {
   ADMIN_ROLES,
   HIERARCHY_ROLE_VALUES,
@@ -54,6 +54,8 @@ const INVOICE_FIELDS = [
   'totalAmount',
   'grandTotal',
   'paidAmount',
+  'dueAmount',
+  'currentDue',
   'previousDue',
   'netPayable',
   'officerId',
@@ -117,11 +119,7 @@ function prefixMatchFields(match, prefix = 'data.') {
   }));
 }
 
-export function isCashInvoice(invoice) {
-  return Boolean(invoice)
-    && !EXCLUDED_INVOICE_TYPES.includes(String(invoice.invoiceType || 'regular'))
-    && normalizePaymentMethod(invoice.paymentMethod) === 'cash';
-}
+export { isCashInvoice };
 
 function finiteAmount(value) {
   const amount = Number(value);
@@ -132,8 +130,6 @@ export function toCashInvoiceRow(invoice, dealer = {}) {
   if (!isCashInvoice(invoice)) return null;
   const sales = Math.max(0, finiteAmount(invoice.totalAmount) || finiteAmount(invoice.grandTotal));
   const received = Math.max(0, finiteAmount(invoice.paidAmount));
-  const netPayable = finiteAmount(invoice.netPayable)
-    || sales + finiteAmount(invoice.previousDue);
   const officerId = invoice.assignedOfficerId
     || invoice.officerId
     || invoice.salesOfficerId
@@ -177,10 +173,11 @@ export function toCashInvoiceRow(invoice, dealer = {}) {
     officerId: String(officerId),
     officerCode: String(officerCode),
     officerName: String(officerName),
+    dealerId: String(invoice.dealerId || ''),
     dealerName: String(invoice.dealerName || dealer.shopName || dealer.code || ''),
     cashSales: roundCurrency(sales),
     received: roundCurrency(received),
-    unpaidCashDue: roundCurrency(Math.max(0, netPayable - received)),
+    unpaidCashDue: getCashInvoiceDue(invoice),
     items: Array.isArray(invoice.items)
       ? invoice.items.map((item) => ({
         productKey: String(item.productId || item.sku || item.productName || item.name || ''),

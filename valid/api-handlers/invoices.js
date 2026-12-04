@@ -167,6 +167,8 @@ export function invoiceValues(body) {
 function getInvoicePaymentValues(invoice) {
   return {
     id: `PAY-INVOICE-${invoice.id}`,
+    invoiceId: String(invoice.id),
+    invoiceNumber: String(invoice.invoiceNo || invoice.id),
     sourceInvoiceId: invoice.id,
     depotId: resolveRecordDepotId(invoice),
     date: invoice.date,
@@ -185,7 +187,7 @@ function getInvoicePaymentValues(invoice) {
   };
 }
 
-export async function syncInvoicePayment(invoice, session) {
+export async function syncInvoicePayment(invoice, session, { strictInvoiceIdentity = false } = {}) {
   const options = transactionOptions(session);
   const paymentValues = getInvoicePaymentValues(invoice);
   const paymentFilter = { id: paymentValues.id };
@@ -200,15 +202,19 @@ export async function syncInvoicePayment(invoice, session) {
     );
   }
 
+  const legacyPaymentMatches = [
+    { 'data.sourceInvoiceId': invoice.id },
+    { 'data.id': paymentValues.id }
+  ];
+  if (!strictInvoiceIdentity) {
+    legacyPaymentMatches.push({
+      'data.reference': `চালান #${invoice.id}`,
+      'data.note': `ইনভয়েস #${invoice.id} এর বিপরীতে পরিশোধ`
+    });
+  }
   const legacyQuery = BusinessRecord.find({
     type: 'payments',
-    $or: [
-      { 'data.sourceInvoiceId': invoice.id },
-      {
-        'data.reference': `চালান #${invoice.id}`,
-        'data.note': `ইনভয়েস #${invoice.id} এর বিপরীতে পরিশোধ`
-      }
-    ]
+    $or: legacyPaymentMatches
   }).select('recordId data');
   if (session) legacyQuery.session(session);
   const legacyPayments = await legacyQuery.lean();
