@@ -108,7 +108,7 @@ export default function Footer({ onNavigate }) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-800 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p>© {new Date().getFullYear()} {t('brand.first')} • {t('brand.second')}. {t('footer.rights')}</p>
+        <p>© {new Date().getFullYear()} {t('brand.first')} • {t('brand.second')}. {t('footer.rights')} • Mostafa Kamal • 01867912167</p>
         <p className="flex items-center gap-1 text-[11px]">
           <span>{t('footer.system')}</span>
         </p>
