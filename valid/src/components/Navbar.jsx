@@ -13,6 +13,7 @@ import {
   Download,
   RotateCw,
   Building2,
+  Wallet,
   LogIn,
   LogOut
 } from 'lucide-react';
@@ -54,6 +55,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
     { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText },
     { id: 'officer-tracking', label: t('nav.officerTracking'), icon: UserCheck },
     { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
+    { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
     { id: 'data-management', label: 'ডেটা এক্সপোর্ট/ইমপোর্ট', icon: Download },
     { id: 'factory-reset', label: 'ফ্যাক্টরি ডেটা রিসেট', icon: RotateCw }
   ];
@@ -71,6 +73,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           { id: 'invoice-list', label: t('nav.invoiceHistory'), icon: FileText },
           { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
           { id: 'dashboard-reports', label: 'অধীনস্থ অফিসার রিপোর্ট', icon: FileText },
+          { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
           { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
         ]
       : isLogisticOfficerRole(currentUser?.role)
@@ -82,6 +85,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
             { id: 'inventory', label: t('nav.stock'), icon: Package },
             { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
             { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
+            { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
             { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
           ]
         : [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
@@ -91,6 +95,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           ...(currentUser?.role === SO_ROLE
             ? [
                 { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
+                { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
                 { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
               ]
             : [])

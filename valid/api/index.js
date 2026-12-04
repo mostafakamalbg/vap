@@ -22,6 +22,7 @@ import farmerOpinions from '../api-handlers/farmer-opinions.js';
 import dealerLedger from '../api-handlers/dealer-ledger.js';
 import presence from '../api-handlers/presence.js';
 import officerPayments from '../api-handlers/officer-payments.js';
+import cashDashboard from '../api-handlers/cash-dashboard.js';
 import { MongoConnectionError } from '../lib/mongodb.js';
 
 const handlers = {
@@ -47,7 +48,8 @@ const handlers = {
   'farmer-opinions': farmerOpinions,
   'dealer-ledger': dealerLedger,
   presence,
-  'officer-payments': officerPayments
+  'officer-payments': officerPayments,
+  'cash-dashboard': cashDashboard
 };
 
 export function getApiErrorResponse(error) {

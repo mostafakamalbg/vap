@@ -21,6 +21,7 @@ import StockManagement from './components/admin/StockManagement';
 import DealerLedger from './components/admin/DealerLedger';
 import OfficerPerformance from './components/admin/OfficerPerformance';
 import DashboardReports from './components/admin/DashboardReports';
+import CashDashboard from './components/admin/CashDashboard';
 import SalesAgreement from './components/admin/SalesAgreement';
 import MonthlyTargetReports from './components/admin/MonthlyTargetReports';
 import AdminDataManagement from './components/admin/AdminDataManagement';
@@ -71,6 +72,7 @@ function AppContent() {
         'invoice-list',
         'dealer-ledger',
         'dashboard-reports',
+        'cash-dashboard',
         'monthly-sales-reports'
       ];
       setActiveTab((currentUser?.role === ASM_ROLE && tab === 'admin-access')
@@ -84,6 +86,7 @@ function AppContent() {
         'new-invoice',
         'dealer-ledger',
         'damage-returns',
+        'cash-dashboard',
         'monthly-sales-reports'
       ].includes(tab) ? tab : 'logistic-dashboard');
     } else if (currentUser?.role === DEALER_ROLE) {
@@ -91,7 +94,7 @@ function AppContent() {
     } else if ([OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)) {
       setActiveTab(tab === 'officer-dashboard'
         || (currentUser?.role === SO_ROLE
-          && ['monthly-sales-reports', 'dashboard-reports'].includes(tab))
+          && ['monthly-sales-reports', 'dashboard-reports', 'cash-dashboard'].includes(tab))
         ? tab
         : 'officer-dashboard');
     } else {
@@ -136,7 +139,7 @@ function AppContent() {
     if (
       [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
       && !(currentUser?.role === SO_ROLE
-        && ['monthly-sales-reports', 'dashboard-reports'].includes(activeTab))
+        && ['monthly-sales-reports', 'dashboard-reports', 'cash-dashboard'].includes(activeTab))
       && !['website-home', 'website-products', 'website-about'].includes(activeTab)
     ) return <OfficerDashboard />;
     if (currentUser?.role === DEALER_ROLE
@@ -204,6 +207,7 @@ function AppContent() {
     if (activeTab === 'damage-returns') return <DamageReturns />;
     if (activeTab === 'dealer-ledger') return <DealerLedger />;
     if (activeTab === 'officer-tracking') return <OfficerPerformance />;
+    if (activeTab === 'cash-dashboard') return <CashDashboard />;
     if (activeTab === 'logistic-dashboard') {
       return isLogisticOfficerRole(currentUser?.role)
         ? <LogisticDashboard onNavigate={handleNavigate} />
