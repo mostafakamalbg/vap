@@ -1,7 +1,7 @@
 import React from 'react';
 import { toBn, toBnDate } from '../../utils/bengali';
 import { formatDealerCode, formatInvoiceNumber, formatOfficerCode } from '../../../shared/codes';
-import { normalizePaymentMethod, PAYMENT_METHODS } from '../../../shared/paymentMethods';
+import { getBanglaPaymentMethodLabel } from '../../../shared/paymentMethods';
 import { LEGACY_INVOICE_SESSION } from '../../../shared/sessions';
 import { getInvoiceQuantityParts, getPackageQuantityUnit } from '../../../shared/quantityUnits';
 import { getItemCartons } from '../../../shared/invoiceCartons';
@@ -92,9 +92,7 @@ export default function InvoicePrintHeader({ invoice }) {
   const currentDue = storedDue == null
     ? Math.max(0, invoiceNet + previousDue - paidAmount)
     : roundCurrency(storedDue);
-  const paymentMethod = PAYMENT_METHODS.find(
-    (method) => method.value === normalizePaymentMethod(invoice.paymentMethod)
-  )?.label || PAYMENT_METHODS[0].label;
+  const paymentMethod = getBanglaPaymentMethodLabel(invoice.paymentMethod);
   const isDealerReturn = invoice.invoiceType === 'dealer_return';
   const isFactoryReturn = ['depot_factory_return', 'factory_damage'].includes(invoice.invoiceType);
   const isReturnInvoice = isDealerReturn || isFactoryReturn;
@@ -135,7 +133,7 @@ export default function InvoicePrintHeader({ invoice }) {
         <div className="invoice-party invoice-party-invoice">
           <h2>চালান তথ্য</h2>
           <p><strong>চালান নং:</strong> {toBn(invoice.challanNo || '—')}</p>
-          <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id))}</p>
+          <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
           <p><strong>তারিখ:</strong> {toBnDate(invoice.date)}</p>
           <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
           <p><strong>পরিবহন মাধ্যম:</strong> {invoice.transport || '—'}</p>
@@ -251,7 +249,7 @@ export default function InvoicePrintHeader({ invoice }) {
         <div className="invoice-notes">
           <h2 className="invoice-section-heading">বিতরণ ও পরিশোধের বিবরণ</h2>
           <p><strong>চালান মন্তব্য:</strong> {invoice.deliveryComment || defaultComment}</p>
-          <p><strong>পেমেন্ট মেথড:</strong> {paymentMethod}</p>
+          <p><strong>পরিশোধের মাধ্যম:</strong> {paymentMethod}</p>
           <p><strong>নোট:</strong> {invoice.note || defaultNote}</p>
         </div>
         <div className="invoice-totals">

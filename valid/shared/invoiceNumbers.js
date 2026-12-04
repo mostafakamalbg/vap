@@ -27,3 +27,13 @@ export function parseInvoiceNumber(value) {
     sequence
   };
 }
+
+export function getHighestStoredInvoiceSequence(invoices = [], orders = []) {
+  return [
+    ...invoices.flatMap((invoice) => [invoice.id, invoice.invoiceNo]),
+    ...orders.map((order) => order.invoiceNo)
+  ].reduce((highest, invoiceNumber) => {
+    const parsed = parseInvoiceNumber(invoiceNumber);
+    return parsed ? Math.max(highest, parsed.sequence) : highest;
+  }, 0);
+}

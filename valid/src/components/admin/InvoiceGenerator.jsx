@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Printer, Save, Trash2 } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
 import { getBangladeshBusinessDate, INVOICE_SESSIONS } from '../../../shared/sessions';
@@ -158,54 +158,11 @@ export default function InvoiceGenerator({
       : [emptyItem()]
   }));
   const [invoiceType, setInvoiceType] = useState(editInvoiceData?.invoiceType || 'regular');
-  const [reservedInvoiceNumber, setReservedInvoiceNumber] = useState(null);
-  const [invoiceNumberLoading, setInvoiceNumberLoading] = useState(
-    !editInvoiceData && canAdminister
-  );
-  const [invoiceNumberError, setInvoiceNumberError] = useState('');
   const [savedInvoice, setSavedInvoice] = useState(editInvoiceData || null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [saving, setSaving] = useState(false);
   const [previewInvoice, setPreviewInvoice] = useState(null);
-  useEffect(() => {
-    if (editInvoiceData || !canAdminister) {
-      setInvoiceNumberLoading(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    setInvoiceNumberLoading(true);
-    setInvoiceNumberError('');
-    setReservedInvoiceNumber(null);
-    fetch('/api/invoice-number', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ depotId: selectedDepotId })
-    })
-      .then(async (response) => {
-        const result = await response.json();
-        if (!response.ok) {
-          throw new Error(result.error || 'ইনভয়েস নম্বর সংরক্ষণ করা যায়নি।');
-        }
-        if (!result?.invoiceNo || !Number.isSafeInteger(result.seqNumber)) {
-          throw new Error('সার্ভার থেকে সঠিক ইনভয়েস নম্বর পাওয়া যায়নি।');
-        }
-        return result;
-      })
-      .then((number) => {
-        if (!cancelled) setReservedInvoiceNumber(number);
-      })
-      .catch((loadError) => {
-        if (!cancelled) setInvoiceNumberError(loadError.message || 'ইনভয়েস নম্বর সংরক্ষণ করা যায়নি।');
-      })
-      .finally(() => {
-        if (!cancelled) setInvoiceNumberLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [canAdminister, editInvoiceData, selectedDepotId]);
-
   const selectedOfficer = officers.find((officer) => officer.id === form.officerId);
   const selectedDealer = dealers.find((dealer) => dealer.id === form.dealerId);
   const selectedDealerName = selectedDealer?.shopName || selectedDealer?.name || '';
@@ -248,9 +205,9 @@ export default function InvoiceGenerator({
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
   const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
-  const reservationMatchesForm = reservedInvoiceNumber
-    && reservedInvoiceNumber.depotId === selectedDepotId;
-  const candidateId = reservationMatchesForm ? reservedInvoiceNumber.invoiceNo : '';
+  const displayedInvoiceNumber = editInvoiceData
+    ? formatInvoiceNumber(editInvoiceData.id)
+    : 'সংরক্ষণের পর নির্ধারিত হবে';
 
   const updateForm = (key, value) => {
     setForm((current) => ({
@@ -380,10 +337,6 @@ export default function InvoiceGenerator({
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
-    if (invoiceNumberLoading || invoiceNumberError) {
-      setError(invoiceNumberError || 'ইনভয়েস নম্বর যাচাই হচ্ছে, একটু অপেক্ষা করুন।');
-      return;
-    }
     const invalidItem = items.some((item) => (
       !item.productId
       || !Number.isSafeInteger(item.cartons)
@@ -413,14 +366,7 @@ export default function InvoiceGenerator({
 
     const nextInvoice = editInvoiceData
       ? { candidateId: editInvoiceData.id, seqNumber: editInvoiceData.seqNumber || 0 }
-      : {
-        candidateId,
-        seqNumber: reservationMatchesForm ? reservedInvoiceNumber.seqNumber : 0
-      };
-    if (!nextInvoice.candidateId) {
-      setError('ইনভয়েস নম্বর সংরক্ষণ না হওয়া পর্যন্ত অপেক্ষা করুন।');
-      return;
-    }
+      : { candidateId: '', seqNumber: 0 };
     const invoice = {
       ...(editInvoiceData || {}),
       id: nextInvoice.candidateId,
@@ -543,7 +489,7 @@ export default function InvoiceGenerator({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">{editInvoiceData ? 'ইনভয়েস সম্পাদনা' : 'নতুন ইনভয়েস'}</h1>
-          <p className="mt-1 text-sm text-slate-500">ইনভয়েস নং: {formatInvoiceNumber(editInvoiceData?.id || candidateId)}</p>
+          <p className="mt-1 text-sm text-slate-500">ইনভয়েস নং: {displayedInvoiceNumber}</p>
         </div>
         <div className="flex gap-2">
           {onCancelEdit && (
@@ -605,13 +551,12 @@ export default function InvoiceGenerator({
 
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       {success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{success}</p>}
-      {invoiceNumberError && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{invoiceNumberError}</p>}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm font-semibold text-slate-700">
             ইনভয়েস নং
-            <input value={formatInvoiceNumber(editInvoiceData?.id || candidateId)} readOnly className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2" />
+            <input value={displayedInvoiceNumber} readOnly className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2" />
           </label>
           <label className="text-sm font-semibold text-slate-700">
             চালান নং
@@ -906,7 +851,7 @@ export default function InvoiceGenerator({
         )}
 
         <div className="flex justify-end gap-3">
-          <button type="submit" disabled={saving || invoiceNumberLoading || Boolean(invoiceNumberError)} className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={saving} className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
             <Printer className="mr-2 inline h-4 w-4" /> প্রিভিউ দেখুন
           </button>
         </div>

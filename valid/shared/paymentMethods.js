@@ -336,3 +336,14 @@ export function normalizePaymentMethod(method) {
   if (value === 'bank' || value.includes('ব্যাংক')) return 'bank';
   return 'cash';
 }
+
+const PAYMENT_METHOD_PRINT_LABELS = Object.freeze({
+  cash: 'নগদ',
+  credit: 'ক্রেডিট',
+  bank: 'ব্যাংক',
+  mobile_banking: 'মোবাইল ব্যাংকিং'
+});
+
+export function getBanglaPaymentMethodLabel(method) {
+  return PAYMENT_METHOD_PRINT_LABELS[normalizePaymentMethod(method)];
+}

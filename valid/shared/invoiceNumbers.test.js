@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DEPOT_CODES, getDepotCode } from './depots.js';
-import { formatDepotInvoiceNumber, parseInvoiceNumber } from './invoiceNumbers.js';
+import {
+  formatDepotInvoiceNumber,
+  getHighestStoredInvoiceSequence,
+  parseInvoiceNumber
+} from './invoiceNumbers.js';
 
 test('all divisional depots map to their invoice number codes with a Rangpur fallback', () => {
   assert.deepEqual(DEPOT_CODES, {
@@ -44,4 +48,14 @@ test('compact depot invoice numbers use four-digit minimum padding and parse leg
     sequence: 1
   });
   assert.equal(parseInvoiceNumber('INV-UNKNOWN'), null);
+});
+
+test('highest stored invoice sequence includes invoice IDs, numbers, and reserved orders', () => {
+  assert.equal(getHighestStoredInvoiceSequence(
+    [
+      { id: 'VAP-2026-0008', invoiceNo: 'INV-CTG-0100' },
+      { id: 'not-an-invoice-number', invoiceNo: '' }
+    ],
+    [{ invoiceNo: 'INV-RNG-0012' }]
+  ), 100);
 });

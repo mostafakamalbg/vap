@@ -5,6 +5,7 @@ import {
   PAYMENT_TYPES,
   canonicalizePaymentType,
   deduplicatePayments,
+  getBanglaPaymentMethodLabel,
   getPaymentAmount,
   isDealerCollection,
   resolvePaymentRecordType,
@@ -153,4 +154,12 @@ test('the first recognized category wins and unknown populated categories are no
     expenseType: 'Depot'
   }), 'office_payment');
   assert.equal(resolvePaymentRecordType({ category: 'unrecognized category' }), '');
+});
+
+test('invoice print payment-method labels are Bangla for every supported method', () => {
+  assert.equal(getBanglaPaymentMethodLabel('cash'), 'নগদ');
+  assert.equal(getBanglaPaymentMethodLabel('credit'), 'ক্রেডিট');
+  assert.equal(getBanglaPaymentMethodLabel('bank'), 'ব্যাংক');
+  assert.equal(getBanglaPaymentMethodLabel('mobile_banking'), 'মোবাইল ব্যাংকিং');
+  assert.equal(getBanglaPaymentMethodLabel('অজানা'), 'নগদ');
 });

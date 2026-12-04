@@ -643,7 +643,7 @@ export function AgroProvider({ children }) {
     setProducts((prevProducts) => applyInvoiceStockChanges(
       prevProducts,
       null,
-      getEffectiveStockInvoice(invoiceToSave)
+      getEffectiveStockInvoice(savedInvoice)
     ));
 
     const damageEntries = createInvoiceDamageLogs(savedInvoice);
