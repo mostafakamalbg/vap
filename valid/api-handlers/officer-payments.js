@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import dbConnect from '../lib/mongodb.js';
-import { BusinessRecord, Dealer } from '../lib/models.js';
+import { Dealer } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { readImageDataUrl } from '../lib/imageData.js';
@@ -19,6 +19,7 @@ import {
   PAYMENT_TYPES,
   resolvePaymentType
 } from '../shared/paymentMethods.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 
 function validDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -92,12 +93,11 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'ডিলার, সঠিক তারিখ/সেশন, অন্তত একটি পেমেন্টের পরিমাণ এবং পেমেন্ট মেথড দিন।' });
     }
 
-    const [dealerRecord, officerRecords] = await Promise.all([
+    const [dealerRecord, officers] = await Promise.all([
       Dealer.findOne({ id: dealerId }).lean(),
-      BusinessRecord.find({ type: 'officers' }).select('data').lean()
+      getOfficerDirectoryRecords()
     ]);
     if (!dealerRecord) return res.status(404).json({ error: 'ডিলার পাওয়া যায়নি।' });
-    const officers = officerRecords.map((record) => record.data).filter(Boolean);
     const dealer = normalizeDealerAssignment(dealerRecord, officers);
     const officer = officers.find((entry) => (
       String(entry.id || entry.officerId || '') === String(user.officerId || '')

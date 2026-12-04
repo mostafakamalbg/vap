@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import dbConnect, { MongoConnectionError } from '../../lib/mongodb.js';
-import { BusinessRecord, User } from '../../lib/models.js';
+import { User } from '../../lib/models.js';
 import { INITIAL_OFFICERS } from '../../src/data/initialData.js';
 import { hashPassword, normalizePhone } from '../../lib/auth.js';
 import { normalizeOfficerCode } from '../../shared/codes.js';
+import { isRemovedOfficerRosterEntry } from '../../shared/officerIdentity.js';
+import { getOfficerDirectoryRecords } from '../../lib/officerDirectory.js';
+import { syncAdminDirectoryRecord } from '../../lib/adminDirectory.js';
 import mongoose from 'mongoose';
 import {
   ASM_ROLE,
@@ -11,7 +14,8 @@ import {
   GENERAL_ADMIN_ROLE,
   RSM_ROLE,
   SO_ROLE,
-  OFFICER_ROLE
+  OFFICER_ROLE,
+  isAdminRole
 } from '../../shared/roles.js';
 
 const ACTIVE_STATUSES = ['active', 'একটিভ', 'এডমিন', 'সুপার এডমিন'];
@@ -92,15 +96,25 @@ export default async function handler(req, res) {
       if (!rsm) return res.status(409).json({ error: 'নির্বাচিত ASM-এর RSM নির্ধারিত নেই।' });
     }
 
-    const savedOfficerRecords = await BusinessRecord.find({ type: 'officers' }).lean();
+    const savedOfficerRecords = await getOfficerDirectoryRecords();
     const savedOfficerRecord = savedOfficerRecords.find((record) => (
-      normalizeOfficerCode(record.data?.code, record.data?.designation) === officerCode
+      normalizeOfficerCode(record.code, record.designation) === officerCode
     ));
     const rosterOfficer = INITIAL_OFFICERS.find((entry) => (
+      !isRemovedOfficerRosterEntry(entry)
+      && (
       normalizeOfficerCode(entry.code) === officerCode
       || normalizeOfficerCode(entry.code, entry.designation) === officerCode
+      )
     ));
-    const listedOfficer = isSalesRole ? savedOfficerRecord?.data || rosterOfficer : null;
+    const listedOfficer = isSalesRole ? savedOfficerRecord || rosterOfficer : null;
+    if (isSalesRole && isRemovedOfficerRosterEntry({
+      name: listedOfficer?.name || requestedName,
+      code: officerCode,
+      designation: listedOfficer?.designation || role
+    })) {
+      return res.status(409).json({ error: 'এই অফিসার পরিচয়টি অপসারিত; নিবন্ধন করা যাবে না।' });
+    }
     const registeredPhone = normalizePhone(listedOfficer?.phone);
     const officerPhoneMismatch = Boolean(listedOfficer && registeredPhone !== phone);
     const existingUsers = await User.find({ officerCode: { $ne: '' } }).select('officerCode').lean();
@@ -113,7 +127,7 @@ export default async function handler(req, res) {
       return res.status(409).json({ error: 'এই ইমেইল বা অফিসার কোড দিয়ে ইতিমধ্যে অ্যাকাউন্ট আছে।' });
     }
 
-    await User.create({
+    const createdUser = await User.create({
       name: listedOfficer?.name || requestedName,
       email,
       passwordHash: await hashPassword(password),
@@ -130,6 +144,7 @@ export default async function handler(req, res) {
       officerPhoneMismatch,
       registeredOfficerPhone: officerPhoneMismatch ? listedOfficer.phone : ''
     });
+    if (isAdminRole(createdUser.role)) await syncAdminDirectoryRecord(createdUser);
     return res.status(201).json({
       message: 'নিবন্ধন সফল। অ্যাডমিন অনুমোদনের পর লগইন করতে পারবেন।',
       officerPhoneMismatch,

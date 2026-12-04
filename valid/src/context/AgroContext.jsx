@@ -38,6 +38,7 @@ import { getDealerNetDue } from '../../shared/dealerLedger';
 import { getOfficerPreviousDueTotal } from '../../shared/officerLedger';
 import { clearMatchingDealerDueFields } from '../../shared/staleDealerDues';
 import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
+import { isRemovedOfficerRosterEntry } from '../../shared/officerIdentity';
 import { getStockInQuantities } from '../../shared/quantityUnits';
 import { STOCK_RECONCILIATION_START_DATE } from '../../shared/stockReconciliation';
 import { normalizeHotlineNumber } from '../../shared/companyContact';
@@ -67,7 +68,10 @@ const isInvoicePaymentRecord = (payment) => (
 );
 
 function normalizeBusinessRecords(type, records, officers = []) {
-  return records.map((record) => {
+  const activeRecords = type === 'officers'
+    ? records.filter((record) => !isRemovedOfficerRosterEntry(record))
+    : records;
+  return activeRecords.map((record) => {
     const normalized = Object.fromEntries(Object.entries(record).map(([key, value]) => (
       [key, normalizeHotlineNumber(value)]
     )));
@@ -931,6 +935,12 @@ export function AgroProvider({ children }) {
       throw new Error('অফিসার নিবন্ধনের অনুমতি নেই।');
     }
     const code = normalizeOfficerCode(officerData.code, officerData.designation);
+    if (isRemovedOfficerRosterEntry({
+      ...officerData,
+      code
+    })) {
+      throw new Error('এই অফিসার পরিচয়টি অপসারিত; নতুন করে সক্রিয় করা যাবে না।');
+    }
     if (!/^(SO|TSO|ASM|RSM)-\d{2,}$/.test(code)) {
       throw new Error('অফিসার কোডের সঠিক ফরম্যাট দিন।');
     }

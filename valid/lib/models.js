@@ -224,6 +224,26 @@ const salesOfficerSchema = new Schema({
 }, flexibleOptions);
 salesOfficerSchema.index({ officerCode: 1 });
 
+const officerDirectorySchema = new Schema({
+  id: { type: String, required: true, unique: true, index: true },
+  code: { type: String, default: '', index: true },
+  name: { type: String, required: true, trim: true },
+  designation: { type: String, default: '' },
+  phone: { type: String, default: '' },
+  territory: { type: String, default: '' },
+  rosterStatus: { type: String, default: 'active' }
+}, { ...flexibleOptions, collection: 'officers' });
+
+const adminDirectorySchema = new Schema({
+  id: { type: String, required: true, unique: true, index: true },
+  accountId: { type: String, required: true, index: true },
+  name: { type: String, required: true, trim: true },
+  email: { type: String, required: true, lowercase: true, trim: true },
+  role: { type: String, required: true },
+  status: { type: String, default: 'active' },
+  phone: { type: String, default: '' }
+}, { ...flexibleOptions, collection: 'admins' });
+
 const dealerSalesTargetSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
   dealerId: { type: String, required: true, index: true },
@@ -283,6 +303,10 @@ export const InvoiceSequence = mongoose.models.InvoiceSequence
   || mongoose.model('InvoiceSequence', invoiceSequenceSchema);
 export const SalesOfficer = mongoose.models.SalesOfficer
   || mongoose.model('SalesOfficer', salesOfficerSchema);
+export const OfficerDirectory = mongoose.models.OfficerDirectory
+  || mongoose.model('OfficerDirectory', officerDirectorySchema);
+export const AdminDirectory = mongoose.models.AdminDirectory
+  || mongoose.model('AdminDirectory', adminDirectorySchema);
 export const DealerSalesTarget = mongoose.models.DealerSalesTarget
   || mongoose.model('DealerSalesTarget', dealerSalesTargetSchema);
 export const MonthlySalesCollection = mongoose.models.MonthlySalesCollection

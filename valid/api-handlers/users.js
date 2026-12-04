@@ -1,8 +1,10 @@
 import dbConnect from '../lib/mongodb.js';
 import mongoose from 'mongoose';
-import { BusinessRecord, User } from '../lib/models.js';
+import { AdminDirectory, BusinessRecord, OfficerDirectory, User } from '../lib/models.js';
 import { authorize, hashPassword } from '../lib/auth.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
+import { isRemovedOfficerRosterEntry } from '../shared/officerIdentity.js';
+import { syncAdminDirectoryRecord } from '../lib/adminDirectory.js';
 import {
   ADMIN_ROLES,
   ASM_ROLE,
@@ -11,6 +13,7 @@ import {
   OFFICER_ROLE,
   RSM_ROLE,
   SO_ROLE,
+  isAdminRole,
   isSalesOfficerRole
 } from '../shared/roles.js';
 
@@ -34,17 +37,33 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const status = req.query?.status === 'active' ? 'active' : 'pending';
-      const users = await User.find({
-        role: { $in: MANAGED_ROLES },
-        status: status === 'active' ? { $in: ACTIVE_STATUSES } : 'pending'
-      })
-        .select('name email role officerId officerCode phone territory rsmId asmId officerPhoneMismatch registeredOfficerPhone createdAt')
-        .sort({ createdAt: 1 })
-        .lean();
-      return res.status(200).json(users.map((user) => ({
+      const [users, adminProfiles] = await Promise.all([
+        User.find({
+          role: { $in: MANAGED_ROLES },
+          status: status === 'active' ? { $in: ACTIVE_STATUSES } : 'pending'
+        })
+          .select('name email role officerId officerCode phone territory rsmId asmId officerPhoneMismatch registeredOfficerPhone createdAt')
+          .sort({ createdAt: 1 })
+          .lean(),
+        AdminDirectory.find({}).lean()
+      ]);
+      const profileByAccount = new Map(adminProfiles.map((profile) => [
+        String(profile.accountId),
+        profile
+      ]));
+      return res.status(200).json(users
+        .filter((user) => !isRemovedOfficerRosterEntry({
+          ...user,
+          code: user.officerCode
+        }))
+        .map((user) => ({
         id: String(user._id),
-        name: user.name,
-        email: user.email,
+        name: isAdminRole(user.role)
+          ? profileByAccount.get(String(user._id))?.name || user.name
+          : user.name,
+        email: isAdminRole(user.role)
+          ? profileByAccount.get(String(user._id))?.email || user.email
+          : user.email,
         role: user.role,
         officerId: user.officerId || '',
         officerCode: user.officerCode,
@@ -80,6 +99,7 @@ export default async function handler(req, res) {
           target.rsmId = null;
           target.asmId = null;
           await target.save();
+          await syncAdminDirectoryRecord(target);
           return res.status(200).json({ message: 'পদবি আপডেট হয়েছে; RSM সংযুক্ত করুন।' });
         }
         if (!mongoose.isValidObjectId(rsmId)) {
@@ -96,6 +116,7 @@ export default async function handler(req, res) {
           target.rsmId = null;
           target.asmId = null;
           await target.save();
+          await syncAdminDirectoryRecord(target);
           return res.status(200).json({ message: 'পদবি আপডেট হয়েছে; ASM সংযুক্ত করুন।' });
         }
         if (!mongoose.isValidObjectId(asmId)) {
@@ -119,6 +140,7 @@ export default async function handler(req, res) {
       target.rsmId = rsm?._id || null;
       target.asmId = asm?._id || null;
       await target.save();
+      await syncAdminDirectoryRecord(target);
       return res.status(200).json({
         message: 'অফিসারের hierarchy সংরক্ষণ হয়েছে।',
         user: {
@@ -167,35 +189,70 @@ export default async function handler(req, res) {
         }
         pendingUser.status = status;
         updatedUser = await pendingUser.save({ session });
+        if (isAdminRole(updatedUser.role)) {
+          await syncAdminDirectoryRecord(updatedUser, { session });
+        }
 
         if (status === 'active' && isSalesOfficerRole(pendingUser.role)) {
           const normalizedCode = normalizeOfficerCode(pendingUser.officerCode);
-          const record = await BusinessRecord.findOne({
-            type: 'officers',
-            $or: [
-              { recordId: pendingUser.officerId },
-              { 'data.id': pendingUser.officerId },
-              { 'data.officerId': pendingUser.officerId },
-              { 'data.code': pendingUser.officerCode },
-              { 'data.code': normalizedCode }
-            ]
-          }).session(session);
+          const [directoryRecord, legacyRecords] = await Promise.all([
+            OfficerDirectory.findOne({
+              $or: [
+                { id: pendingUser.officerId },
+                { code: pendingUser.officerCode },
+                { code: normalizedCode }
+              ]
+            }).session(session).lean(),
+            BusinessRecord.find({
+              type: 'officers',
+              $or: [
+                { recordId: pendingUser.officerId },
+                { 'data.id': pendingUser.officerId },
+                { 'data.officerId': pendingUser.officerId },
+                { 'data.code': pendingUser.officerCode },
+                { 'data.code': normalizedCode }
+              ]
+            }).session(session).select('recordId data').lean()
+          ]);
+          const matchingRecords = [
+            ...(directoryRecord ? [directoryRecord] : []),
+            ...legacyRecords.map((entry) => entry.data)
+          ];
+          if (matchingRecords.some(isRemovedOfficerRosterEntry)) {
+            const error = new Error('This officer identity has been removed from the active roster.');
+            error.statusCode = 409;
+            throw error;
+          }
+          const record = matchingRecords[0];
           const officer = {
-            ...(record?.data || {}),
+            ...(record || {}),
             id: pendingUser.officerId,
             code: pendingUser.officerCode,
             name: pendingUser.name,
-            designation: record?.data?.designation || 'সেলস অফিসার (SO)',
-            territory: record?.data?.territory || '',
+            designation: record?.designation || 'সেলস অফিসার (SO)',
+            territory: record?.territory || '',
             phone: pendingUser.officerPhoneMismatch
               ? pendingUser.registeredOfficerPhone
               : pendingUser.phone,
-            joinDate: record?.data?.joinDate || new Date().toISOString().slice(0, 10)
+            joinDate: record?.joinDate || new Date().toISOString().slice(0, 10)
           };
-          await BusinessRecord.findOneAndUpdate(
-            { type: 'officers', recordId: record?.recordId || officer.id },
-            { $set: { data: officer } },
-            { upsert: true, new: true, session }
+          if (isRemovedOfficerRosterEntry(officer)) {
+            const error = new Error('This officer identity has been removed from the active roster.');
+            error.statusCode = 409;
+            throw error;
+          }
+          await OfficerDirectory.findOneAndUpdate(
+            { id: officer.id },
+            { $set: {
+              id: officer.id,
+              code: officer.code,
+              name: officer.name,
+              designation: officer.designation,
+              territory: officer.territory,
+              phone: officer.phone,
+              rosterStatus: 'active'
+            } },
+            { upsert: true, new: true, session, runValidators: true }
           );
         }
       });

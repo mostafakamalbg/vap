@@ -1,12 +1,12 @@
-import { BusinessRecord, Dealer } from './models.js';
+import { Dealer } from './models.js';
 import { normalizeDealerAssignment } from '../shared/codes.js';
+import { getOfficerDirectoryRecords } from './officerDirectory.js';
 
 export async function getDealersWithOfficerCodes() {
-  const [officerRecords, dealerRecords] = await Promise.all([
-    BusinessRecord.find({ type: 'officers' }).select('data').lean(),
+  const [officers, dealerRecords] = await Promise.all([
+    getOfficerDirectoryRecords(),
     Dealer.find({}).sort({ code: 1 }).lean()
   ]);
-  const officers = officerRecords.map((record) => record.data).filter(Boolean);
   const dealers = dealerRecords.map((dealer) => normalizeDealerAssignment(dealer, officers));
   return { officers, dealers };
 }

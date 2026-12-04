@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mergeOfficerRecords, officerRecordsMatch } from './officerIdentity.js';
+import {
+  isRemovedOfficerIdentity,
+  isRemovedOfficerRosterEntry,
+  mergeOfficerRecords,
+  officerRecordsMatch
+} from './officerIdentity.js';
 
 test('officer records with matching code or ID merge without duplicate names', () => {
   const officers = mergeOfficerRecords([
@@ -94,4 +99,47 @@ test('merging user and officer records preserves display capitalization and targ
 
   assert.equal(officer.name, 'Sales Officer');
   assert.equal(officer.salesTargets['জুলাই - ডিসেম্বর 2026'], 10);
+});
+
+test('only the two exact removed officer identities are excluded from active rosters', () => {
+  assert.equal(isRemovedOfficerRosterEntry({
+    id: 'OFF-SO-02',
+    code: '2',
+    name: 'Basir Ahmed',
+    designation: 'ফিল্ড সেলস অফিসার (FSO)'
+  }), true);
+  assert.equal(isRemovedOfficerIdentity({ rosterStatus: 'removed' }), false);
+  assert.equal(isRemovedOfficerRosterEntry({ rosterStatus: 'removed' }), true);
+  assert.equal(isRemovedOfficerRosterEntry({
+    officerCode: 'SO-00',
+    officerName: 'মোঃ বদিরুল ইসলাম',
+    designation: 'সেলস অফিসার (SO)'
+  }), true);
+
+  assert.equal(isRemovedOfficerRosterEntry({
+    id: 'SO-04',
+    code: '4',
+    name: 'মো: বদিরুল ইসলাম',
+    designation: 'সেলস অফিসার (SO)'
+  }), false);
+  assert.equal(isRemovedOfficerRosterEntry({
+    code: 'SO-04',
+    name: 'মোঃ বদিউল ইসলাম',
+    designation: 'সেলস অফিসার (SO)'
+  }), false);
+  assert.equal(isRemovedOfficerRosterEntry({
+    code: 'ASM-01',
+    name: 'বশির আহাম্মেদ',
+    designation: 'এরিয়া সেলস ম্যানেজার (ASM)'
+  }), false);
+  assert.equal(isRemovedOfficerIdentity({
+    code: 'SO-03',
+    name: 'Basir Ahmed',
+    designation: 'সেলস অফিসার (SO)'
+  }), false);
+  assert.equal(isRemovedOfficerIdentity({
+    code: 'SO-02',
+    name: 'Other Officer',
+    designation: 'সেলস অফিসার (SO)'
+  }), false);
 });

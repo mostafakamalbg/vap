@@ -2,8 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   AdminSeat,
+  AdminDirectory,
+  Dealer,
   DealerSalesTarget,
   InvoiceSequence,
+  OfficerDirectory,
   Order,
   Payment,
   SalesOfficer,
@@ -28,6 +31,14 @@ test('administrator seats are limited to one primary and ten regular accounts', 
   const seatId = AdminSeat.schema.path('_id');
   assert.equal(seatId.options.min, 1);
   assert.equal(seatId.options.max, 11);
+});
+
+test('organization directories use separate MongoDB collections', () => {
+  assert.equal(OfficerDirectory.collection.collectionName, 'officers');
+  assert.equal(AdminDirectory.collection.collectionName, 'admins');
+  assert.equal(Dealer.collection.collectionName, 'dealers');
+  assert.equal(User.collection.collectionName, 'users');
+  assert.equal(AdminDirectory.schema.path('passwordHash'), undefined);
 });
 
 test('invoice sequences support per-depot string keys and a nonnegative atomic counter field', () => {

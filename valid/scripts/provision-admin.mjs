@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import dbConnect from '../lib/mongodb.js';
 import { AdminSeat, User } from '../lib/models.js';
 import { hashPassword } from '../lib/auth.js';
+import { syncAdminDirectoryRecord } from '../lib/adminDirectory.js';
 import {
   ADMIN_ROLE,
   ADMIN_ROLE_VALUES,
@@ -116,6 +117,7 @@ try {
     role,
     status: 'active'
   });
+  await syncAdminDirectoryRecord(createdUser);
   console.log(`${role} account ${email} created. ${ADMIN_SEAT_LIMIT - reservedSeat._id} account slot(s) remain.`);
 } catch (error) {
   if (reservedSeat && !createdUser) await AdminSeat.deleteOne({ _id: reservedSeat._id });

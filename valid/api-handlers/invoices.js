@@ -22,6 +22,7 @@ import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
 import { reserveNextInvoiceNumber } from '../lib/invoiceNumbering.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
@@ -452,19 +453,14 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'নির্বাচিত ডিলার ডেটাবেজে পাওয়া যায়নি।' });
     }
     const officerRecord = input.officerId
-      ? await BusinessRecord.findOne({
-        type: 'officers',
-        $or: [
-          { recordId: String(input.officerId) },
-          { 'data.id': String(input.officerId) },
-          { 'data.officerId': String(input.officerId) }
-        ]
-      }).select('data').lean()
+      ? (await getOfficerDirectoryRecords()).find((record) => (
+        String(record.id || record.officerId || '') === String(input.officerId)
+      ))
       : null;
     if (input.officerId && !officerRecord) {
       return res.status(400).json({ error: 'নির্বাচিত সেলস অফিসার ডেটাবেজে পাওয়া যায়নি।' });
     }
-    const officer = officerRecord?.data;
+    const officer = officerRecord;
     const values = invoiceValues({
       ...input,
       officerId: officer?.id || officer?.officerId || input.officerId,

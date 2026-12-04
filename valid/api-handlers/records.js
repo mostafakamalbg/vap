@@ -1,5 +1,12 @@
 import dbConnect, { isMongoUnavailableError } from '../lib/mongodb.js';
-import { BusinessRecord, Dealer, Invoice, Payment, Product } from '../lib/models.js';
+import {
+  BusinessRecord,
+  Dealer,
+  Invoice,
+  OfficerDirectory,
+  Payment,
+  Product
+} from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import {
   isDealerAssignedToOfficer,
@@ -24,6 +31,10 @@ import {
   resolvePaymentRecordType
 } from '../shared/paymentMethods.js';
 import { dealerHasOfficerPreviousDue } from '../shared/officerLedger.js';
+import {
+  isRemovedOfficerRosterEntry,
+} from '../shared/officerIdentity.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
@@ -51,7 +62,13 @@ const recordTypes = new Set([
   'payments',
   'salesAgreements'
 ]);
-const databaseModels = { products: Product, dealers: Dealer, invoices: Invoice, payments: Payment };
+const databaseModels = {
+  products: Product,
+  officers: OfficerDirectory,
+  dealers: Dealer,
+  invoices: Invoice,
+  payments: Payment
+};
 
 function getRecordId(record, index) {
   return String(record?.id || record?.officerId || record?._id || `${Date.now()}-${index}`);
@@ -144,6 +161,9 @@ export default async function handler(req, res) {
           ))
         ));
         return res.status(200).json(visible);
+      }
+      if (type === 'officers') {
+        return res.status(200).json(await getOfficerDirectoryRecords());
       }
       if (type === 'payments') {
         const conditions = [];
@@ -301,6 +321,9 @@ export default async function handler(req, res) {
 
     const records = req.body;
     if (!Array.isArray(records)) return res.status(400).json({ error: 'Expected an array of records.' });
+    if (type === 'officers' && records.some(isRemovedOfficerRosterEntry)) {
+      return res.status(400).json({ error: 'অপসারিত অফিসারকে সক্রিয় তালিকায় সংরক্ষণ করা যাবে না।' });
+    }
 
     if (type === 'payments') {
       const validTypes = new Set(PAYMENT_TYPES.map((entry) => entry.value));
@@ -338,8 +361,7 @@ export default async function handler(req, res) {
     if (Model) {
       let normalizedRecords = records;
       if (type === 'dealers') {
-        const officerRecords = await BusinessRecord.find({ type: 'officers' }).select('data').lean();
-        const officers = officerRecords.map((record) => record.data).filter(Boolean);
+        const officers = await getOfficerDirectoryRecords();
         normalizedRecords = records.map((record) => normalizeDealerAssignment(record, officers));
       }
       for (const [index, record] of normalizedRecords.entries()) {

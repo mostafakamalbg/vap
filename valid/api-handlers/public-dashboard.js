@@ -8,6 +8,8 @@ import {
   LOGISTIC_OFFICER_ROLE
 } from '../shared/roles.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
+import { isRemovedOfficerRosterEntry } from '../shared/officerIdentity.js';
 
 const ACTIVE_STATUSES = ['active', ...LEGACY_ACTIVE_STATUSES];
 
@@ -36,14 +38,14 @@ export function getOrganizationCounts(users, dealerCount, officerRecords) {
   const staffIdentities = new Set();
   const officerIdentities = new Set();
   const logisticIdentities = new Set();
-  users.forEach((user) => {
+  users.filter((user) => !isRemovedOfficerRosterEntry(user)).forEach((user) => {
     const identity = staffIdentity(user, user._id);
     staffIdentities.add(identity);
     if (HIERARCHY_ROLE_VALUES.includes(user.role)) officerIdentities.add(identity);
     if (user.role === LOGISTIC_OFFICER_ROLE) logisticIdentities.add(identity);
   });
-  officerRecords.forEach((record) => {
-    const officer = record.data || {};
+  officerRecords.filter((record) => !isRemovedOfficerRosterEntry(record)).forEach((record) => {
+    const officer = record.data || record;
     const identity = staffIdentity(officer, record.recordId);
     staffIdentities.add(identity);
     if (officer.designation && /(?:\b(?:rsm|asm|sales officer|so|tso)\b|ফিল্ড|সেলস)/i.test(officer.designation)) {
@@ -65,10 +67,10 @@ export function getOrganizationCounts(users, dealerCount, officerRecords) {
 async function getDashboard(res) {
   const [users, dealerCount, officerRecords, visitCount, approvedOpinions] = await Promise.all([
     User.find({ status: { $in: ACTIVE_STATUSES }, role: { $ne: DEALER_ROLE } })
-      .select('role officerId officerCode email')
+      .select('name role officerId officerCode email')
       .lean(),
     Dealer.countDocuments({}),
-    BusinessRecord.find({ type: 'officers' }).select('recordId data').lean(),
+    getOfficerDirectoryRecords(),
     BusinessRecord.countDocuments({ type: 'publicEngagement', 'data.kind': 'visit' }),
     BusinessRecord.find({ type: 'farmerOpinions', 'data.status': 'approved' })
       .select('recordId data')

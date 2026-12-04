@@ -1,5 +1,5 @@
 import dbConnect from '../lib/mongodb.js';
-import { BusinessRecord, Dealer, Invoice, Payment, SalesOfficer } from '../lib/models.js';
+import { Dealer, Invoice, Payment, SalesOfficer } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
 import { roundAmount } from '../shared/salesReports.js';
@@ -19,7 +19,12 @@ import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
-import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
+import {
+  isRemovedOfficerRosterEntry,
+  mergeOfficerRecords,
+  officerRecordsMatch
+} from '../shared/officerIdentity.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { LEGACY_PAYMENT_RECORD_TYPES } from '../shared/paymentMethods.js';
 import { getOfficerPreviousDueTotal } from '../shared/officerLedger.js';
 
@@ -199,7 +204,7 @@ export default async function handler(req, res) {
       const [storedRecords, officerRecords, dealerRecords, invoices, typedPayments, legacyRecords] = await Promise.all([
         SalesOfficer.find(ownerFilter)
           .sort({ slNo: 1 }).lean(),
-        BusinessRecord.find({ type: 'officers' }).select('data').lean(),
+        getOfficerDirectoryRecords(),
         Dealer.find({}).lean(),
         Invoice.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
         Payment.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
@@ -224,15 +229,19 @@ export default async function handler(req, res) {
       });
       const payments = [...typedPayments, ...legacyPayments];
       const summaries = mergeOfficerRecords([
-        ...storedRecords,
-        ...officerRecords.map((entry) => entry.data || {}),
-        ...scope.users.map((entry) => ({
+        ...storedRecords.filter((record) => !isRemovedOfficerRosterEntry(record)),
+        ...officerRecords,
+        ...scope.users.filter((entry) => !isRemovedOfficerRosterEntry({
+          ...entry,
+          designation: entry.role
+        })).map((entry) => ({
           officerId: entry.officerId,
           officerCode: entry.officerCode,
           officerName: entry.name,
           mobileNo: entry.phone
         }))
-      ]).filter((record) => matchesOfficerScope({
+      ]).filter((record) => !isRemovedOfficerRosterEntry(record))
+        .filter((record) => matchesOfficerScope({
         officerId: record.assignedOfficerId
           || record.officerId
           || record.salesOfficerId
@@ -329,8 +338,8 @@ export default async function handler(req, res) {
       }
 
       try {
-        const officerRecords = await BusinessRecord.find({ type: 'officers' }).select('data').lean();
-        const officer = officerRecords.map((record) => record.data).find((record) => (
+        const officerRecords = await getOfficerDirectoryRecords();
+        const officer = officerRecords.find((record) => (
           (officerId && String(record?.id || record?.officerId || '') === officerId)
           || (officerCode && normalizeOfficerCode(record?.code, record?.designation) === officerCode)
         ));

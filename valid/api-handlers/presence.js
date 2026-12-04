@@ -2,6 +2,7 @@ import dbConnect from '../lib/mongodb.js';
 import { authorize } from '../lib/auth.js';
 import { User } from '../lib/models.js';
 import { ADMIN_ROLES, DEALER_ROLE, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
+import { isRemovedOfficerRosterEntry } from '../shared/officerIdentity.js';
 
 const ONLINE_WINDOW_MS = 90 * 1000;
 const VISIBLE_WINDOW_MS = 5 * 60 * 1000;
@@ -28,8 +29,13 @@ export default async function handler(req, res) {
     const users = await User.find({
       lastActiveAt: { $gte: new Date(now - VISIBLE_WINDOW_MS) },
       role: { $nin: ['Dealer'] }
-    }).select('name role lastActiveAt').sort({ lastActiveAt: -1 }).lean();
-    return res.status(200).json(users.map((entry) => ({
+    }).select('name role officerCode lastActiveAt').sort({ lastActiveAt: -1 }).lean();
+    return res.status(200).json(users
+      .filter((entry) => !isRemovedOfficerRosterEntry({
+        ...entry,
+        code: entry.officerCode
+      }))
+      .map((entry) => ({
       name: entry.name,
       role: entry.role,
       lastActiveAt: entry.lastActiveAt,

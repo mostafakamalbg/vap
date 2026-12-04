@@ -48,7 +48,12 @@ import {
   getOfficerHierarchyMembers,
   matchesOfficerScope
 } from '../shared/hierarchy.js';
-import { mergeOfficerRecords, officerRecordsMatch } from '../shared/officerIdentity.js';
+import {
+  isRemovedOfficerRosterEntry,
+  mergeOfficerRecords,
+  officerRecordsMatch
+} from '../shared/officerIdentity.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { getOfficerPreviousDueByDealer } from '../shared/officerLedger.js';
 import {
   clearMatchingDealerDueFields,
@@ -1068,7 +1073,7 @@ export default async function handler(req, res) {
       ]
     };
     const { values: reportSources, warnings: sourceWarnings } = await settleReportSources([
-      ['officerRecords', BusinessRecord.find({ type: 'officers' }).select('data').lean()],
+      ['officerRecords', getOfficerDirectoryRecords()],
       ['salesOfficerRecords', SalesOfficer.find(ownerMatch).sort({ slNo: 1 }).lean()],
       ['periodInvoices', Invoice.aggregate(invoicePipeline(periodMatch, { openingBalance: period === 'all' }))],
       ['priorInvoices', Invoice.aggregate(invoicePipeline(priorMatch))],
@@ -1198,7 +1203,7 @@ export default async function handler(req, res) {
       ...reportOrders
     ]);
     const roster = mergeOfficerRecords([
-      ...officerRecords.map((record) => record.data),
+      ...officerRecords,
       ...salesOfficerRecords,
       ...activityRoster,
       ...userRoster.map((entry) => ({
@@ -1217,14 +1222,16 @@ export default async function handler(req, res) {
       }))
     ]);
 
-    const filteredRoster = roster.filter((officer) => (
+    const filteredRoster = roster
+      .filter((officer) => !isRemovedOfficerRosterEntry(officer))
+      .filter((officer) => (
       matchesOfficerScope({
         officerId: officer.id || officer.officerId,
         officerCode: officer.code || officer.officerCode,
         officerName: officer.name || officer.officerName
       }, scope)
       && (!selectedAsm || hierarchyUsers.some((entry) => matchesHierarchyUser(officer, entry)))
-    ));
+      ));
     const rows = filteredRoster.map((officer, index) => {
       const periodOfficerInvoices = periodInvoices.filter((row) => officerMatches(row._id, officer));
       const priorOfficerInvoices = priorInvoices.filter((row) => officerMatches(row._id, officer));

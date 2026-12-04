@@ -1,12 +1,34 @@
 import { normalizeOfficerCode } from './codes.js';
 import { isHierarchyRole } from './roles.js';
 
+const REMOVED_OFFICER_IDENTITIES = new Set([
+  'basir ahmed|SO-02',
+  'মোঃ বদিরুল ইসলাম|SO-00'
+]);
+
 function normalizeName(value) {
   return String(value || '')
     .normalize('NFKC')
     .trim()
     .replace(/\s+/g, ' ')
     .toLocaleLowerCase();
+}
+
+export function isRemovedOfficerIdentity(record) {
+  if (!record || typeof record !== 'object') return false;
+  const name = normalizeName(
+    record.name || record.officerName || record.fullName
+  );
+  const code = normalizeOfficerCode(
+    record.code || record.officerCode || record.id || record.officerId,
+    record.designation || record.roleDesignation
+  ).replace(/^FSO-/, 'SO-');
+  return REMOVED_OFFICER_IDENTITIES.has(`${name}|${code}`);
+}
+
+export function isRemovedOfficerRosterEntry(record) {
+  return Boolean(record && typeof record === 'object'
+    && (record.rosterStatus === 'removed' || isRemovedOfficerIdentity(record)));
 }
 
 function getIdentity(record) {

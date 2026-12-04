@@ -1,6 +1,9 @@
 import dbConnect, { isMongoUnavailableError } from '../lib/mongodb.js';
 import { authorize } from '../lib/auth.js';
-import { BusinessRecord, SalesOfficer, User } from '../lib/models.js';
+import {
+  SalesOfficer,
+  User
+} from '../lib/models.js';
 import {
   ACTIVE_USER_STATUS_REGEX,
   ADMIN_ROLES,
@@ -12,7 +15,8 @@ import {
 } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { matchesOfficerScope } from '../shared/hierarchy.js';
-import { mergeOfficerRecords } from '../shared/officerIdentity.js';
+import { mergeOfficerRecords, isRemovedOfficerRosterEntry } from '../shared/officerIdentity.js';
+import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
 
 export default async function handler(req, res) {
@@ -26,8 +30,8 @@ export default async function handler(req, res) {
   if (!user) return;
 
   try {
-    const [businessRecords, salesRecords, users] = await Promise.all([
-      BusinessRecord.find({ type: 'officers' }).select('data').lean(),
+    const [directoryRecords, salesRecords, users] = await Promise.all([
+      getOfficerDirectoryRecords(),
       SalesOfficer.find({}).sort({ slNo: 1 }).lean(),
       User.find({
         role: { $regex: HIERARCHY_ROLE_REGEX },
@@ -38,8 +42,8 @@ export default async function handler(req, res) {
     ]);
 
     const officers = mergeOfficerRecords([
-      ...businessRecords.map((record) => record.data),
-      ...salesRecords.map((record) => ({
+      ...directoryRecords,
+      ...salesRecords.filter((record) => !isRemovedOfficerRosterEntry(record)).map((record) => ({
         id: record.officerId,
         officerId: record.officerId,
         code: record.officerCode,
@@ -49,7 +53,10 @@ export default async function handler(req, res) {
         phone: record.mobileNo,
         mobileNo: record.mobileNo
       })),
-      ...users.map((record) => ({
+      ...users.filter((record) => !isRemovedOfficerRosterEntry({
+        ...record,
+        designation: normalizeRole(record.role)
+      })).map((record) => ({
         id: record.officerId || String(record._id),
         officerId: record.officerId,
         code: record.officerCode,
@@ -66,6 +73,7 @@ export default async function handler(req, res) {
       }))
     ])
       .filter((officer) => officer.name)
+      .filter((officer) => !isRemovedOfficerRosterEntry(officer))
       .map((officer) => ({
         ...officer,
         annualSalesTarget: getOfficerSalesTarget(officer, 'ALL')
