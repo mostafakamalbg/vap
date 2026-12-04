@@ -21,7 +21,12 @@ import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { sortProductsByCode, sortProductItemsByInventory } from '../shared/productSorting.js';
-import { DEFAULT_DEPOT_ID, isValidDepotId, resolveRecordDepotId } from '../shared/depots.js';
+import {
+  DEFAULT_DEPOT_ID,
+  getDepotCode,
+  isValidDepotId,
+  resolveRecordDepotId
+} from '../shared/depots.js';
 
 async function loadOrderItems(requestedItems, session = null) {
   if (!Array.isArray(requestedItems) || requestedItems.length < 1 || requestedItems.length > 50) {
@@ -130,6 +135,7 @@ export default async function handler(req, res) {
             invoiceNo: number.invoiceNo,
             seqNumber: number.seqNumber,
             depotId,
+            depotCode: number.depotCode,
             date,
             session: invoiceSession,
             dealerId: dealer.id,
@@ -259,6 +265,7 @@ export default async function handler(req, res) {
           const invoiceValues = {
             id: pendingOrder.invoiceNo,
             invoiceNo: pendingOrder.invoiceNo,
+            depotCode: pendingOrder.depotCode || getDepotCode(resolveRecordDepotId(pendingOrder)),
             seqNumber: pendingOrder.seqNumber,
             depotId: resolveRecordDepotId(pendingOrder),
             date: pendingOrder.date,

@@ -25,6 +25,7 @@ import { reserveNextInvoiceNumber } from '../lib/invoiceNumbering.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getDepotCode,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -480,6 +481,7 @@ export default async function handler(req, res) {
       const number = await reserveNextInvoiceNumber(values.depotId);
       values.id = number.id;
       values.invoiceNo = number.invoiceNo;
+      values.depotCode = number.depotCode;
       values.seqNumber = number.seqNumber;
     }
     const productCatalog = sortProductsByCode(await Product.find({}).lean());

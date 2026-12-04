@@ -30,7 +30,7 @@ test('administrator seats are limited to one primary and ten regular accounts', 
   assert.equal(seatId.options.max, 11);
 });
 
-test('invoice sequences use a shared string key and a nonnegative atomic counter field', () => {
+test('invoice sequences support per-depot string keys and a nonnegative atomic counter field', () => {
   assert.equal(InvoiceSequence.schema.path('_id').instance, 'String');
   assert.equal(InvoiceSequence.schema.path('sequence').instance, 'Number');
   assert.equal(InvoiceSequence.schema.path('sequence').options.min, 0);

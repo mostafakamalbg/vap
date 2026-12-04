@@ -11,7 +11,6 @@
     "preview": "vite preview",
     "provision:admin": "node --env-file-if-exists=.env scripts/provision-admin.mjs",
     "cleanup:lion-traders-stale-dues": "node --env-file-if-exists=.env scripts/cleanup-lion-traders-stale-dues.mjs",
-    "set:invoice-sequence-3074": "node --env-file-if-exists=.env scripts/set-invoice-sequence-3074.mjs",
     "cleanup:legacy-sessions": "node --env-file-if-exists=.env scripts/cleanup-legacy-sessions.mjs",
     "backfill:rangpur-invoice-numbers": "node --env-file-if-exists=.env scripts/backfill-rangpur-invoice-numbers.mjs"
   },
