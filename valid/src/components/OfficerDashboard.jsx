@@ -11,9 +11,11 @@ import {
 import { getPackageQuantityUnit } from '../../shared/quantityUnits';
 import { getInvoicePackageCount, getItemPackageCount } from '../../shared/invoiceCartons';
 import {
-  sortSessionsOldestFirst
+  getInvoiceSessionForDate,
+  INVOICE_SESSIONS,
+  sortSessionsNewestFirst
 } from '../../shared/sessions';
-import { getOfficerSalesTarget, OFFICER_TARGET_SESSIONS } from '../../shared/officerSalesTargets';
+import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
 import { getOfficerPreviousDueByDealer } from '../../shared/officerLedger';
 import { officerRecordsMatch } from '../../shared/officerIdentity';
@@ -230,12 +232,22 @@ export default function OfficerDashboard() {
     }
   }, [availableDealers, dealerId]);
   const sessions = useMemo(
-    () => sortSessionsOldestFirst([
-      ...OFFICER_TARGET_SESSIONS,
+    () => sortSessionsNewestFirst([
+      ...INVOICE_SESSIONS,
       ...salesInvoices.map((invoice) => invoice.session).filter(Boolean),
-      ...dashboardMonthlyReports.map((report) => report.session).filter(Boolean)
+      ...dashboardMonthlyReports.map((report) => report.session).filter(Boolean),
+      ...availableDealers.flatMap((dealer) => [
+        dealer.previousDueSession,
+        dealer.lastSessionDueSession,
+        ...(Array.isArray(dealer.previousDueHistory)
+          ? dealer.previousDueHistory.flatMap((entry) => [
+            entry?.session,
+            getInvoiceSessionForDate(entry?.date)
+          ])
+          : [])
+      ].filter(Boolean))
     ]),
-    [dashboardMonthlyReports, salesInvoices]
+    [availableDealers, dashboardMonthlyReports, salesInvoices]
   );
   const months = useMemo(
     () => [...new Set([
