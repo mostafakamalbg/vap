@@ -1964,3 +1964,25 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
     display: none !important;
   }
 }
+
+@media print {
+  body.print-payment-only .dealer-ledger-print,
+  body.print-payment-only .dealer-ledger-print * {
+    visibility: hidden !important;
+  }
+
+  body.print-payment-only .dealer-posting-print-sheet,
+  body.print-payment-only .dealer-posting-print-sheet * {
+    visibility: visible !important;
+  }
+
+  body.print-payment-only .dealer-posting-print-sheet {
+    position: fixed !important;
+    inset: 0 !important;
+    display: block !important;
+    width: 100% !important;
+    padding: 1rem !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+}

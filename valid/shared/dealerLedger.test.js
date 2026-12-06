@@ -152,3 +152,31 @@ test('approved dealer discount entries reduce the main ledger balance without co
   assert.equal(transactions.find((entry) => entry.id === 'payment-discount').credit, 25);
   assert.equal(getDealerCollectionAmount([], [payment]), 0);
 });
+
+test('malformed payment rows and dates do not crash ledger calculations', () => {
+  const transactions = getDealerLedgerTransactions({
+    openingDue: 100,
+    invoices: [
+      null,
+      { id: 'INV-1', date: { invalid: true }, invoiceType: 'regular', grandTotal: 300 }
+    ],
+    payments: [
+      null,
+      { id: 'PAY-BAD', date: { invalid: true }, amount: 'not-a-number', paymentMethod: { invalid: true } },
+      { id: 'PAY-OK', date: '2026-03-10', amount: '25', paymentMethod: 'bank' }
+    ]
+  });
+
+  assert.equal(transactions.find((entry) => entry.id === 'invoice-INV-1').date, '');
+  assert.equal(transactions.find((entry) => entry.id === 'payment-PAY-BAD').date, '');
+  assert.equal(transactions.find((entry) => entry.id === 'payment-PAY-BAD').credit, 0);
+  assert.equal(transactions.at(-1).balance, 375);
+  assert.equal(transactions.every((entry) => Number.isFinite(entry.balance)), true);
+});
+
+test('collection totals safely ignore null and malformed entries', () => {
+  assert.equal(getDealerCollectionAmount(
+    [null, { id: 'INV-1', paidAmount: 'not-a-number' }],
+    [null, { amount: 'not-a-number' }]
+  ), 0);
+});

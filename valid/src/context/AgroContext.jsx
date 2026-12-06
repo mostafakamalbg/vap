@@ -990,7 +990,9 @@ export function AgroProvider({ children }) {
     if (!dealer) return null;
 
     const openingDue = Number(dealer.lastSessionDue ?? dealer.openingDue) || 0;
-    const dealerInvoices = invoices.filter((inv) => inv.dealerId === dealer.id || inv.dealerCode === dealer.code);
+    const dealerInvoices = (Array.isArray(invoices) ? invoices : [])
+      .filter((record) => record && typeof record === 'object' && !Array.isArray(record))
+      .filter((inv) => inv.dealerId === dealer.id || inv.dealerCode === dealer.code);
     
     // Total purchases from regular invoices
     const regularInvoices = dealerInvoices.filter(isSalesInvoice);
@@ -1003,9 +1005,11 @@ export function AgroProvider({ children }) {
       0
     ));
 
-    const dealerPayments = deduplicatePayments(payments.filter((p) => (
-      p.dealerId === dealer.id || p.dealerName === dealer.shopName
-    )));
+    const dealerPayments = deduplicatePayments(
+      (Array.isArray(payments) ? payments : [])
+        .filter((record) => record && typeof record === 'object' && !Array.isArray(record))
+        .filter((p) => p.dealerId === dealer.id || p.dealerName === dealer.shopName)
+    );
     const totalPaid = roundCurrency(dealerPayments
       .filter(isDealerBalanceCredit)
       .reduce((acc, curr) => acc + getPaymentAmount(curr), 0));

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { getInvoiceSalesAmount } from '../../shared/invoiceTotals';
-import { deduplicatePayments, isDealerBalanceCredit } from '../../shared/paymentMethods';
+import { deduplicatePayments, getPaymentAmount, isDealerBalanceCredit } from '../../shared/paymentMethods';
 import { getDealerLedgerTransactions, getDealerNetDue } from '../../shared/dealerLedger';
 import { toBnCurrency, toBnDate } from '../utils/bengali';
 
@@ -25,16 +25,23 @@ export default function DealerLedgerPortal() {
 
   const summary = useMemo(() => {
     if (!ledger) return null;
-    const regularInvoices = (ledger.invoices || []).filter((invoice) => (
+    const dealer = ledger.dealer && typeof ledger.dealer === 'object' && !Array.isArray(ledger.dealer)
+      ? ledger.dealer
+      : {};
+    const invoices = (Array.isArray(ledger.invoices) ? ledger.invoices : [])
+      .filter((record) => record && typeof record === 'object' && !Array.isArray(record));
+    const payments = (Array.isArray(ledger.payments) ? ledger.payments : [])
+      .filter((record) => record && typeof record === 'object' && !Array.isArray(record));
+    const regularInvoices = invoices.filter((invoice) => (
       !invoice.invoiceType || invoice.invoiceType === 'regular'
     ));
-    const returns = (ledger.invoices || []).filter((invoice) => invoice.invoiceType === 'dealer_return');
+    const returns = invoices.filter((invoice) => invoice.invoiceType === 'dealer_return');
     const purchases = regularInvoices.reduce((sum, invoice) => sum + getInvoiceSalesAmount(invoice), 0);
     const returnAmount = returns.reduce((sum, invoice) => sum + Math.abs(getInvoiceSalesAmount(invoice)), 0);
-    const paidAmount = deduplicatePayments(ledger.payments || []).filter(isDealerBalanceCredit)
-      .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+    const paidAmount = deduplicatePayments(payments).filter(isDealerBalanceCredit)
+      .reduce((sum, payment) => sum + getPaymentAmount(payment), 0);
     const due = getDealerNetDue({
-      openingDue: ledger.dealer.openingDue,
+      openingDue: dealer.openingDue,
       totalBillAmount: purchases,
       totalReturnAmount: returnAmount,
       totalPaidAmount: paidAmount
@@ -44,10 +51,11 @@ export default function DealerLedgerPortal() {
       returnAmount,
       paidAmount,
       due,
+      dealer,
       transactions: getDealerLedgerTransactions({
-        ...ledger.dealer,
-        invoices: ledger.invoices,
-        payments: ledger.payments
+        ...dealer,
+        invoices,
+        payments
       }).reverse()
     };
   }, [ledger]);
@@ -65,7 +73,7 @@ export default function DealerLedgerPortal() {
         <>
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['প্রারম্ভিক বকেয়া', ledger.dealer.openingDue],
+              ['প্রারম্ভিক বকেয়া', summary.dealer.openingDue],
               ['মোট বিক্রয়', summary.purchases],
               ['মোট আদায়', summary.paidAmount],
               [summary.due < 0 ? 'অগ্রিম / ক্রেডিট' : 'বর্তমান বকেয়া', Math.abs(summary.due)]

@@ -13,6 +13,19 @@ function amountOrZero(value) {
   return Number.isFinite(amount) ? Math.round(amount) : 0;
 }
 
+function getRecords(value) {
+  return Array.isArray(value)
+    ? value.filter((record) => record && typeof record === 'object' && !Array.isArray(record))
+    : [];
+}
+
+function getDateValue(value) {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? '' : value.toISOString();
+  }
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+}
+
 export function getDealerNetDue({
   openingDue,
   totalBillAmount,
@@ -32,7 +45,7 @@ function getLinkedInvoiceId(payment) {
 }
 
 export function getDealerCollectionAmount(invoices = [], payments = []) {
-  const salesInvoices = invoices.filter((invoice) => (
+  const salesInvoices = getRecords(invoices).filter((invoice) => (
     !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));
   const invoiceById = new Map(salesInvoices.map((invoice) => [
@@ -47,7 +60,7 @@ export function getDealerCollectionAmount(invoices = [], payments = []) {
 
   let standalonePayments = 0;
   const linkedPaymentsByInvoice = new Map();
-  deduplicatePayments(payments).filter(isDealerCollection).forEach((payment) => {
+  deduplicatePayments(getRecords(payments)).filter(isDealerCollection).forEach((payment) => {
     const amount = Math.abs(amountOrZero(getPaymentAmount(payment)));
     if (!amount) return;
     const linkedInvoiceId = getLinkedInvoiceId(payment);
@@ -88,7 +101,7 @@ export function getDealerLedgerTransactions(summary = {}) {
     });
   }
 
-  (summary.invoices || []).forEach((invoice) => {
+  getRecords(summary.invoices).forEach((invoice) => {
     if (['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)) return;
     const grandTotal = Number(invoice.grandTotal);
     const totalAmount = Number(invoice.totalAmount);
@@ -100,8 +113,8 @@ export function getDealerLedgerTransactions(summary = {}) {
     const isCredit = invoice.invoiceType === 'dealer_return' || signedInvoiceAmount < 0;
     addTransaction({
       id: `invoice-${invoice.id}`,
-      date: invoice.date || '',
-      reference: invoice.id || '—',
+      date: getDateValue(invoice.date),
+      reference: String(invoice.id || '—'),
       sourceType: 'invoice',
       source: invoice,
       description: isCredit ? 'পণ্য ফেরত / ক্রেডিট' : 'বিক্রয় চালান',
@@ -111,7 +124,7 @@ export function getDealerLedgerTransactions(summary = {}) {
     });
   });
 
-  deduplicatePayments(summary.payments || []).forEach((payment, index) => {
+  deduplicatePayments(getRecords(summary.payments)).forEach((payment, index) => {
     if (!isDealerBalanceCredit(payment)) return;
     const paymentType = canonicalizePaymentType(
       resolvePaymentRecordType(payment) || payment.paymentType
@@ -120,8 +133,8 @@ export function getDealerLedgerTransactions(summary = {}) {
       || 'অফিস পেমেন্ট';
     addTransaction({
       id: `payment-${payment.id || index}`,
-      date: payment.date || '',
-      reference: payment.sourceInvoiceId || payment.reference || 'জমার রশিদ',
+      date: getDateValue(payment.date),
+      reference: String(payment.sourceInvoiceId || payment.reference || 'জমার রশিদ'),
       sourceType: 'payment',
       source: payment,
       description: paymentLabel,
