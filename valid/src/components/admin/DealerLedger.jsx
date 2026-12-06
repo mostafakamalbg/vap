@@ -30,6 +30,7 @@ import {
   getBanglaPaymentMethodLabel,
   isDealerBalanceCredit,
   normalizePaymentMethod,
+  normalizePaymentType,
   getPaymentAmount,
   resolvePaymentRecordType
 } from '../../../shared/paymentMethods';
