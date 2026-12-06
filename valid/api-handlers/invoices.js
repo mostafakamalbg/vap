@@ -166,7 +166,7 @@ export function invoiceValues(body) {
   };
 }
 
-function getInvoicePaymentValues(invoice) {
+function getInvoicePaymentValues(invoice, paymentDetails = {}) {
   return {
     id: `PAY-INVOICE-${invoice.id}`,
     invoiceId: String(invoice.id),
@@ -182,16 +182,21 @@ function getInvoicePaymentValues(invoice) {
     officerCode: invoice.officerCode,
     officerName: invoice.officerName,
     amount: roundCurrency(invoice.paidAmount),
-    paymentMethod: invoice.paymentMethod,
-    reference: `চালান #${invoice.id}`,
-    receivedBy: invoice.officerCode ? `অফিসার কোড ${invoice.officerCode}` : 'ক্যাশিয়ার',
-    note: `ইনভয়েস #${invoice.id} এর বিপরীতে পরিশোধ`
+    paymentMethod: paymentDetails.paymentMethod || invoice.paymentMethod,
+    reference: paymentDetails.reference || `চালান #${invoice.id}`,
+    receivedBy: paymentDetails.receivedBy
+      || (invoice.officerCode ? `অফিসার কোড ${invoice.officerCode}` : 'ক্যাশিয়ার'),
+    note: paymentDetails.note || `ইনভয়েস #${invoice.id} এর বিপরীতে পরিশোধ`
   };
 }
 
-export async function syncInvoicePayment(invoice, session, { strictInvoiceIdentity = false } = {}) {
+export async function syncInvoicePayment(
+  invoice,
+  session,
+  { strictInvoiceIdentity = false, paymentDetails = {} } = {}
+) {
   const options = transactionOptions(session);
-  const paymentValues = getInvoicePaymentValues(invoice);
+  const paymentValues = getInvoicePaymentValues(invoice, paymentDetails);
   const paymentFilter = { id: paymentValues.id };
   let existingPaymentQuery = Payment.findOne(paymentFilter).select('id');
   if (session) existingPaymentQuery = existingPaymentQuery.session(session);

@@ -25,12 +25,10 @@ import {
 import {
   PAYMENT_METHODS,
   PAYMENT_TYPES,
-  LEDGER_PAYMENT_TYPES,
   canonicalizePaymentType,
   deduplicatePayments,
   isDealerBalanceCredit,
   normalizePaymentMethod,
-  normalizePaymentType,
   resolvePaymentRecordType
 } from '../../../shared/paymentMethods';
 import { getDealerLedgerTransactions } from '../../../shared/dealerLedger';
@@ -48,11 +46,7 @@ import { readJsonResponse } from '../../utils/api';
 import { mergeOfficerRecords } from '../../../shared/officerIdentity';
 import { getOfficerHierarchyMembers } from '../../../shared/hierarchy';
 import { formatBDNumber } from '../../utils/bengali';
-
-const createPaymentEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
-  paymentType: value,
-  amount: '0'
-}));
+import DealerTransactionPosting from '../DealerTransactionPosting';
 
 const OFFICER_REFERENCE_FIELDS = [
   'userId',
@@ -231,18 +225,6 @@ function createOfficerFilteredSummary(summary, officers) {
   };
 }
 
-const createPaymentForm = (dealerId = '', officerId = '') => ({
-  date: getBangladeshBusinessDate(),
-  session: getInvoiceSessionForDate(getBangladeshBusinessDate()),
-  dealerId,
-  officerId,
-  paymentMethod: 'cash',
-  reference: '',
-  receivedBy: 'ক্যাশিয়ার, নিশিন্দারা বগুড়া',
-  note: '',
-  entries: createPaymentEntries()
-});
-
 const createPreviousDueForm = () => {
   const date = getBangladeshBusinessDate();
   return {
@@ -317,6 +299,7 @@ export default function DealerLedger() {
   const [searchTerm, setSearchTerm] = useState('');
   const [showAddDealerModal, setShowAddDealerModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentDealerId, setPaymentDealerId] = useState('');
   const [showPreviousDueModal, setShowPreviousDueModal] = useState(false);
   const [previousDueForm, setPreviousDueForm] = useState(createPreviousDueForm);
   const [previousDueError, setPreviousDueError] = useState('');
@@ -424,11 +407,6 @@ export default function DealerLedger() {
     ledgerTriggerRef.current?.focus();
   }, [selectedDealerForLedgerId]);
 
-  // Payment Form State
-  const [paymentForm, setPaymentForm] = useState(() => (
-    createPaymentForm(dealers[0]?.id || '', officers[0]?.id || '')
-  ));
-
   // New Dealer Form State
   const [newDealerForm, setNewDealerForm] = useState({
     code: '',
@@ -509,13 +487,7 @@ export default function DealerLedger() {
   // Open Payment modal for specific dealer
   const handleOpenPayment = (dealerId) => {
     if (!dealerId) return;
-    const d = dealers.find((dl) => dl.id === dealerId);
-    const form = createPaymentForm(
-      dealerId,
-      findDealerOfficer(d, availableOfficers)?.id || ''
-    );
-    form.reference = `MR-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    setPaymentForm(form);
+    setPaymentDealerId(dealerId);
     setShowPaymentModal(true);
   };
 
@@ -586,72 +558,57 @@ export default function DealerLedger() {
     }
   };
 
-  // Submit Payment
-  const handlePaymentSubmit = async (e) => {
-    e.preventDefault();
-    const invalidEntry = paymentForm.entries.some((entry) => (
-      !Number.isFinite(Number(entry.amount)) || Number(entry.amount) < 0
-    ));
-    const entriesToSave = paymentForm.entries.filter((entry) => Number(entry.amount) > 0);
-    if (!paymentForm.officerId) {
-      alert('দায়িত্বপ্রাপ্ত অফিসার নির্বাচন করুন।');
-      return;
-    }
-    if (!paymentForm.session) {
-      alert('সেশন নির্বাচন করুন।');
-      return;
-    }
-    if (invalidEntry || !entriesToSave.length) {
-      alert('অন্তত একটি পেমেন্টের পরিমাণ শূন্যের বেশি দিন।');
-      return;
+  const handleUnifiedPaymentSubmit = async (form, cashInvoice) => {
+    const dealer = dealers.find((item) => item.id === form.dealerId);
+    const paymentOfficer = availableOfficers.find((item) => item.id === form.officerId);
+    if (!dealer || !paymentOfficer) throw new Error('ডিলার ও দায়িত্বপ্রাপ্ত অফিসার নির্বাচন করুন।');
+    const entriesToSave = form.entries.filter((entry) => Number(entry.amount) > 0);
+
+    if (cashInvoice) {
+      const officePayment = entriesToSave.find((entry) => entry.paymentType === 'office_payment');
+      await readJsonResponse(await fetch('/api/payments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          invoiceDuePayment: {
+            invoiceId: cashInvoice.id,
+            invoiceNumber: cashInvoice.invoiceNo || cashInvoice.invoiceNumber || cashInvoice.id,
+            depotId: cashInvoice.depotId,
+            officerId: form.officerId,
+            amount: Number(officePayment?.amount),
+            dealerId: form.dealerId,
+            session: form.session,
+            paymentMethod: form.paymentMethod,
+            reference: form.reference,
+            receivedBy: form.receivedBy,
+            note: form.note
+          }
+        })
+      }));
+      await Promise.all([
+        refreshSharedRecords('invoices'),
+        refreshSharedRecords('payments')
+      ]);
+      return `${dealer.shopName}-এর ক্যাশ ইনভয়েসের বকেয়া ও মূল লেজার একসঙ্গে হালনাগাদ হয়েছে।`;
     }
 
-    const d = dealers.find((dl) => dl.id === paymentForm.dealerId);
-    if (!d) {
-      alert('ডিলার নির্বাচন করুন।');
-      return;
-    }
-    const o = availableOfficers.find((of) => of.id === paymentForm.officerId);
-    if (!o) {
-      alert('দায়িত্বপ্রাপ্ত অফিসার নির্বাচন করুন।');
-      return;
-    }
-
-    const newPayments = entriesToSave.map((entry) => {
-      const paymentType = normalizePaymentType(entry.paymentType);
-      return {
-        date: paymentForm.date,
-        session: paymentForm.session,
-        paymentType,
-        dealerId: paymentForm.dealerId,
-        dealerName: d?.shopName || 'ডিলার',
-        officerId: paymentForm.officerId,
-        officerCode: o?.code || '',
-        officerName: o?.name || 'অফিসার',
-        amount: Math.round(Number(entry.amount)),
-        paymentMethod: paymentForm.paymentMethod,
-        reference: paymentForm.reference || 'নগদ রসিদ',
-        receivedBy: paymentForm.receivedBy,
-        note: paymentForm.note || PAYMENT_TYPES.find((type) => type.value === paymentType)?.label || ''
-      };
-    });
-    try {
-      await addDealerPayment(newPayments);
-    } catch (error) {
-      window.alert(error.message);
-      return;
-    }
-
-    const total = Math.round(entriesToSave.reduce((sum, entry) => sum + Number(entry.amount), 0));
-    window.alert(`${d?.shopName || 'ডিলার'}-এর ${entriesToSave.length}টি পেমেন্ট পোস্টিং, মোট ৳${formatBDNumber(total)} সংরক্ষণ হয়েছে।`);
-    const resetForm = createPaymentForm(
-      paymentForm.dealerId,
-      findDealerOfficer(d, availableOfficers)?.id || ''
-    );
-    resetForm.reference = `MR-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
-    setPaymentForm(resetForm);
-    setSuccessMsg(`${d?.shopName || 'ডিলার'}-এর পেমেন্ট সংরক্ষণ হয়েছে।`);
-    setTimeout(() => setSuccessMsg(''), 4500);
+    const newPayments = entriesToSave.map((entry) => ({
+      date: form.date,
+      session: form.session,
+      paymentType: entry.paymentType,
+      dealerId: form.dealerId,
+      dealerName: dealer.shopName || 'ডিলার',
+      officerId: form.officerId,
+      officerCode: paymentOfficer.code || '',
+      officerName: paymentOfficer.name || 'অফিসার',
+      amount: Math.round(Number(entry.amount)),
+      paymentMethod: form.paymentMethod,
+      reference: form.reference || 'নগদ রসিদ',
+      receivedBy: form.receivedBy,
+      note: form.note || PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label || ''
+    }));
+    await addDealerPayment(newPayments);
+    return `${dealer.shopName}-এর ${entriesToSave.length}টি পেমেন্ট পোস্টিং সংরক্ষণ হয়েছে।`;
   };
 
   const handlePreviousDueSubmit = async (event) => {
@@ -1068,199 +1025,30 @@ export default function DealerLedger() {
       {/* MODAL 1: Payment Collection */}
       {showPaymentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center border-b border-slate-200 pb-3">
-              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <CreditCard className="w-5 h-5 text-emerald-700" />
-                ডিলার লেনদেন / আয়-ব্যয় পোস্টিং
-              </h3>
-              <button onClick={() => setShowPaymentModal(false)} className="text-slate-400 hover:text-slate-600">
-                <X className="w-5 h-5" />
+          <div className="w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+            <div className="mb-3 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowPaymentModal(false)}
+                className="rounded bg-white px-3 py-2 text-sm font-bold text-slate-700 shadow"
+              >
+                বন্ধ করুন
               </button>
             </div>
-
-            <form onSubmit={handlePaymentSubmit} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">তারিখ</label>
-                  <input
-                    type="date"
-                    value={paymentForm.date}
-                    onChange={(e) => setPaymentForm({
-                      ...paymentForm,
-                      date: e.target.value,
-                      session: getInvoiceSessionForDate(e.target.value)
-                    })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">সেশন *</label>
-                  <select
-                    required
-                    value={paymentForm.session}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, session: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                  >
-                    <option value="">সেশন নির্বাচন করুন</option>
-                    {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">ডিলার নির্বাচন</label>
-                  <select
-                    required
-                    value={paymentForm.dealerId}
-                    onChange={(e) => {
-                      const dealerId = e.target.value;
-                      const dealer = dealers.find((item) => item.id === dealerId);
-                      const assignedOfficer = findDealerOfficer(dealer, availableOfficers);
-                      setPaymentForm((previous) => ({
-                        ...previous,
-                        dealerId,
-                        officerId: assignedOfficer?.id || (
-                          availableOfficers.some((officer) => officer.id === previous.officerId)
-                            ? previous.officerId
-                            : ''
-                        )
-                      }));
-                    }}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs font-semibold"
-                  >
-                    <option value="">ডিলার নির্বাচন করুন</option>
-                    {dealers.map((d) => (
-                      <option key={d.id} value={d.id}>
-                        {d.shopName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">দায়িত্বপ্রাপ্ত অফিসার</label>
-                  <select
-                    required
-                    value={paymentForm.officerId}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, officerId: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                  >
-                    <option value="">অফিসার নির্বাচন করুন</option>
-                    {availableOfficers.map((o) => (
-                      <option key={o.id} value={o.id}>
-                        {formatOfficerCode(o.code, o.designation)} • {o.name} • {o.designation}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div className="space-y-2 rounded-lg border border-slate-200 p-3">
-                <p className="font-bold text-slate-700">পেমেন্ট / আয়-ব্যয়ের খাত</p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {paymentForm.entries.map((entry, index) => (
-                    <label key={entry.paymentType} className="font-semibold text-slate-600">
-                      {LEDGER_PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label}
-                      <input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={entry.amount}
-                        onChange={(event) => setPaymentForm((previous) => ({
-                          ...previous,
-                          entries: previous.entries.map((row, rowIndex) => (
-                            rowIndex === index ? { ...row, amount: event.target.value } : row
-                          ))
-                        }))}
-                        className="mt-1 w-full rounded border border-slate-300 bg-white p-2 font-bold"
-                        required
-                      />
-                    </label>
-                  ))}
-                </div>
-                <p className="text-[11px] text-slate-500">প্রয়োজন নেই এমন খাত ০ রাখুন; শুধু শূন্যের বেশি পরিমাণ পোস্ট হবে।</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <fieldset>
-                    <legend className="mb-1 block font-semibold text-slate-600">পেমেন্ট মেথড</legend>
-                    <div className="grid gap-1.5">
-                      {PAYMENT_METHODS.map((method) => (
-                        <label
-                          key={method.value}
-                          className={`flex cursor-pointer items-center gap-2 rounded border px-2 py-1.5 text-xs font-semibold ${
-                            paymentForm.paymentMethod === method.value
-                              ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
-                              : 'border-slate-200 bg-white text-slate-700'
-                          }`}
-                        >
-                          <input
-                            type="radio"
-                            name="ledgerPaymentMethod"
-                            value={method.value}
-                            checked={paymentForm.paymentMethod === method.value}
-                            onChange={(event) => setPaymentForm({ ...paymentForm, paymentMethod: event.target.value })}
-                            className="accent-emerald-700"
-                          />
-                          {method.label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">মানি রসিদ / চেক / ট্রানজেকশন নং</label>
-                  <input
-                    type="text"
-                    value={paymentForm.reference}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, reference: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-semibold text-slate-600 mb-1">রিসিভ করেছেন</label>
-                  <input
-                    type="text"
-                    value={paymentForm.receivedBy}
-                    onChange={(e) => setPaymentForm({ ...paymentForm, receivedBy: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block font-semibold text-slate-600 mb-1">মন্তব্য / নোট</label>
-                <input
-                  type="text"
-                  placeholder="যেমন: ইসলামী ব্যাংক বগুড়া শাখায় জমা"
-                  value={paymentForm.note}
-                  onChange={(e) => setPaymentForm({ ...paymentForm, note: e.target.value })}
-                  className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setShowPaymentModal(false)}
-                  className="px-4 py-2 border border-slate-300 rounded text-slate-600 text-xs font-semibold hover:bg-slate-50"
-                >
-                  বাতিল
-                </button>
-                <button
-                  type="submit"
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
-                >
-                  টাকা জমা কনফার্ম করুন
-                </button>
-              </div>
-            </form>
+            <DealerTransactionPosting
+              key={paymentDealerId}
+              dealers={dealers}
+              officers={availableOfficers}
+              invoices={invoices}
+              sessionOptions={INVOICE_SESSIONS}
+              initialDealerId={paymentDealerId}
+              initialOfficerId={findDealerOfficer(
+                dealers.find((dealer) => dealer.id === paymentDealerId),
+                availableOfficers
+              )?.id || ''}
+              onSubmit={handleUnifiedPaymentSubmit}
+              submitLabel="টাকা জমা কনফার্ম করুন"
+            />
           </div>
         </div>
       )}

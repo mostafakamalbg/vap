@@ -6,13 +6,14 @@ import {
   normalizePaymentMethod,
   canonicalizePaymentType,
   PAYMENT_TYPES,
+  PAYMENT_METHODS,
   getPaymentRecordTypeValue,
   resolvePaymentRecordType
 } from '../shared/paymentMethods.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { transactionCreateOptions, transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { parseSessionDateRange } from '../shared/reportDateFilters.js';
-import { normalizeSessionText } from '../shared/sessions.js';
+import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
 import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { syncInvoicePayment } from './invoices.js';
@@ -76,12 +77,13 @@ function cashInvoiceLegacyUpdateFilter(record, invoice) {
   return filter;
 }
 
-async function postCashInvoiceDuePayment(input, user) {
+export async function postCashInvoiceDuePayment(input, user, transactionSession = null) {
   const invoiceId = String(input?.invoiceId || '').trim();
   const invoiceNumber = String(input?.invoiceNumber || '').trim();
   const depotId = String(input?.depotId || '').trim();
   const officerId = String(input?.officerId || '').trim();
   const amount = Number(input?.amount);
+  const paymentMethod = String(input?.paymentMethod || 'cash').trim();
   if (!invoiceId || !invoiceNumber || !officerId || !isValidDepotId(depotId)) {
     const error = new Error('ইনভয়েস, ডিপো ও অফিসারের সঠিক তথ্য দিন।');
     error.statusCode = 400;
@@ -92,9 +94,15 @@ async function postCashInvoiceDuePayment(input, user) {
     error.statusCode = 400;
     throw error;
   }
+  if (!PAYMENT_METHODS.some((method) => method.value === paymentMethod)
+    && paymentMethod !== 'cheque') {
+    const error = new Error('পেমেন্ট মেথড সঠিকভাবে নির্বাচন করুন।');
+    error.statusCode = 400;
+    throw error;
+  }
 
   let savedInvoice;
-  await withTransactionFallback(async (session) => {
+  const applyPayment = async (session) => {
     let invoiceQuery = Invoice.findOne({ id: invoiceId });
     if (session) invoiceQuery = invoiceQuery.session(session);
     let invoice = await invoiceQuery.lean();
@@ -116,6 +124,24 @@ async function postCashInvoiceDuePayment(input, user) {
     }
     if (String(invoice.invoiceNo || invoice.id) !== invoiceNumber) {
       const error = new Error('ইনভয়েস নম্বরটি নির্বাচিত ইনভয়েসের সঙ্গে মেলে না।');
+      error.statusCode = 409;
+      throw error;
+    }
+    if (input?.dealerId && String(input.dealerId) !== String(invoice.dealerId || '')) {
+      const error = new Error('ইনভয়েসটি নির্বাচিত ডিলারের সঙ্গে মেলে না।');
+      error.statusCode = 409;
+      throw error;
+    }
+    const invoiceSession = normalizeSessionText(
+      invoice.session || getInvoiceSessionForDate(invoice.date)
+    );
+    if (!invoiceSession) {
+      const error = new Error('ইনভয়েসের সেশন নির্ধারণ করা যায়নি; আগে ইনভয়েসের সেশন ঠিক করুন।');
+      error.statusCode = 409;
+      throw error;
+    }
+    if (input?.session && normalizeSessionText(input.session) !== invoiceSession) {
+      const error = new Error('ইনভয়েসের সেশন পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করুন।');
       error.statusCode = 409;
       throw error;
     }
@@ -199,11 +225,22 @@ async function postCashInvoiceDuePayment(input, user) {
     await syncInvoicePayment({
       ...savedInvoice,
       invoiceNo: invoiceNumber,
+      session: invoiceSession,
       officerId: cashInvoiceRow.officerId,
       officerCode: cashInvoiceRow.officerCode,
       officerName: cashInvoiceRow.officerName
-    }, session, { strictInvoiceIdentity: true });
-  });
+    }, session, {
+      strictInvoiceIdentity: true,
+      paymentDetails: {
+        paymentMethod,
+        reference: String(input?.reference || '').trim().slice(0, 200),
+        receivedBy: String(input?.receivedBy || '').trim().slice(0, 200),
+        note: String(input?.note || '').trim().slice(0, 1000)
+      }
+    });
+  };
+  if (transactionSession) await applyPayment(transactionSession);
+  else await withTransactionFallback(applyPayment);
 
   return {
     invoiceId,

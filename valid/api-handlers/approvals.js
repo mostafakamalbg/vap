@@ -5,6 +5,7 @@ import {
   applyInvoiceStockChanges,
   syncInvoicePayment
 } from './invoices.js';
+import { postCashInvoiceDuePayment } from './payments.js';
 import {
   transactionCreateOptions,
   transactionOptions,
@@ -46,7 +47,7 @@ function revisionMatches(current, original, originalUpdatedAt) {
   return JSON.stringify(normalize(current?.data || current)) === JSON.stringify(normalize(original));
 }
 
-async function applyRequest(request, session) {
+async function applyRequest(request, session, user) {
   const options = transactionOptions(session);
   const { requestType, targetId, original, originalUpdatedAt, proposed } = request;
 
@@ -223,6 +224,11 @@ async function applyRequest(request, session) {
     const payments = Array.isArray(proposed?.payments)
       ? proposed.payments
       : proposed?.payment ? [proposed.payment] : [];
+    if (proposed?.cashInvoicePayment) {
+      if (payments.length) fail(400, 'ক্যাশ ইনভয়েসের পেমেন্টে অতিরিক্ত লেজার পোস্টিং রয়েছে।');
+      await postCashInvoiceDuePayment(proposed.cashInvoicePayment, user, session);
+      return;
+    }
     if (!payments.length || payments.some((payment) => (
       !payment?.id || !Number.isFinite(Number(payment.amount)) || Number(payment.amount) <= 0
     )) || new Set(payments.map((payment) => payment.id)).size !== payments.length) {
@@ -340,7 +346,7 @@ export default async function handler(req, res) {
       if (!claimed) fail(409, 'অনুরোধটি ইতোমধ্যে প্রক্রিয়াধীন বা নিষ্পত্তি হয়েছে।');
 
       const decidedAt = new Date();
-      if (decision === 'approved') await applyRequest(claimed.data, session);
+      if (decision === 'approved') await applyRequest(claimed.data, session, user);
       const updatedData = {
         ...claimed.data,
         status: decision,

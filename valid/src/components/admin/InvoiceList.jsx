@@ -19,6 +19,7 @@ import InvoicePrintHeader from './InvoicePrintHeader';
 import InvoiceGenerator from './InvoiceGenerator';
 import { LOGISTIC_OFFICER_ROLE, SUPER_ADMIN_ROLE, isAdminRole } from '../../../shared/roles';
 import { resolveRecordDepotId } from '../../../shared/depots';
+import { getBanglaPaymentMethodLabel, normalizePaymentMethod } from '../../../shared/paymentMethods';
 
 function getInvoiceSequence(invoice) {
   return parseInvoiceNumber(invoice.invoiceNo || invoice.id);
@@ -304,7 +305,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
         <table className="w-full min-w-[980px] text-left text-sm">
           <thead className="bg-slate-100 text-slate-600">
             <tr>
-              <th className="p-2">ইনভয়েস / তারিখ</th><th className="p-2">সেশন</th><th className="p-2">ডিলার</th>
+              <th className="p-2">ইনভয়েস / তারিখ</th><th className="p-2">সেশন</th><th className="p-2">ইনভয়েসের ধরন</th><th className="p-2">ডিলার</th>
               <th className="p-2">অফিসার</th><th className="p-2 text-right">রেগুলার ইনভয়েস মূল্য (৳)</th><th className="p-2 text-right">মোট ফেরত ইনভয়েস (৳)</th><th className="p-2 text-right">নিট সেলস</th><th className="p-2 text-right">মোট প্যাকেজ</th><th className="p-2 text-right">চালানের মূল্য (৳)</th><th className="p-2 text-right">চালানের বকেয়া (৳)</th><th className="no-print p-2">কাজ</th>
             </tr>
           </thead>
@@ -321,11 +322,18 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
                 .reduce((sum, item) => sum + (Number(item.retailPieces) || 0), 0);
               const isReturnInvoice = invoice.invoiceType === 'dealer_return';
               const isRegularInvoice = !invoice.invoiceType || invoice.invoiceType === 'regular';
+              const invoicePaymentMethod = normalizePaymentMethod(invoice.paymentMethod);
+              const invoicePaymentLabel = invoicePaymentMethod === 'cash'
+                ? 'ক্যাশ ইনভয়েস'
+                : invoicePaymentMethod === 'credit'
+                  ? 'ক্রেডিট ইনভয়েস'
+                  : `অন্যান্য (${getBanglaPaymentMethodLabel(invoicePaymentMethod)})`;
               return (
               <React.Fragment key={`${type}-${record.id}`}>
               <tr className="border-t border-slate-100">
                 <td className="p-2"><strong>{toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id))}</strong><p className="text-xs text-slate-500">{toBnDate(invoice.date)}</p>{isDamage && <span className="text-[10px] font-bold text-rose-700">ডেমেজ / ফেরত</span>}</td>
                 <td className="p-2 font-semibold text-emerald-800">{invoice.session || 'সেশন নির্ধারিত নয়'}</td>
+                <td className="p-2">{isDamage ? 'ডেমেজ / ফেরত' : invoicePaymentLabel}</td>
                 <td className="p-2">{invoice.dealerName || invoice.dealerId}</td>
                 <td className="p-2">{invoice.officerName || invoice.officerId}</td>
                 <td className="p-2 text-right">{isRegularInvoice ? `৳${toBnCurrency(getInvoiceSalesAmount(invoice))}` : '—'}</td>
@@ -352,7 +360,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
               </tr>
               {editingInvoiceId === invoice.id && !isDamage && (
                 <tr className="border-t border-blue-100 bg-blue-50/40">
-                  <td colSpan="11" className="p-3 sm:p-5">
+                  <td colSpan="12" className="p-3 sm:p-5">
                     <InvoiceGenerator
                       key={`inline-${invoice.id}`}
                       editInvoiceData={invoice}
@@ -364,7 +372,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
               </React.Fragment>
               );
             })}
-            {!filteredRecords.length && <tr><td colSpan="11" className="p-8 text-center text-slate-500">{filterLoading ? 'ইনভয়েস লোড হচ্ছে…' : 'কোনো ইনভয়েস পাওয়া যায়নি।'}</td></tr>}
+            {!filteredRecords.length && <tr><td colSpan="12" className="p-8 text-center text-slate-500">{filterLoading ? 'ইনভয়েস লোড হচ্ছে…' : 'কোনো ইনভয়েস পাওয়া যায়নি।'}</td></tr>}
           </tbody>
         </table>
       </div>

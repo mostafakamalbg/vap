@@ -16,6 +16,31 @@ test('dealer collection totals include linked valid payments without double coun
   ), 850);
 });
 
+test('cash invoice settlements reduce the dealer ledger once by the posted total', () => {
+  const invoice = {
+    id: 'CASH-INV-1',
+    date: '2026-10-12',
+    invoiceType: 'regular',
+    grandTotal: 1000,
+    paidAmount: 350
+  };
+  const linkedPayment = {
+    id: 'PAY-INVOICE-CASH-INV-1',
+    sourceInvoiceId: invoice.id,
+    paymentType: 'dealer_collection',
+    amount: 350,
+    date: invoice.date
+  };
+  const transactions = getDealerLedgerTransactions({
+    invoices: [invoice],
+    payments: [linkedPayment]
+  });
+
+  assert.equal(getDealerCollectionAmount([invoice], [linkedPayment]), 350);
+  assert.equal(transactions.filter((entry) => entry.sourceType === 'payment').length, 1);
+  assert.equal(transactions[transactions.length - 1].balance, 650);
+});
+
 test('dealer collection totals include invoice-referenced payments when inline paid amount is empty', () => {
   assert.equal(getDealerCollectionAmount(
     [{ id: 'INV-4', paidAmount: 0 }],
