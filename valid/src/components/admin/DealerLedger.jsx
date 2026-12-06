@@ -268,7 +268,12 @@ function getBalanceLabel(amount) {
 }
 
 function getTransactionDetails(transaction) {
-  if (transaction.sourceType !== 'payment') return transaction.description;
+  if (!transaction || typeof transaction !== 'object' || Array.isArray(transaction)) return '—';
+  if (transaction.sourceType !== 'payment') {
+    return typeof transaction.description === 'string' || typeof transaction.description === 'number'
+      ? String(transaction.description)
+      : '—';
+  }
   const payment = transaction.source;
   if (!payment || typeof payment !== 'object' || Array.isArray(payment)) return 'পেমেন্ট';
   const paymentType = PAYMENT_TYPES.find(
@@ -302,15 +307,21 @@ function getPrintablePaymentStatus(payment) {
 }
 
 function getPrintablePaymentBreakdown(payment, transaction) {
-  const paymentAndExpense = payment?.paymentAndExpense;
+  const safePayment = payment && typeof payment === 'object' && !Array.isArray(payment)
+    ? payment
+    : {};
+  const safeTransaction = transaction && typeof transaction === 'object'
+    ? transaction
+    : {};
+  const paymentAndExpense = safePayment.paymentAndExpense;
   const values = {
-    'অফিস পেমেন্ট': payment?.officePayment ?? payment?.officePay
+    'অফিস পেমেন্ট': safePayment.officePayment ?? safePayment.officePay
       ?? paymentAndExpense?.officePayment ?? paymentAndExpense?.officePay,
-    'বেতন': payment?.salary ?? payment?.salaryAmount
+    'বেতন': safePayment.salary ?? safePayment.salaryAmount
       ?? paymentAndExpense?.salary ?? paymentAndExpense?.salaryAmount,
-    'গাড়ি ভাড়া': payment?.fare ?? payment?.travelFare ?? payment?.journeyFare
+    'গাড়ি ভাড়া': safePayment.fare ?? safePayment.travelFare ?? safePayment.journeyFare
       ?? paymentAndExpense?.fare ?? paymentAndExpense?.travelFare,
-    'লেস কমিশন (LC)': payment?.lc ?? payment?.lcCommission ?? payment?.lcAmount
+    'লেস কমিশন (LC)': safePayment.lc ?? safePayment.lcCommission ?? safePayment.lcAmount
       ?? paymentAndExpense?.lc ?? paymentAndExpense?.lcCommission
   };
   const breakdown = Object.entries(values).flatMap(([label, value]) => {
@@ -318,7 +329,10 @@ function getPrintablePaymentBreakdown(payment, transaction) {
     return Number.isFinite(amount) && amount !== 0 ? [{ label, amount }] : [];
   });
   if (breakdown.length) return breakdown;
-  return [{ label: transaction.description || 'পেমেন্ট', amount: transaction.credit }];
+  return [{
+    label: typeof safeTransaction.description === 'string' ? safeTransaction.description : 'পেমেন্ট',
+    amount: safeTransaction.credit
+  }];
 }
 
 function printableText(value) {
@@ -561,8 +575,10 @@ export default function DealerLedger() {
       || printingOfficerId
     : '';
   const previousDueHistory = selectedDealerForLedger
-    ? selectedDealerForLedger.previousDueHistory?.length
-      ? [...selectedDealerForLedger.previousDueHistory]
+    ? Array.isArray(selectedDealerForLedger.previousDueHistory)
+      && selectedDealerForLedger.previousDueHistory.length
+      ? selectedDealerForLedger.previousDueHistory
+        .filter((entry) => entry && typeof entry === 'object' && !Array.isArray(entry))
         .filter((entry) => !selectedOfficer || !hasOfficerReference(entry) || officerRecordsMatch(entry, selectedOfficer))
         .reverse()
       : selectedDealerForLedger.previousDueDate
@@ -1468,15 +1484,15 @@ export default function DealerLedger() {
             {/* Dealer Info Bar */}
             <div className="dealer-ledger-info-box grid grid-cols-2 gap-4 text-xs bg-slate-50 p-3 rounded-lg border border-slate-200">
               <div>
-                <p><span className="font-bold">প্রতিষ্ঠান:</span> {selectedDealerForLedger.shopName}</p>
-                <p><span className="font-bold">প্রোপাইটর:</span> {selectedDealerForLedger.proprietor}</p>
-                <p><span className="font-bold">ঠিকানা:</span> {selectedDealerForLedger.address}</p>
-                <p><span className="font-bold">ফোন:</span> {selectedDealerForLedger.phone}</p>
+                <p><span className="font-bold">প্রতিষ্ঠান:</span> {printableText(selectedDealerForLedger.shopName)}</p>
+                <p><span className="font-bold">প্রোপাইটর:</span> {printableText(selectedDealerForLedger.proprietor)}</p>
+                <p><span className="font-bold">ঠিকানা:</span> {printableText(selectedDealerForLedger.address)}</p>
+                <p><span className="font-bold">ফোন:</span> {printableText(selectedDealerForLedger.phone)}</p>
               </div>
               <div className="text-right">
                 <p><span className="font-bold">ডিলার কোড:</span> {formatDealerCode(selectedDealerForLedger.code)}</p>
                 <p><span className="font-bold">Last Session Due:</span> ৳{formatBDNumber(selectedDealerForLedger.lastSessionDue)}</p>
-                {selectedDealerForLedger.previousDueDate && <p><span className="font-bold">পূর্বের বকেয়ার তারিখ:</span> {selectedDealerForLedger.previousDueDate}</p>}
+                {selectedDealerForLedger.previousDueDate && <p><span className="font-bold">পূর্বের বকেয়ার তারিখ:</span> {printableDate(selectedDealerForLedger.previousDueDate)}</p>}
                 <p><span className="font-bold text-emerald-700">মোট পরিশোধ:</span> ৳{formatBDNumber(selectedDealerForLedger.totalPaid)}</p>
                 <p><span className="font-bold text-sky-700">মোট রিটার্ন ক্রেডিট:</span> − ৳{formatBDNumber(selectedDealerForLedger.totalReturnCredits)}</p>
                 <p className={`mt-1 text-sm font-extrabold ${selectedDealerForLedger.currentDue < 0 ? 'text-sky-700' : 'text-rose-700'}`}>
@@ -1494,10 +1510,10 @@ export default function DealerLedger() {
                   </thead>
                   <tbody className="divide-y divide-slate-200">
                     {previousDueHistory.map((entry, index) => (
-                      <tr key={`${entry.date}-${entry.postedAt || index}-${index}`}>
-                        <td className="p-2 font-mono">{entry.date}</td>
-                        <td className="p-2">{entry.session || '—'}</td>
-                        <td className="p-2">{availableOfficers.find((officer) => officer.id === entry.officerId)?.name || entry.officerId || '—'}</td>
+                      <tr key={`${printableText(entry.date)}-${printableText(entry.postedAt)}-${index}`}>
+                        <td className="p-2 font-mono">{printableDate(entry.date)}</td>
+                        <td className="p-2">{printableText(entry.session)}</td>
+                        <td className="p-2">{printableText(availableOfficers.find((officer) => officer.id === entry.officerId)?.name || entry.officerId)}</td>
                         <td className="p-2 text-right font-mono font-bold">৳{formatBDNumber(entry.amount)}</td>
                       </tr>
                     ))}

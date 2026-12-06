@@ -738,6 +738,7 @@ export default function OfficerDashboard() {
             dealers={availableDealers}
             officer={currentOfficerIdentity}
             invoices={officerInvoices}
+            sessionOptions={sessions}
           />
           <form onSubmit={submitOrder} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>

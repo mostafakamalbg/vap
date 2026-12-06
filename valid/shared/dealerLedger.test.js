@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getDealerCollectionAmount,
+  getDealerNetDue,
   getDealerLedgerTransactions
 } from './dealerLedger.js';
 
@@ -179,4 +180,9 @@ test('collection totals safely ignore null and malformed entries', () => {
     [null, { id: 'INV-1', paidAmount: 'not-a-number' }],
     [null, { amount: 'not-a-number' }]
   ), 0);
+});
+
+test('dealer ledger calculations tolerate a missing summary object', () => {
+  assert.equal(getDealerNetDue(null), 0);
+  assert.deepEqual(getDealerLedgerTransactions(null), []);
 });

@@ -2,7 +2,12 @@ import React from 'react';
 import DealerTransactionPosting from './DealerTransactionPosting';
 import { readJsonResponse } from '../utils/api';
 
-export default function OfficerPaymentSubmission({ dealers, officer, invoices = [] }) {
+export default function OfficerPaymentSubmission({
+  dealers,
+  officer,
+  invoices = [],
+  sessionOptions = []
+}) {
   const submitForApproval = async (form, cashInvoice) => {
     const response = await fetch('/api/officer-payments', {
       method: 'POST',
@@ -34,6 +39,7 @@ export default function OfficerPaymentSubmission({ dealers, officer, invoices = 
       dealers={dealers}
       officer={officer}
       invoices={invoices}
+      sessionOptions={sessionOptions}
       onSubmit={submitForApproval}
       submitLabel="অনুমোদনের জন্য জমা দিন"
     />

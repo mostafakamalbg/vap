@@ -26,16 +26,14 @@ function getDateValue(value) {
   return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
 }
 
-export function getDealerNetDue({
-  openingDue,
-  totalBillAmount,
-  totalReturnAmount,
-  totalPaidAmount
-} = {}) {
-  return amountOrZero(openingDue)
-    + amountOrZero(totalBillAmount)
-    - amountOrZero(totalReturnAmount)
-    - amountOrZero(totalPaidAmount);
+export function getDealerNetDue(summary = {}) {
+  const record = summary && typeof summary === 'object' && !Array.isArray(summary)
+    ? summary
+    : {};
+  return amountOrZero(record.openingDue)
+    + amountOrZero(record.totalBillAmount)
+    - amountOrZero(record.totalReturnAmount)
+    - amountOrZero(record.totalPaidAmount);
 }
 
 function getLinkedInvoiceId(payment) {
@@ -81,27 +79,30 @@ export function getDealerCollectionAmount(invoices = [], payments = []) {
 }
 
 export function getDealerLedgerTransactions(summary = {}) {
+  const record = summary && typeof summary === 'object' && !Array.isArray(summary)
+    ? summary
+    : {};
   const transactions = [];
   let sequence = 0;
   const addTransaction = (transaction) => {
     transactions.push({ ...transaction, sequence: sequence++ });
   };
-  const openingDue = amountOrZero(summary.lastSessionDue ?? summary.openingDue);
+  const openingDue = amountOrZero(record.lastSessionDue ?? record.openingDue);
 
   if (openingDue !== 0) {
     addTransaction({
       id: 'opening-balance',
-      date: summary.previousDueDate || '',
-      reference: summary.previousDueSession || '—',
+      date: getDateValue(record.previousDueDate),
+      reference: String(record.previousDueSession || '—'),
       sourceType: 'opening',
-      description: summary.previousDueDate ? 'পূর্বের বাকি পোস্টিং' : 'প্রারম্ভিক বাকি',
+      description: record.previousDueDate ? 'পূর্বের বাকি পোস্টিং' : 'প্রারম্ভিক বাকি',
       debit: Math.max(openingDue, 0),
       credit: Math.max(-openingDue, 0),
       priority: 0
     });
   }
 
-  getRecords(summary.invoices).forEach((invoice) => {
+  getRecords(record.invoices).forEach((invoice) => {
     if (['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)) return;
     const grandTotal = Number(invoice.grandTotal);
     const totalAmount = Number(invoice.totalAmount);
@@ -124,7 +125,7 @@ export function getDealerLedgerTransactions(summary = {}) {
     });
   });
 
-  deduplicatePayments(getRecords(summary.payments)).forEach((payment, index) => {
+  deduplicatePayments(getRecords(record.payments)).forEach((payment, index) => {
     if (!isDealerBalanceCredit(payment)) return;
     const paymentType = canonicalizePaymentType(
       resolvePaymentRecordType(payment) || payment.paymentType
