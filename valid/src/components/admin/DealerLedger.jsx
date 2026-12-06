@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Users,
   PlusCircle,
@@ -54,14 +55,25 @@ import DealerTransactionPosting from '../DealerTransactionPosting';
 function printLedgerScope(className) {
   const { body } = document;
   const alreadyScoped = body.classList.contains(className);
+  const targetSelector = className === 'print-dealer-ledger-list-only'
+    ? '.dealer-ledger-list-print'
+    : '.dealer-ledger-print';
+  const printTarget = document.querySelector(targetSelector);
+  if (!printTarget || alreadyScoped) return;
+
+  const printRoot = document.createElement('div');
+  printRoot.className = 'dealer-print-portal';
+  printRoot.appendChild(printTarget.cloneNode(true));
   let finished = false;
   const finishPrinting = () => {
     if (finished) return;
     finished = true;
     window.removeEventListener('afterprint', finishPrinting);
-    if (!alreadyScoped) body.classList.remove(className);
+    printRoot.remove();
+    body.classList.remove(className);
   };
 
+  body.appendChild(printRoot);
   body.classList.add(className);
   window.addEventListener('afterprint', finishPrinting);
   window.requestAnimationFrame(() => {
@@ -1438,7 +1450,7 @@ export default function DealerLedger() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
           <div role="dialog" aria-modal="true" aria-labelledby="dealer-ledger-dialog-title" className="dealer-ledger-print bg-white rounded-xl shadow-2xl max-w-3xl w-full p-6 space-y-4 my-8">
             {printableTransaction && printingPayment && isPrintRecord(selectedDealerForLedger) && (
-              <section className="dealer-posting-print-sheet hidden space-y-4 text-slate-900">
+              createPortal(<section className="dealer-posting-print-sheet space-y-4 text-slate-900">
                 <header className="border-b-2 border-emerald-800 pb-3 text-center">
                   <h1 className="text-xl font-black text-emerald-900">ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড</h1>
                   <h2 className="mt-1 text-base font-bold">ডিলার লেনদেন / আয়-ব্যয় পোস্টিং</h2>
@@ -1500,7 +1512,7 @@ export default function DealerLedger() {
                     printingPayment.id || printingPayment.paymentId || printableTransaction.id
                   )}</p>
                 </footer>
-              </section>
+              </section>, document.body)
             )}
             <div className="sticky top-0 z-10 flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 bg-white pb-3 no-print">
               <h3 id="dealer-ledger-dialog-title" className="text-base font-bold text-slate-800 flex items-center gap-2">

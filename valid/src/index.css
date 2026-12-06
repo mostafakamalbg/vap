@@ -1997,18 +1997,24 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
   margin: 7mm;
 }
 
+.invoice-print-portal,
+.dealer-print-portal,
+.dealer-posting-print-sheet {
+  display: none !important;
+}
+
 @media print {
-  body.print-invoice-only > :not(:has(.invoice-print-copies)),
-  body.print-payment-only > :not(:has(.dealer-posting-print-sheet)),
-  body.print-dealer-ledger-only > :not(:has(.dealer-ledger-print)),
-  body.print-dealer-ledger-list-only > :not(:has(.dealer-ledger-list-print)) {
+  body.print-invoice-only > :not(.invoice-print-portal),
+  body.print-payment-only > :not(.dealer-posting-print-sheet),
+  body.print-dealer-ledger-only > :not(.dealer-print-portal),
+  body.print-dealer-ledger-list-only > :not(.dealer-print-portal) {
     display: none !important;
   }
 
-  body.print-invoice-only :has(.invoice-print-copies),
-  body.print-payment-only :has(.dealer-posting-print-sheet),
-  body.print-dealer-ledger-only :has(.dealer-ledger-print),
-  body.print-dealer-ledger-list-only :has(.dealer-ledger-list-print) {
+  body.print-invoice-only > .invoice-print-portal,
+  body.print-dealer-ledger-only > .dealer-print-portal,
+  body.print-dealer-ledger-list-only > .dealer-print-portal,
+  body.print-payment-only > .dealer-posting-print-sheet {
     position: static !important;
     inset: auto !important;
     display: block !important;
@@ -2028,14 +2034,18 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
     background: transparent !important;
   }
 
-  body.print-invoice-only :has(.invoice-print-copies) > :not(:has(.invoice-print-copies)),
-  body.print-payment-only :has(.dealer-posting-print-sheet) > :not(:has(.dealer-posting-print-sheet)),
-  body.print-dealer-ledger-only :has(.dealer-ledger-print) > :not(:has(.dealer-ledger-print)),
-  body.print-dealer-ledger-list-only :has(.dealer-ledger-list-print) > :not(:has(.dealer-ledger-list-print)) {
-    display: none !important;
+  body.print-invoice-only .invoice-print-portal,
+  body.print-invoice-only .invoice-print-portal *,
+  body.print-payment-only .dealer-posting-print-sheet,
+  body.print-payment-only .dealer-posting-print-sheet *,
+  body.print-dealer-ledger-only .dealer-print-portal,
+  body.print-dealer-ledger-only .dealer-print-portal *,
+  body.print-dealer-ledger-list-only .dealer-print-portal,
+  body.print-dealer-ledger-list-only .dealer-print-portal * {
+    visibility: visible !important;
   }
 
-  body.print-invoice-only .invoice-print-copies {
+  body.print-invoice-only .invoice-print-portal > .invoice-print-copies {
     display: block !important;
     width: 196mm !important;
     max-width: none !important;
