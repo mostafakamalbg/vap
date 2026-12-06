@@ -62,17 +62,30 @@ function getProductDescription(item) {
   return `${toBn(item.productName || 'পণ্য')}${packageSize ? ` (${toBn(packageSize)})` : ''}`;
 }
 
-export default function InvoicePrintHeader({ invoice }) {
-  const { dealers, products } = useAgro();
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+export default function InvoicePrintHeader({ invoice: invoiceValue }) {
+  const { dealers: dealerValues, products: productValues } = useAgro();
+  const invoice = isRecord(invoiceValue) ? invoiceValue : null;
   if (!invoice) return null;
 
+  const dealers = Array.isArray(dealerValues) ? dealerValues.filter(isRecord) : [];
+  const products = Array.isArray(productValues) ? productValues.filter(isRecord) : [];
   const invoiceDealerCode = formatDealerCode(invoice.dealerCode || invoice.dealerId);
   const dealer = dealers.find((entry) => (
     entry.id === invoice.dealerId
     || formatDealerCode(entry.code || entry.id) === invoiceDealerCode
   ));
-  const items = sortInvoiceItems(invoice.items, products);
-  const returns = sortInvoiceItems(invoice.returnAdjustments, products);
+  const items = sortInvoiceItems(
+    Array.isArray(invoice.items) ? invoice.items.filter(isRecord) : [],
+    products
+  );
+  const returns = sortInvoiceItems(
+    Array.isArray(invoice.returnAdjustments) ? invoice.returnAdjustments.filter(isRecord) : [],
+    products
+  );
   const itemTotals = items.reduce((totals, item) => {
     const values = getItemValues(item);
     totals.cartons += values.cartons;

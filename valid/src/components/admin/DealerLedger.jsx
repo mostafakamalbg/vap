@@ -355,6 +355,10 @@ function printableText(value) {
   return toBn(value);
 }
 
+function isPrintRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
 function printableDate(value) {
   const rawDate = value instanceof Date
     ? (Number.isNaN(value.getTime()) ? '' : value.toISOString())
@@ -411,7 +415,10 @@ export default function DealerLedger() {
   const [printingTransaction, setPrintingTransaction] = useState(null);
 
   useEffect(() => {
-    if (!printingTransaction) return undefined;
+    if (
+      !isPrintRecord(printingTransaction)
+      || !isPrintRecord(printingTransaction.source)
+    ) return undefined;
     const printOnlyClass = 'print-payment-only';
     const finishPrinting = () => {
       document.body.classList.remove(printOnlyClass);
@@ -561,7 +568,10 @@ export default function DealerLedger() {
   const ledgerTransactions = selectedDealerForLedger
     ? getDealerLedgerTransactions(selectedDealerForLedger)
     : [];
-  const printingPayment = printingTransaction?.source;
+  const printableTransaction = isPrintRecord(printingTransaction) ? printingTransaction : null;
+  const printingPayment = isPrintRecord(printableTransaction?.source)
+    ? printableTransaction.source
+    : null;
   const printingOfficerId = String(
     printingPayment?.officerId || printingPayment?.assignedOfficerId || ''
   );
@@ -570,9 +580,12 @@ export default function DealerLedger() {
   );
   const printingOfficer = printingPayment
     ? availableOfficers.find((officer) => (
-      (printingOfficerId && String(officer.id || officer.officerId || officer._id || '') === printingOfficerId)
-      || (printingOfficerCode
-        && String(officer.code || officer.officerCode || '') === printingOfficerCode)
+      isPrintRecord(officer)
+      && (
+        (printingOfficerId && String(officer.id || officer.officerId || officer._id || '') === printingOfficerId)
+        || (printingOfficerCode
+          && String(officer.code || officer.officerCode || '') === printingOfficerCode)
+      )
     ))
     : null;
   const printingOfficerName = printingPayment
@@ -1395,7 +1408,7 @@ export default function DealerLedger() {
       {selectedDealerForLedger && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
           <div role="dialog" aria-modal="true" aria-labelledby="dealer-ledger-dialog-title" className="dealer-ledger-print bg-white rounded-xl shadow-2xl max-w-3xl w-full p-6 space-y-4 my-8">
-            {printingTransaction && printingPayment && (
+            {printableTransaction && printingPayment && isPrintRecord(selectedDealerForLedger) && (
               <section className="dealer-posting-print-sheet hidden space-y-4 text-slate-900">
                 <header className="border-b-2 border-emerald-800 pb-3 text-center">
                   <h1 className="text-xl font-black text-emerald-900">ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড</h1>
@@ -1411,7 +1424,7 @@ export default function DealerLedger() {
                     <p><strong>ফোন:</strong> {printableText(selectedDealerForLedger.phone)}</p>
                   </div>
                   <div className="space-y-1 text-right">
-                    <p><strong>তারিখ:</strong> {printableDate(printingTransaction.date)}</p>
+                    <p><strong>তারিখ:</strong> {printableDate(printableTransaction.date)}</p>
                     <p><strong>সেশন:</strong> {printableText(printingPayment.session)}</p>
                     <p><strong>অফিসার:</strong> {printableText(printingOfficerName)}</p>
                     <p><strong>পেমেন্ট পদ্ধতি:</strong> {getBanglaPaymentMethodLabel(printingPayment.paymentMethod)}</p>
@@ -1419,7 +1432,7 @@ export default function DealerLedger() {
                   </div>
                 </section>
                 <section className="space-y-2">
-                  <p><strong>রেফারেন্স:</strong> {printableText(printingTransaction.reference)}</p>
+                  <p><strong>রেফারেন্স:</strong> {printableText(printableTransaction.reference)}</p>
                   <p><strong>রিসিভার:</strong> {printableText(printingPayment.receivedBy)}</p>
                   <div className="overflow-hidden rounded border border-slate-300">
                     <table className="w-full text-sm">
@@ -1430,7 +1443,7 @@ export default function DealerLedger() {
                         </tr>
                       </thead>
                       <tbody>
-                        {getPrintablePaymentBreakdown(printingPayment, printingTransaction).map((entry) => (
+                        {getPrintablePaymentBreakdown(printingPayment, printableTransaction).map((entry) => (
                           <tr key={entry.label}>
                             <td className="border-b border-slate-200 p-2">{entry.label}</td>
                             <td className="border-b border-slate-200 p-2 text-right font-bold">
@@ -1441,21 +1454,21 @@ export default function DealerLedger() {
                         <tr>
                           <td className="p-2 font-black">সর্বমোট</td>
                           <td className="p-2 text-right font-black">
-                            ৳{toBnCurrency(Number.isFinite(Number(printingTransaction.credit))
-                              ? Number(printingTransaction.credit)
+                            ৳{toBnCurrency(Number.isFinite(Number(printableTransaction.credit))
+                              ? Number(printableTransaction.credit)
                               : getPaymentAmount(printingPayment))}
                           </td>
                         </tr>
                       </tbody>
                     </table>
                   </div>
-                  {printingPayment.note && (
+                  {typeof printingPayment.note === 'string' && printingPayment.note && (
                     <p><strong>নোট:</strong> {printableText(printingPayment.note)}</p>
                   )}
                 </section>
                 <footer className="border-t border-slate-300 pt-3 text-xs text-slate-600">
                   <p>লেনদেন নং: {printableText(
-                    printingPayment.id || printingPayment.paymentId || printingTransaction.id
+                    printingPayment.id || printingPayment.paymentId || printableTransaction.id
                   )}</p>
                 </footer>
               </section>
@@ -1577,7 +1590,15 @@ export default function DealerLedger() {
                             <div className="flex items-center gap-1">
                               <button
                                 type="button"
-                                onClick={() => setPrintingTransaction(transaction)}
+                                onClick={() => {
+                                  if (
+                                    isPrintRecord(transaction)
+                                    && transaction.sourceType === 'payment'
+                                    && isPrintRecord(transaction.source)
+                                  ) {
+                                    setPrintingTransaction(transaction);
+                                  }
+                                }}
                                 title="এই লেনদেনটি প্রিন্ট করুন"
                                 aria-label="এই লেনদেনটি প্রিন্ট করুন"
                                 className="inline-flex items-center gap-1 rounded border border-sky-200 bg-sky-50 px-2 py-1 font-semibold text-sky-800"
