@@ -1240,6 +1240,11 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
   text-align: center;
 }
 
+.invoice-copy:not(:first-child),
+.invoice-copy-label {
+  display: none;
+}
+
 .company-brand-heading {
   font-size: clamp(0.78rem, 3.2vw, 2.25rem);
   line-height: 1.25;
@@ -1984,5 +1989,197 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
     padding: 1rem !important;
     background: #fff !important;
     color: #000 !important;
+  }
+}
+
+@page invoice-a4 {
+  size: A4;
+  margin: 7mm;
+}
+
+@media print {
+  body.print-invoice-only > :not(:has(.invoice-print-copies)),
+  body.print-payment-only > :not(:has(.dealer-posting-print-sheet)),
+  body.print-dealer-ledger-only > :not(:has(.dealer-ledger-print)),
+  body.print-dealer-ledger-list-only > :not(:has(.dealer-ledger-list-print)) {
+    display: none !important;
+  }
+
+  body.print-invoice-only :has(.invoice-print-copies),
+  body.print-payment-only :has(.dealer-posting-print-sheet),
+  body.print-dealer-ledger-only :has(.dealer-ledger-print),
+  body.print-dealer-ledger-list-only :has(.dealer-ledger-list-print) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: auto !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    transform: none !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: transparent !important;
+  }
+
+  body.print-invoice-only :has(.invoice-print-copies) > :not(:has(.invoice-print-copies)),
+  body.print-payment-only :has(.dealer-posting-print-sheet) > :not(:has(.dealer-posting-print-sheet)),
+  body.print-dealer-ledger-only :has(.dealer-ledger-print) > :not(:has(.dealer-ledger-print)),
+  body.print-dealer-ledger-list-only :has(.dealer-ledger-list-print) > :not(:has(.dealer-ledger-list-print)) {
+    display: none !important;
+  }
+
+  body.print-invoice-only .invoice-print-copies {
+    display: block !important;
+    width: 196mm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.print-invoice-only .invoice-copy {
+    page: invoice-a4 !important;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    box-sizing: border-box !important;
+    width: 196mm !important;
+    max-width: none !important;
+    height: auto !important;
+    min-height: 283mm !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    overflow: visible !important;
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+    break-after: page !important;
+    page-break-after: always !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.print-invoice-only .invoice-copy:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  body.print-invoice-only .invoice-copy-label {
+    display: block !important;
+    margin-bottom: 1mm;
+    font-size: 8pt;
+    font-weight: 700;
+    text-align: right;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-party p {
+    font-size: 7pt !important;
+    line-height: 1.15 !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-items-table th,
+  body.print-invoice-only .invoice-copy .invoice-items-table td,
+  body.print-invoice-only .invoice-copy .invoice-returns-table th,
+  body.print-invoice-only .invoice-copy .invoice-returns-table td {
+    padding: 0.4mm 0.35mm !important;
+    font-size: 6.5pt !important;
+    line-height: 1.1 !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-summary-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(70mm, 0.9fr) !important;
+    gap: 1.5mm !important;
+    margin-top: 1.5mm !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-notes,
+  body.print-invoice-only .invoice-copy .invoice-totals {
+    padding: 0.8mm 1.5mm !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-notes p,
+  body.print-invoice-only .invoice-copy .invoice-totals > div {
+    font-size: 7pt !important;
+    line-height: 1.08 !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-totals > div {
+    padding: 0.3mm 0 !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-signatures {
+    gap: 3mm !important;
+    margin-top: 5mm !important;
+    padding-top: 4mm !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-signatures > div {
+    font-size: 6.5pt !important;
+  }
+
+  body.print-invoice-only .invoice-copy .invoice-parties-grid,
+  body.print-invoice-only .invoice-copy .invoice-summary-grid,
+  body.print-invoice-only .invoice-copy .invoice-signatures,
+  body.print-invoice-only .invoice-copy .invoice-items-table tr,
+  body.print-invoice-only .invoice-copy .invoice-returns-table tr {
+    break-inside: avoid-page !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.print-invoice-only .invoice-table-section {
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  body.print-dealer-ledger-only .dealer-ledger-list-print,
+  body.print-dealer-ledger-list-only .dealer-ledger-print,
+  body.print-payment-only .dealer-ledger-list-print,
+  body.print-dealer-ledger-list-only .dealer-posting-print-sheet {
+    display: none !important;
+  }
+
+  body.print-dealer-ledger-only .dealer-ledger-print {
+    page: ledger-portrait !important;
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 196mm !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+
+  body.print-dealer-ledger-list-only .dealer-ledger-list-print {
+    page: report-landscape !important;
+    position: static !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  body.print-payment-only .dealer-posting-print-sheet {
+    position: static !important;
+    inset: auto !important;
+    width: 196mm !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 3mm !important;
+    overflow: visible !important;
   }
 }

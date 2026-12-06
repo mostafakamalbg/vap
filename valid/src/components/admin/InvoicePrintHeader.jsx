@@ -12,6 +12,8 @@ import { useAgro } from '../../context/AgroContext';
 import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
 
+const INVOICE_COPY_LABELS = ['ডিলার কপি', 'অফিস/হিসাব কপি', 'ডিপো/ডেলিভারি কপি'];
+
 const money = (value) => {
   return `৳${toBn(formatBDNumber(roundCurrency(value)))}`;
 };
@@ -107,8 +109,8 @@ export default function InvoicePrintHeader({ invoice }) {
       ? 'ফেরত পণ্য ফ্যাক্টরি/ওয়্যারহাউসে প্রেরণ করা হলো।'
       : 'বিক্রিত পণ্য ডিলার কর্তৃক সঠিকভাবে বুঝে নেওয়া হলো।';
 
-  return (
-    <article className="invoice-print-sheet mx-auto w-full max-w-4xl bg-white p-4 text-slate-900 sm:p-8">
+  const invoiceSheet = (
+    <article className="invoice-print-sheet invoice-copy mx-auto w-full max-w-4xl bg-white p-4 text-slate-900 sm:p-8">
       <header className="invoice-company-header">
         <CompanyLetterhead className="invoice-print-letterhead" />
         <div className="invoice-session-badge">সেশন: {toBn(invoice.session || LEGACY_INVOICE_SESSION)}</div>
@@ -271,5 +273,17 @@ export default function InvoicePrintHeader({ invoice }) {
         <div>কোম্পানির পক্ষে লজিস্টিক অফিসারের স্বাক্ষর ও তারিখ</div>
       </footer>
     </article>
+  );
+
+  return (
+    <div className="invoice-print-copies">
+      {INVOICE_COPY_LABELS.map((copyLabel) => React.cloneElement(invoiceSheet, {
+        key: copyLabel,
+        children: [
+          <div key="copy-label" className="invoice-copy-label">{copyLabel}</div>,
+          ...React.Children.toArray(invoiceSheet.props.children)
+        ]
+      }))}
+    </div>
   );
 }

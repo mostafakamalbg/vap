@@ -51,6 +51,17 @@ import { getOfficerHierarchyMembers } from '../../../shared/hierarchy';
 import { formatBDNumber, toBn, toBnCurrency, toBnDate } from '../../utils/bengali';
 import DealerTransactionPosting from '../DealerTransactionPosting';
 
+function printLedgerScope(className) {
+  const { body } = document;
+  const alreadyScoped = body.classList.contains(className);
+  if (!alreadyScoped) body.classList.add(className);
+  try {
+    window.print();
+  } finally {
+    if (!alreadyScoped) body.classList.remove(className);
+  }
+}
+
 const OFFICER_REFERENCE_FIELDS = [
   'userId',
   'hierarchyUserId',
@@ -939,7 +950,7 @@ export default function DealerLedger() {
           )}
           <button
             type="button"
-            onClick={() => window.print()}
+            onClick={() => printLedgerScope('print-dealer-ledger-list-only')}
             className="no-print flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700"
           >
             <Printer className="w-4 h-4" /> প্রিন্ট
@@ -1457,7 +1468,7 @@ export default function DealerLedger() {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={() => printLedgerScope('print-dealer-ledger-only')}
                   className="flex items-center gap-1.5 bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow hover:bg-emerald-800"
                 >
                   <Printer className="w-3.5 h-3.5" />
