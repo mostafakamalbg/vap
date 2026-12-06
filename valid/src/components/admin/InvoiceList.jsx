@@ -124,12 +124,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
   }, [dateFilter, hasPeriodFilter, monthFilter, selectedDepotId, sessionFilter]);
 
   const printSelectedInvoice = () => {
-    document.body.classList.add('print-invoice-only');
-    try {
-      printInvoiceSheet(document.querySelector('.invoice-print-preview .invoice-print-sheet'));
-    } finally {
-      document.body.classList.remove('print-invoice-only');
-    }
+    printInvoiceSheet(document.querySelector('.invoice-print-preview .invoice-print-sheet'));
   };
   const printInvoiceList = () => {
     document.body.classList.add('print-invoice-list-only');

@@ -420,15 +420,30 @@ export default function DealerLedger() {
       || !isPrintRecord(printingTransaction.source)
     ) return undefined;
     const printOnlyClass = 'print-payment-only';
+    let finished = false;
+    let firstFrame = 0;
+    let secondFrame = 0;
     const finishPrinting = () => {
+      if (finished) return;
+      finished = true;
       document.body.classList.remove(printOnlyClass);
       setPrintingTransaction(null);
     };
     document.body.classList.add(printOnlyClass);
     window.addEventListener('afterprint', finishPrinting);
-    const printTimer = window.setTimeout(() => window.print(), 0);
+    firstFrame = window.requestAnimationFrame(() => {
+      secondFrame = window.requestAnimationFrame(() => {
+        try {
+          window.print();
+        } catch (error) {
+          finishPrinting();
+          throw error;
+        }
+      });
+    });
     return () => {
-      window.clearTimeout(printTimer);
+      window.cancelAnimationFrame(firstFrame);
+      window.cancelAnimationFrame(secondFrame);
       window.removeEventListener('afterprint', finishPrinting);
       document.body.classList.remove(printOnlyClass);
     };
