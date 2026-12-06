@@ -54,12 +54,26 @@ import DealerTransactionPosting from '../DealerTransactionPosting';
 function printLedgerScope(className) {
   const { body } = document;
   const alreadyScoped = body.classList.contains(className);
-  if (!alreadyScoped) body.classList.add(className);
-  try {
-    window.print();
-  } finally {
+  let finished = false;
+  const finishPrinting = () => {
+    if (finished) return;
+    finished = true;
+    window.removeEventListener('afterprint', finishPrinting);
     if (!alreadyScoped) body.classList.remove(className);
-  }
+  };
+
+  body.classList.add(className);
+  window.addEventListener('afterprint', finishPrinting);
+  window.requestAnimationFrame(() => {
+    window.requestAnimationFrame(() => {
+      try {
+        window.print();
+      } catch (error) {
+        finishPrinting();
+        throw error;
+      }
+    });
+  });
 }
 
 const OFFICER_REFERENCE_FIELDS = [
