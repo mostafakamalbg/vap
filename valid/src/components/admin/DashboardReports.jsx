@@ -21,12 +21,15 @@ import { readJsonResponse } from '../../utils/api';
 import CompanyLetterhead from './CompanyLetterhead';
 import StockInApprovalDetails from './StockInApprovalDetails';
 import { formatBDNumber } from '../../utils/bengali';
+import SoldProductCartonSummary from '../SoldProductCartonSummary';
 import {
   isAdminRole,
   RSM_ROLE,
   ASM_ROLE,
   isSuperAdminRole
 } from '../../../shared/roles';
+import { parseSessionDateRange, sessionsMatch } from '../../../shared/reportDateFilters';
+import { officerRecordsMatch } from '../../../shared/officerIdentity';
 
 const currentMonth = new Date().toISOString().slice(0, 7);
 const currentYear = String(new Date().getFullYear());
@@ -77,6 +80,50 @@ async function requestReport(query) {
   return readJsonResponse(await fetch(`/api/dashboard-reports?${query}`, { cache: 'no-store' }));
 }
 
+function matchesDashboardPeriod(invoice, {
+  period,
+  value,
+  startSession,
+  endSession,
+  startDate,
+  endDate
+}) {
+  if (period === 'all') return true;
+  const date = String(invoice?.date || '');
+  if (period === 'month') return date.startsWith(value);
+  if (period === 'year') return date.startsWith(value);
+  if (period === 'date-range') return date >= startDate && date <= endDate;
+  if (period === 'session') {
+    const session = invoice?.session || getInvoiceSessionForDate(date);
+    const range = parseSessionDateRange(value);
+    return session
+      ? sessionsMatch(session, value)
+      : Boolean(range && date >= range.start && date < range.end);
+  }
+  if (period === 'session-range') {
+    const start = parseSessionDateRange(startSession)?.start;
+    const end = parseSessionDateRange(endSession)?.end;
+    return Boolean(start && end && date >= start && date < end);
+  }
+  return false;
+}
+
+function matchesReportOfficer(invoice, officer) {
+  return officerRecordsMatch({
+    officerId: invoice?.assignedOfficerId
+      || invoice?.officerId
+      || invoice?.salesOfficerId
+      || invoice?.officerUserId
+      || invoice?.userId,
+    officerCode: invoice?.assignedOfficerCode
+      || invoice?.officerCode
+      || invoice?.soCode
+      || invoice?.asmCode
+      || invoice?.rsmCode,
+    officerName: invoice?.assignedOfficerName || invoice?.officerName
+  }, officer);
+}
+
 function TableFrame({ children }) {
   return (
     <div className="max-h-[34rem] overflow-auto rounded-xl border border-slate-200">
@@ -113,7 +160,13 @@ function printReportSection(section) {
 }
 
 export default function DashboardReports({ onNavigate }) {
-  const { currentUser, selectedDepotId } = useAgro();
+  const {
+    currentUser,
+    selectedDepotId,
+    depotInvoices: dashboardInvoices = [],
+    products = [],
+    dealers = []
+  } = useAgro();
   const [period, setPeriod] = useState('all');
   const [value, setValue] = useState('ALL');
   const [startSession, setStartSession] = useState(() => getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
@@ -304,6 +357,35 @@ export default function DashboardReports({ onNavigate }) {
       || String(party?.dealerId || party?.dealerName || party?.mobileNo || '') === selectedDealer
     ))
     .map((party, index) => ({ ...party, slNo: index + 1 }));
+  const soldProductInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
+    .filter((invoice) => (
+      invoice
+      && typeof invoice === 'object'
+      && matchesDashboardPeriod(invoice, {
+        period,
+        value,
+        startSession,
+        endSession,
+        startDate,
+        endDate
+      })
+    ))
+    .filter((invoice) => {
+      if (!selectedOfficer) return true;
+      const selectedOfficerRecord = officers.find((officer) => (
+        String(officer.officerId || '') === selectedOfficer
+        || String(officer.officerCode || '') === selectedOfficer
+      ));
+      return selectedOfficerRecord
+        ? matchesReportOfficer(invoice, selectedOfficerRecord)
+        : String(invoice.officerId || invoice.assignedOfficerId || '') === selectedOfficer
+          || String(invoice.officerCode || invoice.assignedOfficerCode || '').toLowerCase()
+            === selectedOfficer.toLowerCase();
+    })
+    .filter((invoice) => {
+      if (!selectedAsm || selectedOfficer) return true;
+      return officers.some((officer) => matchesReportOfficer(invoice, officer));
+    });
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
     sales: sum.sales + numeric(party.sales),
@@ -506,6 +588,12 @@ export default function DashboardReports({ onNavigate }) {
           </select>
         </label>
       </section>
+
+      <SoldProductCartonSummary
+        invoices={soldProductInvoices}
+        products={products}
+        dealers={dealers}
+      />
 
       {(error || targetReportError) && (
         <div

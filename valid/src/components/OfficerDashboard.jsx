@@ -9,7 +9,7 @@ import {
   normalizeOfficerCode
 } from '../../shared/codes';
 import { getPackageQuantityUnit } from '../../shared/quantityUnits';
-import { getInvoicePackageCount, getItemPackageCount } from '../../shared/invoiceCartons';
+import { getInvoicePackageCount } from '../../shared/invoiceCartons';
 import {
   getInvoiceSessionForDate,
   INVOICE_SESSIONS,
@@ -25,11 +25,11 @@ import {
   buildMonthlySalesReports,
   getMonthlySalesReportKey
 } from '../../shared/salesReports';
-import { sortProductItemsByInventory } from '../../shared/productSorting';
 import { readJsonResponse } from '../utils/api';
 import OfficerPaymentSubmission from './OfficerPaymentSubmission';
 import { isSalesOfficerRole } from '../../shared/roles';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
+import SoldProductCartonSummary, { getInvoiceDealerKey } from './SoldProductCartonSummary';
 
 async function requestJson(url, options) {
   return readJsonResponse(await fetch(url, { cache: 'no-store', ...options }));
@@ -72,8 +72,9 @@ export default function OfficerDashboard() {
     name: currentUser?.name || '',
     officerName: currentUser?.name || ''
   };
-  const matchesCurrentOfficer = useCallback((record) => (
-    officerRecordsMatch({
+  const matchesCurrentOfficer = useCallback((record) => {
+    if (!record || typeof record !== 'object') return false;
+    return officerRecordsMatch({
       officerId: record.assignedOfficerId
         || record.officerId
         || record.salesOfficerId
@@ -89,8 +90,8 @@ export default function OfficerDashboard() {
         || record.asmCode
         || record.rsmCode,
       officerName: record.assignedOfficerName || record.officerName || record.name
-    }, currentOfficerIdentity)
-  ), [currentOfficerIdentity]);
+    }, currentOfficerIdentity);
+  }, [currentOfficerIdentity]);
   const [orders, setOrders] = useState([]);
   const [salesOfficerSummaries, setSalesOfficerSummaries] = useState([]);
   const [monthlyReports, setMonthlyReports] = useState([]);
@@ -101,6 +102,7 @@ export default function OfficerDashboard() {
   const [dealerId, setDealerId] = useState(dealers[0]?.id || '');
   const [sessionFilter, setSessionFilter] = useState('ALL');
   const [monthFilter, setMonthFilter] = useState('ALL');
+  const [invoiceDealerFilter, setInvoiceDealerFilter] = useState('');
   const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -215,6 +217,25 @@ export default function OfficerDashboard() {
     )),
     [officerInvoices]
   );
+  const invoiceDealerOptions = useMemo(() => {
+    const options = new Map();
+    officerInvoices.forEach((invoice) => {
+      if (!invoice || typeof invoice !== 'object') return;
+      const key = getInvoiceDealerKey(invoice, dealers);
+      if (options.has(key)) return;
+      const dealer = dealers.find((entry) => getInvoiceDealerKey({
+        dealerId: entry?.id,
+        dealerCode: entry?.code,
+        dealerName: entry?.shopName || entry?.name
+      }, dealers) === key);
+      options.set(key, {
+        key,
+        label: dealer?.shopName || dealer?.name || invoice.dealerName
+          || invoice.dealerCode || invoice.dealerId || 'ডিলার নির্ধারিত নয়'
+      });
+    });
+    return [...options.values()].sort((left, right) => left.label.localeCompare(right.label));
+  }, [dealers, officerInvoices]);
   const returnInvoices = useMemo(
     () => officerInvoices.filter((invoice) => invoice.invoiceType === 'dealer_return'),
     [officerInvoices]
@@ -257,7 +278,9 @@ export default function OfficerDashboard() {
     [dashboardMonthlyReports, salesInvoices]
   );
   const filteredSalesInvoices = periodInvoices.filter((invoice) => (
-    !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
+    invoice
+    && typeof invoice === 'object'
+    && !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));
   const targetSalesInvoices = periodInvoices.filter((invoice) => (
     !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
@@ -335,43 +358,11 @@ export default function OfficerDashboard() {
     salesTarget: sessionSalesTarget,
     lastSessionDue: previousDueTotal
   });
-  const officerProductSales = useMemo(() => {
-    const sales = new Map();
-    const productCodes = new Map(products.map((product) => [
-      String(product.id || ''),
-      String(product.productCode || product.code || product.id || '')
-    ]));
-    filteredSalesInvoices.forEach((invoice) => {
-      (invoice.items || []).forEach((item) => {
-        const key = `${item.productId}::${item.sku}`;
-        const sale = sales.get(key) || {
-          key,
-          productId: item.productId,
-          sku: item.sku,
-          productCode: productCodes.get(String(item.productId || '')) || '',
-          productName: item.productName || 'পণ্য',
-          size: item.size || '',
-          unit: item.unit || 'পিস/বোতল',
-          quantityUnit: getPackageQuantityUnit(item),
-          cartons: 0,
-          pieces: 0,
-          amount: 0
-        };
-        const cartons = getItemPackageCount(item);
-        const pieces = item.totalPieces != null
-          ? Number(item.totalPieces) || 0
-          : cartons * (Number(item.packPerBox) || 1);
-        const tradePrice = Number(item.total) || cartons * (Number(item.cartonPrice) || 0);
-        sale.cartons += cartons;
-        sale.pieces += pieces;
-        sale.amount += tradePrice * (1 - (Number(item.commission) || 0) / 100);
-        sales.set(key, sale);
-      });
-    });
-    return sortProductItemsByInventory([...sales.values()], products);
-  }, [filteredSalesInvoices, products]);
   const visibleInvoices = periodInvoices.filter((invoice) => (
-    !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
+    invoice
+    && typeof invoice === 'object'
+    && !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
+    && (!invoiceDealerFilter || getInvoiceDealerKey(invoice, dealers) === invoiceDealerFilter)
   ));
   const officerDealerLedgers = useMemo(() => {
     const ledgers = new Map(ledgerDealers.map((dealer) => {
@@ -466,6 +457,10 @@ export default function OfficerDashboard() {
       ...due
     }))
     : [];
+  const visiblePreviousDues = salesHistoryPreviousDues.filter((entry) => (
+    !invoiceDealerFilter
+    || getInvoiceDealerKey({ dealerId: entry.id }, ledgerDealers) === invoiceDealerFilter
+  ));
   const salesHistoryTotals = visibleInvoices.reduce((totals, invoice) => {
     const amount = getInvoiceSalesAmount(invoice);
     const cartons = getInvoicePackageCount(invoice);
@@ -479,13 +474,8 @@ export default function OfficerDashboard() {
     totals.due += Math.max(0, amount - (Number(invoice.paidAmount) || 0));
     return totals;
   }, { cartons: 0, sales: 0, due: 0 });
-  salesHistoryTotals.previousDue = previousDueTotal;
-  salesHistoryTotals.due += previousDueTotal;
-  const productSalesTotals = officerProductSales.reduce((totals, item) => ({
-    cartons: totals.cartons + item.cartons,
-    units: totals.units + item.pieces,
-    amount: totals.amount + item.amount
-  }), { cartons: 0, units: 0, amount: 0 });
+  salesHistoryTotals.previousDue = visiblePreviousDues.reduce((sum, entry) => sum + entry.amount, 0);
+  salesHistoryTotals.due += salesHistoryTotals.previousDue;
   const officerOrders = orders.filter((order) => order.officerId === currentUser?.officerId);
   const getVariantShortage = (variant) => {
     const orderedCartons = items
@@ -590,7 +580,7 @@ export default function OfficerDashboard() {
                 </div>
                 <button type="button" onClick={() => printDashboardSection('sales-history')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">প্রিন্ট</button>
               </div>
-              <div className="no-print mt-3 grid gap-2 sm:grid-cols-2">
+              <div className="no-print mt-3 grid gap-2 sm:grid-cols-3">
                 <label className="text-xs font-semibold text-slate-600">
                   সেশন
                   <select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
@@ -605,6 +595,15 @@ export default function OfficerDashboard() {
                     {months.map((month) => <option key={month} value={month}>{new Date(`${month}-01T00:00:00`).toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', { month: 'long', year: 'numeric' })}</option>)}
                   </select>
                 </label>
+                <label className="text-xs font-semibold text-slate-600">
+                  ডিলার
+                  <select value={invoiceDealerFilter} onChange={(event) => setInvoiceDealerFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+                    <option value="">সব ডিলার</option>
+                    {invoiceDealerOptions.map((dealer) => (
+                      <option key={dealer.key} value={dealer.key}>{dealer.label}</option>
+                    ))}
+                  </select>
+                </label>
               </div>
             </div>
             <div className="max-h-[28rem] overflow-auto">
@@ -613,7 +612,7 @@ export default function OfficerDashboard() {
                   <th className="px-4 py-3">{t('officer.invoice')}</th><th className="px-4 py-3">{t('officer.date')} / সেশন</th><th className="px-4 py-3">{t('officer.dealer')}</th><th className="px-4 py-3 text-right">কার্টুন</th><th className="px-4 py-3 text-right">{t('officer.sales')}</th><th className="px-4 py-3 text-right">বকেয়া</th>
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
-                  {salesHistoryPreviousDues.map((entry) => (
+                  {visiblePreviousDues.map((entry) => (
                     <tr key={`previous-due-${entry.id}`} className="bg-amber-50">
                       <td className="px-4 py-3 font-bold text-amber-900">পূর্বের বাকি</td>
                       <td className="px-4 py-3">
@@ -696,41 +695,13 @@ export default function OfficerDashboard() {
             </div>
           </div>
 
-          <div data-dashboard-print="sold-products" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-5 py-4">
-              <div>
-                <h2 className="font-black text-slate-900">{t('officer.productsSold')}</h2>
-                <p className="text-xs text-slate-500">{t('officer.productCartonSummary')}</p>
-              </div>
-              <button type="button" onClick={() => printDashboardSection('sold-products')} className="no-print inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700">প্রিন্ট</button>
-            </div>
-            <div className="max-h-[28rem] overflow-auto">
-              <table className="w-full min-w-[620px] text-left text-xs">
-                <thead className="sticky top-0 bg-slate-50 text-slate-600"><tr>
-                  <th className="px-4 py-3">প্রোডাক্ট কোড</th><th className="px-4 py-3">{t('officer.product')}</th><th className="px-4 py-3">{t('officer.packSize')}</th><th className="px-4 py-3 text-right">প্যাক / কার্টুন</th><th className="px-4 py-3 text-right">মোট একক</th><th className="px-4 py-3 text-right">বিক্রয় মূল্য</th>
-                </tr></thead>
-                <tbody className="divide-y divide-slate-100">
-                  {officerProductSales.map((item) => (
-                    <tr key={item.key}>
-                      <td className="px-4 py-2.5 font-bold">{item.productCode || '—'}</td>
-                      <td className="px-4 py-2.5 font-semibold">{item.productName}</td>
-                      <td className="px-4 py-2.5">{item.size}</td>
-                      <td className="px-4 py-2.5 text-right font-bold">{formatBDNumber(item.cartons)} {item.quantityUnit}</td>
-                      <td className="px-4 py-2.5 text-right">{formatBDNumber(item.pieces)} {item.unit}</td>
-                      <td className="px-4 py-2.5 text-right font-semibold">৳{formatBDNumber(item.amount)}</td>
-                    </tr>
-                  ))}
-                  {!officerProductSales.length && <tr><td colSpan="6" className="px-4 py-8 text-center text-slate-500">{t('officer.noProductSales')}</td></tr>}
-                  <tr className="bg-emerald-50 font-black">
-                    <td colSpan="3" className="px-4 py-2">মোট</td>
-                    <td className="px-4 py-2 text-right">{formatBDNumber(productSalesTotals.cartons)}</td>
-                    <td className="px-4 py-2 text-right">{formatBDNumber(productSalesTotals.units)}</td>
-                    <td className="px-4 py-2 text-right">৳{formatBDNumber(productSalesTotals.amount)}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
+          <SoldProductCartonSummary
+            invoices={filteredSalesInvoices.filter(matchesCurrentOfficer)}
+            products={products}
+            dealers={dealers}
+            printSectionId="sold-products"
+            onPrint={() => printDashboardSection('sold-products')}
+          />
         </div>
 
         <div className="no-print space-y-6">

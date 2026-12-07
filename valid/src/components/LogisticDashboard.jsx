@@ -13,6 +13,7 @@ import { getLogisticsKpis } from '../../shared/logisticsKpis';
 import { useAgro } from '../context/AgroContext';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
 import { readJsonResponse } from '../utils/api';
+import SoldProductCartonSummary from './SoldProductCartonSummary';
 
 const cards = [
   { key: 'stockInChallanCount', label: 'স্টক-ইন চালান', icon: ArrowDownToLine },
@@ -32,11 +33,13 @@ async function requestJson(url) {
 export default function LogisticDashboard({ onNavigate }) {
   const {
     products,
+    invoices: allInvoices,
+    dealers,
     depotStockInLogs: stockInLogs,
-    depotInvoices: invoices,
     depotPayments: payments,
     refreshSharedRecords
   } = useAgro();
+  const invoices = Array.isArray(allInvoices) ? allInvoices : [];
   const [pendingStockInCount, setPendingStockInCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -117,6 +120,12 @@ export default function LogisticDashboard({ onNavigate }) {
           );
         })}
       </section>
+
+      <SoldProductCartonSummary
+        invoices={invoices}
+        products={products}
+        dealers={dealers}
+      />
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onNavigate?.('inventory')} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
