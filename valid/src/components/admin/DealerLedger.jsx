@@ -684,26 +684,40 @@ export default function DealerLedger() {
   };
 
   const openPaymentEdit = (payment) => {
+    if (!isPrintRecord(payment)) return;
+    const paymentDate = payment.date instanceof Date
+      ? Number.isNaN(payment.date.getTime()) ? '' : payment.date.toISOString().slice(0, 10)
+      : String(payment.date || '').slice(0, 10);
+    const storedAmount = payment.amount ?? payment.totalAmount;
+    const paymentAmount = storedAmount ?? getPaymentAmount(payment);
     setPaymentEdit({
       original: payment,
       invoiceLinked: Boolean(payment.sourceInvoiceId),
-      date: payment.date || '',
-      session: payment.session || '',
-      amount: String(payment.amount ?? ''),
+      date: paymentDate,
+      session: String(payment.session || getInvoiceSessionForDate(paymentDate) || ''),
+      amount: storedAmount == null && paymentAmount === 0 ? '' : String(paymentAmount),
       paymentType: canonicalizePaymentType(
         resolvePaymentRecordType(payment) || payment.paymentType
       ) || 'office_payment',
       paymentMethod: normalizePaymentMethod(payment.paymentMethod),
-      reference: payment.reference || '',
-      receivedBy: payment.receivedBy || '',
-      note: payment.note || ''
+      reference: String(payment.reference || ''),
+      receivedBy: String(payment.receivedBy || ''),
+      note: String(payment.note || '')
     });
     setPaymentEditError('');
   };
 
   const handlePaymentEditSubmit = async (event) => {
     event.preventDefault();
-    if (!paymentEdit || !Number.isFinite(Number(paymentEdit.amount)) || Number(paymentEdit.amount) < 0) {
+    const originalPayment = isPrintRecord(paymentEdit?.original)
+      ? paymentEdit.original
+      : null;
+    if (
+      !paymentEdit
+      || !originalPayment
+      || !Number.isFinite(Number(paymentEdit.amount))
+      || Number(paymentEdit.amount) < 0
+    ) {
       setPaymentEditError('পেমেন্টের পরিমাণ সঠিকভাবে দিন।');
       return;
     }
@@ -713,7 +727,7 @@ export default function DealerLedger() {
       let result;
       if (paymentEdit.invoiceLinked) {
         const invoice = invoices.find(
-          (entry) => entry.id === paymentEdit.original.sourceInvoiceId
+          (entry) => entry.id === originalPayment.sourceInvoiceId
         );
         if (!invoice) throw new Error('পেমেন্টের সঙ্গে যুক্ত ইনভয়েস পাওয়া যায়নি।');
         result = await updateInvoice({
@@ -725,7 +739,7 @@ export default function DealerLedger() {
         });
       } else {
         result = await updatePayment({
-          ...paymentEdit.original,
+          ...originalPayment,
           date: paymentEdit.date,
           session: paymentEdit.session,
           amount: Number(paymentEdit.amount),
@@ -959,7 +973,10 @@ export default function DealerLedger() {
                 <div className="flex items-center justify-between border-b border-slate-200 pb-3">
                   <div>
                     <h3 className="font-black text-slate-900">পেমেন্ট সংশোধন</h3>
-                    <p className="text-xs text-slate-500">{paymentEdit.original.id} • অনুমোদনের আগে মূল রেকর্ড অপরিবর্তিত থাকবে</p>
+                    <p className="text-xs text-slate-500">
+                      {String(paymentEdit.original.id || paymentEdit.original.paymentId || paymentEdit.original.transactionId || paymentEdit.original._id || 'পেমেন্ট রেকর্ড')}
+                      {' • অনুমোদনের আগে মূল রেকর্ড অপরিবর্তিত থাকবে'}
+                    </p>
                   </div>
                   <button type="button" onClick={() => setPaymentEdit(null)} aria-label="বন্ধ করুন" className="rounded p-1 text-slate-500 hover:bg-slate-100"><X className="h-5 w-5" /></button>
                 </div>
@@ -1673,7 +1690,7 @@ export default function DealerLedger() {
                               >
                                 <Printer className="h-3 w-3" /> প্রিন্ট
                               </button>
-                              {canEditPayments && (
+                              {canEditPayments && isPrintRecord(transaction.source) && (
                               <button
                                 type="button"
                                 onClick={() => openPaymentEdit(transaction.source)}
