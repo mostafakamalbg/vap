@@ -429,6 +429,7 @@ export default function DealerLedger() {
   const [dealerTargets, setDealerTargets] = useState([]);
   const [dealerTargetLoadError, setDealerTargetLoadError] = useState('');
   const [selectedOfficerId, setSelectedOfficerId] = useState('');
+  const [selectedDealerFilterId, setSelectedDealerFilterId] = useState('');
   const [selectedDealerForLedgerId, setSelectedDealerForLedgerId] = useState('');
   const ledgerTriggerRef = useRef(null);
   const wasLedgerOpenRef = useRef(false);
@@ -589,13 +590,17 @@ export default function DealerLedger() {
   }, [dealerSummaries, selectedOfficer, selectedOfficerGroup]);
   const filteredSummaries = officerScopedSummaries.filter((summary) => {
     const normalizedSearch = searchTerm.toLowerCase();
+    if (!summary) return false;
     return (
-      summary.shopName.toLowerCase().includes(normalizedSearch) ||
-      summary.proprietor.toLowerCase().includes(normalizedSearch) ||
+      (!selectedDealerFilterId || String(summary?.id || '') === selectedDealerFilterId) &&
+      (
+      String(summary.shopName || summary.name || '').toLowerCase().includes(normalizedSearch) ||
+      String(summary.proprietor || '').toLowerCase().includes(normalizedSearch) ||
       formatDealerCode(summary.code).toLowerCase().includes(normalizedSearch) ||
-      (summary.zone && summary.zone.toLowerCase().includes(normalizedSearch)) ||
-      summary.phone.includes(searchTerm) ||
-      summary.address.toLowerCase().includes(normalizedSearch)
+      (summary.zone && String(summary.zone).toLowerCase().includes(normalizedSearch)) ||
+      String(summary.phone || '').includes(searchTerm) ||
+      String(summary.address || '').toLowerCase().includes(normalizedSearch)
+      )
     );
   });
   const selectedDealerForLedger = officerScopedSummaries.find(
@@ -896,6 +901,7 @@ export default function DealerLedger() {
               onChange={(event) => {
                 officerSelectionTouchedRef.current = true;
                 setSelectedOfficerId(event.target.value);
+                setSelectedDealerFilterId('');
               }}
               disabled={isSalesOfficerRole(currentUser?.role)}
               className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-100"
@@ -912,6 +918,27 @@ export default function DealerLedger() {
                     : ''}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="no-print flex items-center gap-2 text-xs font-semibold text-slate-600">
+            ডিলার ফিল্টার
+            <select
+              value={selectedDealerFilterId}
+              onChange={(event) => {
+                setSelectedDealerFilterId(event.target.value);
+                setSelectedDealerForLedgerId('');
+              }}
+              className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            >
+              <option value="">সব ডিলার</option>
+              {officerScopedSummaries
+                .filter((summary) => summary && summary.id)
+                .map((summary) => (
+                  <option key={summary.id} value={String(summary.id)}>
+                    {summary.shopName || summary.name || 'ডিলার'}
+                    {summary.code ? ` • ${formatDealerCode(summary.code)}` : ''}
+                  </option>
+                ))}
             </select>
           </label>
           {canSetPreviousDue && (

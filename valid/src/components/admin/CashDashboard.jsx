@@ -26,6 +26,7 @@ const currentSession = getInvoiceSessionForDate(today);
 const amount = (value) => `৳${formatBDNumber(value)}`;
 const finiteAmount = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
 const officerKey = (invoice) => invoice.officerId || invoice.officerCode || invoice.officerName || 'unknown';
+const dealerKey = (invoice) => invoice?.dealerId || invoice?.dealerCode || invoice?.dealerName || 'unknown';
 
 async function requestCashInvoices(query) {
   return readJsonResponse(await fetch(`/api/cash-dashboard?${query}`, { cache: 'no-store' }));
@@ -45,6 +46,7 @@ export default function CashDashboard() {
   const [depotId, setDepotId] = useState(initialDepotId);
   const [selectedProduct, setSelectedProduct] = useState('');
   const [selectedOfficer, setSelectedOfficer] = useState('');
+  const [selectedDealer, setSelectedDealer] = useState('');
   const [invoices, setInvoices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -115,12 +117,39 @@ export default function CashDashboard() {
     return [...officers.values()].sort((left, right) => left.label.localeCompare(right.label));
   }, [invoices]);
 
+  const dealerOptions = useMemo(() => {
+    const options = new Map();
+    if (Array.isArray(dealers)) {
+      dealers.forEach((dealer) => {
+        if (!dealer) return;
+        const key = String(dealer.id || dealer.dealerId || dealer.code || dealer.shopName || dealer.name || '');
+        if (key && !options.has(key)) {
+          options.set(key, {
+            key,
+            label: dealer.shopName || dealer.name || 'ডিলার'
+          });
+        }
+      });
+    }
+    invoices.forEach((invoice) => {
+      const key = String(dealerKey(invoice));
+      if (key !== 'unknown' && !options.has(key) && (invoice?.dealerName || invoice?.dealerCode)) {
+        options.set(key, {
+          key,
+          label: invoice.dealerName || invoice.dealerCode
+        });
+      }
+    });
+    return [...options.values()].sort((left, right) => left.label.localeCompare(right.label));
+  }, [dealers, invoices]);
+
   const filteredInvoices = useMemo(() => invoices.filter((invoice) => (
     (!selectedOfficer || officerKey(invoice) === selectedOfficer)
+    && (!selectedDealer || String(dealerKey(invoice)) === selectedDealer)
     && (!selectedProduct || (invoice.items || []).some((item) => (
       (item.productKey || item.productId || item.sku || item.productName) === selectedProduct
     )))
-  )), [invoices, selectedOfficer, selectedProduct]);
+  )), [invoices, selectedOfficer, selectedDealer, selectedProduct]);
 
   const metrics = useMemo(() => filteredInvoices.reduce((summary, invoice) => ({
     sales: roundCurrency(summary.sales + finiteAmount(invoice.cashSales)),
@@ -183,6 +212,7 @@ export default function CashDashboard() {
     else setValue(currentSession);
     setSelectedProduct('');
     setSelectedOfficer('');
+    setSelectedDealer('');
   };
 
   const depots = DEPOTS.filter(({ id }) => (
@@ -223,7 +253,7 @@ export default function CashDashboard() {
         />
       )}
 
-      <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-5">
+      <section className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-6">
         <label className="text-xs font-bold text-slate-600">
           সময়সীমা
           <select
@@ -301,6 +331,19 @@ export default function CashDashboard() {
             <option value="">সকল অফিসার</option>
             {officerOptions.map((officer) => (
               <option key={officer.key} value={officer.key}>{officer.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-bold text-slate-600">
+          ডিলার
+          <select
+            value={selectedDealer}
+            onChange={(event) => setSelectedDealer(event.target.value)}
+            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+          >
+            <option value="">সব ডিলার</option>
+            {dealerOptions.map((dealer) => (
+              <option key={dealer.key} value={dealer.key}>{dealer.label}</option>
             ))}
           </select>
         </label>

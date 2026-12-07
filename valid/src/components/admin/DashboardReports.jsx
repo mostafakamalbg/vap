@@ -121,6 +121,7 @@ export default function DashboardReports({ onNavigate }) {
   const [startDate, setStartDate] = useState(`${currentYear}-01-01`);
   const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
   const [selectedOfficer, setSelectedOfficer] = useState('');
+  const [selectedDealer, setSelectedDealer] = useState('');
   const [selectedAsm, setSelectedAsm] = useState('');
   const [report, setReport] = useState({ officers: [], asms: [] });
   const [targetReportsState, setTargetReportsState] = useState({ scope: '', reports: {} });
@@ -270,10 +271,12 @@ export default function DashboardReports({ onNavigate }) {
     ))
     : officers[0];
   const selectedRows = selectedOfficer ? officers : selected ? [selected] : [];
-  const selectedParties = [...selectedRows
+  const mergedSelectedParties = [...selectedRows
     .flatMap((officer) => (Array.isArray(officer.parties) ? officer.parties : []))
     .reduce((parties, party) => {
+      if (!party || typeof party !== 'object') return parties;
       const key = String(party.dealerId || party.dealerName || party.mobileNo || '');
+      if (!key) return parties;
       const existing = parties.get(key) || {
         ...party,
         ...Object.fromEntries(partyTotalFields.map((field) => [field, 0]))
@@ -284,7 +287,22 @@ export default function DashboardReports({ onNavigate }) {
       parties.set(key, existing);
       return parties;
     }, new Map())
-    .values()]
+    .values()];
+  const dealerOptions = [...mergedSelectedParties.reduce((options, party) => {
+    const key = String(party?.dealerId || party?.dealerName || party?.mobileNo || '');
+    if (key && !options.has(key)) {
+      options.set(key, {
+        key,
+        label: party.dealerName || 'ডিলার'
+      });
+    }
+    return options;
+  }, new Map()).values()].sort((left, right) => left.label.localeCompare(right.label));
+  const selectedParties = mergedSelectedParties
+    .filter((party) => (
+      !selectedDealer
+      || String(party?.dealerId || party?.dealerName || party?.mobileNo || '') === selectedDealer
+    ))
     .map((party, index) => ({ ...party, slNo: index + 1 }));
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
@@ -376,6 +394,7 @@ export default function DashboardReports({ onNavigate }) {
     }
     else setValue(getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
     setSelectedOfficer('');
+    setSelectedDealer('');
     setSelectedAsm('');
   };
 
@@ -402,7 +421,7 @@ export default function DashboardReports({ onNavigate }) {
         </div>
       </header>
 
-      <section className={`no-print grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${currentUser?.role === RSM_ROLE ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+      <section className={`no-print grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm ${currentUser?.role === RSM_ROLE ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
         <label className="text-xs font-bold text-slate-600">
           রিপোর্টের সময়সীমা
           <select value={period} onChange={(event) => setPeriodType(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
@@ -452,6 +471,7 @@ export default function DashboardReports({ onNavigate }) {
               onChange={(event) => {
                 setSelectedAsm(event.target.value);
                 setSelectedOfficer('');
+                setSelectedDealer('');
               }}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
@@ -462,7 +482,10 @@ export default function DashboardReports({ onNavigate }) {
         )}
         <label className="text-xs font-bold text-slate-600">
           অফিসার
-          <select value={selectedOfficer} onChange={(event) => setSelectedOfficer(event.target.value)} disabled={!canSelectOfficer} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100">
+          <select value={selectedOfficer} onChange={(event) => {
+            setSelectedOfficer(event.target.value);
+            setSelectedDealer('');
+          }} disabled={!canSelectOfficer} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm disabled:bg-slate-100">
             {canSelectOfficer && <option value="">সকল অফিসার</option>}
             {officers.map((officer) => (
               <option key={officer.officerId || officer.officerCode} value={officer.officerId || officer.officerCode}>
@@ -470,6 +493,15 @@ export default function DashboardReports({ onNavigate }) {
                 {officer.role ? ` • ${officer.role}` : ''}
                 {officer.officerCode ? ` (${officer.officerCode})` : ''}
               </option>
+            ))}
+          </select>
+        </label>
+        <label className="text-xs font-bold text-slate-600">
+          ডিলার
+          <select value={selectedDealer} onChange={(event) => setSelectedDealer(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+            <option value="">সব ডিলার</option>
+            {dealerOptions.map((dealer) => (
+              <option key={dealer.key} value={dealer.key}>{dealer.label}</option>
             ))}
           </select>
         </label>
