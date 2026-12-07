@@ -24,6 +24,7 @@ import {
   normalizeOfficerCode
 } from '../../../shared/codes';
 import {
+  LEDGER_PAYMENT_TYPES,
   PAYMENT_METHODS,
   PAYMENT_TYPES,
   canonicalizePaymentType,
