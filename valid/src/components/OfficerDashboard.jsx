@@ -699,6 +699,7 @@ export default function OfficerDashboard() {
             invoices={filteredSalesInvoices.filter(matchesCurrentOfficer)}
             products={products}
             dealers={dealers}
+            aggregateByProduct
             printSectionId="sold-products"
             onPrint={() => printDashboardSection('sold-products')}
           />

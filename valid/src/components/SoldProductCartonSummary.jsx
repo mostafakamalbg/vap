@@ -1,10 +1,24 @@
 import React, { useMemo, useState } from 'react';
 import { getItemPackageCount } from '../../shared/invoiceCartons';
 import { getPackageQuantityUnit } from '../../shared/quantityUnits';
+import { compareNaturalText } from '../../shared/productSorting';
+import { compareInvoiceItemsByIdAndSize } from '../../shared/invoiceSorting';
 import { formatBDNumber } from '../utils/bengali';
 
 const MISSING_DEALER_KEY = '__missing_dealer__';
 const text = (value) => String(value ?? '').trim();
+
+function compareProductRows(left, right) {
+  const codeOrder = compareNaturalText(left.productCode, right.productCode);
+  if (codeOrder !== 0) return codeOrder;
+  if (left.productCode && right.productCode) {
+    return compareInvoiceItemsByIdAndSize(
+      { ...left, productId: left.productCode },
+      { ...right, productId: right.productCode }
+    );
+  }
+  return compareInvoiceItemsByIdAndSize(left, right);
+}
 
 function findDealer(invoice, dealers) {
   const dealerId = text(invoice?.dealerId);
@@ -30,6 +44,8 @@ export default function SoldProductCartonSummary({
   invoices = [],
   products = [],
   dealers = [],
+  aggregateByProduct = false,
+  showDealerFilter = true,
   printSectionId = '',
   onPrint
 }) {
@@ -75,9 +91,15 @@ export default function SoldProductCartonSummary({
         const productName = text(item.productName) || 'পণ্য';
         const productCode = productCodes.get(productId)
           || text(item.productCode || item.code);
-        const key = `${dealerKey}::${productId || productCode || productName}::${sku}`;
+        const productKey = productCode || productId || productName;
+        const packKey = text(item.size) || sku;
+        const key = aggregateByProduct
+          ? `${productKey}::${packKey}`
+          : `${dealerKey}::${productId || productCode || productName}::${sku}`;
         const row = summary.get(key) || {
           key,
+          productId,
+          sku,
           dealerName,
           productCode,
           productName,
@@ -107,11 +129,13 @@ export default function SoldProductCartonSummary({
       });
     });
     return [...summary.values()].sort((left, right) => (
-      left.dealerName.localeCompare(right.dealerName)
-      || left.productName.localeCompare(right.productName)
-      || left.size.localeCompare(right.size)
+      aggregateByProduct
+        ? compareProductRows(left, right)
+        : left.dealerName.localeCompare(right.dealerName)
+          || left.productName.localeCompare(right.productName)
+          || left.size.localeCompare(right.size)
     ));
-  }, [productCodes, safeDealers, safeInvoices, selectedDealer]);
+  }, [aggregateByProduct, productCodes, safeDealers, safeInvoices, selectedDealer]);
   const totals = rows.reduce((result, row) => ({
     packages: result.packages + row.packages,
     units: result.units + row.units,
@@ -126,7 +150,11 @@ export default function SoldProductCartonSummary({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div>
           <h2 className="font-black text-slate-900">বিক্রিত পণ্যের কার্টুন সংখ্যা</h2>
-          <p className="text-xs text-slate-500">ডিলার অনুযায়ী পণ্য, প্যাক / কার্টুন, মোট একক ও বিক্রয় মূল্য</p>
+          <p className="text-xs text-slate-500">
+            {aggregateByProduct
+              ? 'ফিল্টার অনুযায়ী পণ্য, প্যাক / কার্টুন, মোট একক ও বিক্রয় মূল্য'
+              : 'ডিলার অনুযায়ী পণ্য, প্যাক / কার্টুন, মোট একক ও বিক্রয় মূল্য'}
+          </p>
         </div>
         <div className="no-print flex w-full flex-wrap items-end justify-end gap-2 sm:w-auto">
           {onPrint && (
@@ -134,26 +162,28 @@ export default function SoldProductCartonSummary({
               প্রিন্ট
             </button>
           )}
-          <label className="text-xs font-semibold text-slate-600">
-            ডিলার
-            <select
-              value={selectedDealer}
-              onChange={(event) => setSelectedDealer(event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              <option value="">সব ডিলার</option>
-              {dealerOptions.map((dealer) => (
-                <option key={dealer.key} value={dealer.key}>{dealer.label}</option>
-              ))}
-            </select>
-          </label>
+          {showDealerFilter && (
+            <label className="text-xs font-semibold text-slate-600">
+              ডিলার
+              <select
+                value={selectedDealer}
+                onChange={(event) => setSelectedDealer(event.target.value)}
+                className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                <option value="">সব ডিলার</option>
+                {dealerOptions.map((dealer) => (
+                  <option key={dealer.key} value={dealer.key}>{dealer.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
         </div>
       </div>
       <div className="max-h-[28rem] overflow-auto">
-        <table className="w-full min-w-[860px] text-left text-xs">
+        <table className={`w-full ${aggregateByProduct ? 'min-w-[760px]' : 'min-w-[860px]'} text-left text-xs`}>
           <thead className="sticky top-0 bg-slate-50 text-slate-600">
             <tr>
-              <th className="px-4 py-3">ডিলার</th>
+              {!aggregateByProduct && <th className="px-4 py-3">ডিলার</th>}
               <th className="px-4 py-3">প্রোডাক্ট কোড</th>
               <th className="px-4 py-3">পণ্য</th>
               <th className="px-4 py-3">প্যাক সাইজ</th>
@@ -165,7 +195,7 @@ export default function SoldProductCartonSummary({
           <tbody className="divide-y divide-slate-100">
             {rows.map((row) => (
               <tr key={row.key}>
-                <td className="px-4 py-2.5 font-semibold">{row.dealerName}</td>
+                {!aggregateByProduct && <td className="px-4 py-2.5 font-semibold">{row.dealerName}</td>}
                 <td className="px-4 py-2.5 font-bold">{row.productCode || '—'}</td>
                 <td className="px-4 py-2.5">{row.productName}</td>
                 <td className="px-4 py-2.5">{row.size || '—'}</td>
@@ -175,10 +205,10 @@ export default function SoldProductCartonSummary({
               </tr>
             ))}
             {!rows.length && (
-              <tr><td colSpan="7" className="px-4 py-8 text-center text-slate-500">কোনো বিক্রিত পণ্যের তথ্য পাওয়া যায়নি।</td></tr>
+              <tr><td colSpan={aggregateByProduct ? 6 : 7} className="px-4 py-8 text-center text-slate-500">কোনো বিক্রিত পণ্যের তথ্য পাওয়া যায়নি।</td></tr>
             )}
             <tr className="bg-emerald-50 font-black">
-              <td colSpan="4" className="px-4 py-2">মোট</td>
+              <td colSpan={aggregateByProduct ? 3 : 4} className="px-4 py-2">মোট</td>
               <td className="px-4 py-2 text-right">{formatBDNumber(totals.packages)}</td>
               <td className="px-4 py-2 text-right">{formatBDNumber(totals.units)}</td>
               <td className="px-4 py-2 text-right">৳{formatBDNumber(totals.amount)}</td>

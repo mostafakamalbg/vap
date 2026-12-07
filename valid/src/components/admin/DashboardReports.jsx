@@ -30,6 +30,7 @@ import {
 } from '../../../shared/roles';
 import { parseSessionDateRange, sessionsMatch } from '../../../shared/reportDateFilters';
 import { officerRecordsMatch } from '../../../shared/officerIdentity';
+import { normalizeDealerOfficerCode, normalizeOfficerCode } from '../../../shared/codes';
 
 const currentMonth = new Date().toISOString().slice(0, 7);
 const currentYear = String(new Date().getFullYear());
@@ -323,7 +324,36 @@ export default function DashboardReports({ onNavigate }) {
       officer.officerId === selectedOfficer || officer.officerCode === selectedOfficer
     ))
     : officers[0];
-  const selectedRows = selectedOfficer ? officers : selected ? [selected] : [];
+  const selectedRows = canSelectOfficer
+    ? selectedOfficer
+      ? selected ? [selected] : []
+      : officers
+    : selected ? [selected] : [];
+  const selectedOfficerScope = canSelectOfficer
+    ? selectedOfficer ? selected : null
+    : selected;
+  const officerAssignmentRecords = officers.map((officer) => ({
+    id: officer.officerId || officer.id,
+    officerId: officer.officerId || officer.id,
+    code: officer.officerCode || officer.code,
+    designation: officer.designation || officer.role
+  }));
+  const assignedDealerRecords = selectedOfficerScope
+    ? dealers.filter((dealer) => {
+      const selectedOfficerIds = [
+        selectedOfficerScope.officerId,
+        selectedOfficerScope.id
+      ].filter(Boolean).map(String);
+      const assignedOfficerId = String(dealer?.assignedOfficerId || dealer?.officerId || '');
+      if (assignedOfficerId && selectedOfficerIds.includes(assignedOfficerId)) return true;
+      const assignedCode = normalizeDealerOfficerCode(dealer, officerAssignmentRecords);
+      const selectedCode = normalizeOfficerCode(
+        selectedOfficerScope.officerCode || selectedOfficerScope.code,
+        selectedOfficerScope.designation || selectedOfficerScope.role
+      );
+      return Boolean(assignedCode && selectedCode && normalizeOfficerCode(assignedCode) === selectedCode);
+    })
+    : dealers;
   const mergedSelectedParties = [...selectedRows
     .flatMap((officer) => (Array.isArray(officer.parties) ? officer.parties : []))
     .reduce((parties, party) => {
@@ -341,12 +371,25 @@ export default function DashboardReports({ onNavigate }) {
       return parties;
     }, new Map())
     .values()];
-  const dealerOptions = [...mergedSelectedParties.reduce((options, party) => {
-    const key = String(party?.dealerId || party?.dealerName || party?.mobileNo || '');
+  const dealerOptionRecords = selectedOfficerScope
+    ? assignedDealerRecords
+    : canSelectOfficer
+      ? dealers
+      : mergedSelectedParties;
+  const dealerOptions = [...dealerOptionRecords.reduce((options, party) => {
+    const key = String(
+      party?.dealerId
+      || party?.id
+      || party?.dealerName
+      || party?.shopName
+      || party?.name
+      || party?.mobileNo
+      || ''
+    );
     if (key && !options.has(key)) {
       options.set(key, {
         key,
-        label: party.dealerName || 'ডিলার'
+        label: party.dealerName || party.shopName || party.name || 'ডিলার'
       });
     }
     return options;
@@ -357,6 +400,33 @@ export default function DashboardReports({ onNavigate }) {
       || String(party?.dealerId || party?.dealerName || party?.mobileNo || '') === selectedDealer
     ))
     .map((party, index) => ({ ...party, slNo: index + 1 }));
+  const normalizeDealerFilterValue = (value) => String(value || '').trim().toLowerCase();
+  const selectedDealerAliases = new Set([normalizeDealerFilterValue(selectedDealer)]);
+  const selectedDealerRecord = dealers.find((dealer) => (
+    [
+      dealer?.id,
+      dealer?.dealerId,
+      dealer?.code,
+      dealer?.dealerCode,
+      dealer?.shopName,
+      dealer?.name,
+      dealer?.mobileNo
+    ].some((value) => normalizeDealerFilterValue(value) === normalizeDealerFilterValue(selectedDealer))
+  ));
+  if (selectedDealerRecord) {
+    [
+      selectedDealerRecord.id,
+      selectedDealerRecord.dealerId,
+      selectedDealerRecord.code,
+      selectedDealerRecord.dealerCode,
+      selectedDealerRecord.shopName,
+      selectedDealerRecord.name,
+      selectedDealerRecord.mobileNo
+    ].forEach((value) => {
+      const normalizedValue = normalizeDealerFilterValue(value);
+      if (normalizedValue) selectedDealerAliases.add(normalizedValue);
+    });
+  }
   const soldProductInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
     .filter((invoice) => (
       invoice
@@ -385,6 +455,15 @@ export default function DashboardReports({ onNavigate }) {
     .filter((invoice) => {
       if (!selectedAsm || selectedOfficer) return true;
       return officers.some((officer) => matchesReportOfficer(invoice, officer));
+    })
+    .filter((invoice) => {
+      if (!selectedDealer) return true;
+      return [
+        invoice.dealerId,
+        invoice.dealerCode,
+        invoice.dealerName,
+        invoice.mobileNo
+      ].some((value) => selectedDealerAliases.has(normalizeDealerFilterValue(value)));
     });
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
@@ -588,12 +667,6 @@ export default function DashboardReports({ onNavigate }) {
           </select>
         </label>
       </section>
-
-      <SoldProductCartonSummary
-        invoices={soldProductInvoices}
-        products={products}
-        dealers={dealers}
-      />
 
       {(error || targetReportError) && (
         <div
@@ -931,8 +1004,17 @@ export default function DashboardReports({ onNavigate }) {
               </table>
             </TableFrame>
           </section>
+
         </>
       )}
+
+      <SoldProductCartonSummary
+        invoices={soldProductInvoices}
+        products={products}
+        dealers={dealers}
+        aggregateByProduct
+        showDealerFilter={false}
+      />
     </main>
   );
 }
