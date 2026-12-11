@@ -3,15 +3,24 @@ import { isHierarchyRole } from './roles.js';
 
 const REMOVED_OFFICER_IDENTITIES = new Set([
   'basir ahmed|SO-02',
-  'মোঃ বদিরুল ইসলাম|SO-00'
+  'বদিরুল ইসলাম|SO-00'
 ]);
 
-function normalizeName(value) {
-  return String(value || '')
+export function normalizeOfficerName(value) {
+  const normalized = String(value || '')
     .normalize('NFKC')
     .trim()
     .replace(/\s+/g, ' ')
     .toLocaleLowerCase();
+  const withoutHonorific = normalized.replace(/^মো\s*[:ঃ.]?\s*/u, '');
+  if (/^(বদিরুল|বদিউল) ইসলাম$/u.test(withoutHonorific)) {
+    return 'বদিরুল ইসলাম';
+  }
+  return normalized;
+}
+
+function normalizeName(value) {
+  return normalizeOfficerName(value);
 }
 
 export function isRemovedOfficerIdentity(record) {

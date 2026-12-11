@@ -1,4 +1,5 @@
 import { getOfficerCodeAliases, normalizeOfficerCode } from './codes.js';
+import { normalizeOfficerName } from './officerIdentity.js';
 import {
   ASM_ROLE,
   RSM_ROLE,
@@ -10,11 +11,7 @@ import {
 } from './roles.js';
 
 const userId = (user) => String(user?._id || user?.id || '');
-const normalizeName = (name) => String(name || '')
-  .normalize('NFKC')
-  .trim()
-  .replace(/\s+/g, ' ')
-  .toLocaleLowerCase();
+const normalizeName = (name) => normalizeOfficerName(name);
 
 export function getHierarchyUsers(user, users) {
   if (isAdminRole(user?.role)) return users;

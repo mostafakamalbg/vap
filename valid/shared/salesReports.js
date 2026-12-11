@@ -1,5 +1,6 @@
 import { getDealerCollectionAmount } from './dealerLedger.js';
 import { formatDealerCode, normalizeOfficerCode } from './codes.js';
+import { normalizeOfficerName } from './officerIdentity.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
 import { getInvoiceSalesAmount, roundCurrency } from './invoiceTotals.js';
 import {
@@ -150,7 +151,8 @@ function getOfficerIdentity(record, dealers, officers) {
   )) || officers.find((entry) => (
     !recordId && !recordCode
     && recordName
-    && String(entry.name || entry.officerName || '').trim() === recordName
+    && normalizeOfficerName(entry.name || entry.officerName)
+      === normalizeOfficerName(recordName)
   ));
   if (officer) return officer;
   if (recordId || recordCode || recordName) {

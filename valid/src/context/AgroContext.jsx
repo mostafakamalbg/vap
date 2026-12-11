@@ -38,7 +38,7 @@ import { getDealerNetDue } from '../../shared/dealerLedger';
 import { getOfficerPreviousDueTotal } from '../../shared/officerLedger';
 import { clearMatchingDealerDueFields } from '../../shared/staleDealerDues';
 import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
-import { isRemovedOfficerRosterEntry } from '../../shared/officerIdentity';
+import { isRemovedOfficerRosterEntry, normalizeOfficerName } from '../../shared/officerIdentity';
 import { getStockInQuantities } from '../../shared/quantityUnits';
 import { STOCK_RECONCILIATION_START_DATE } from '../../shared/stockReconciliation';
 import { normalizeHotlineNumber } from '../../shared/companyContact';
@@ -1053,7 +1053,7 @@ export function AgroProvider({ children }) {
     const allPayments = payments.filter(
       (payment) => payment.officerId === officer.id
         || (officerCode && normalizeOfficerCode(payment.officerCode, officer.designation) === officerCode)
-        || payment.officerName === officer.name
+        || normalizeOfficerName(payment.officerName) === normalizeOfficerName(officer.name)
     );
     const officerInvoices = filterOfficerRecordsByPeriod(allInvoices, filters);
     const officerPayments = filterOfficerRecordsByPeriod(allPayments, filters);

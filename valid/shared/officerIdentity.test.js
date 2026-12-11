@@ -101,6 +101,17 @@ test('merging user and officer records preserves display capitalization and targ
   assert.equal(officer.salesTargets['জুলাই - ডিসেম্বর 2026'], 10);
 });
 
+test('বদিরুল ইসলাম name variants match without changing other officer identities', () => {
+  const [officer] = mergeOfficerRecords([
+    { id: 'SO-04', code: 'SO-04', name: 'মোঃ বদিরুল ইসলাম' },
+    { officerId: 'SO-04', officerCode: '04', officerName: 'মো: বদিউল ইসলাম' }
+  ]);
+
+  assert.equal(officer.id, 'SO-04');
+  assert.equal(officer.code, 'SO-04');
+  assert.equal(officer.name, 'মোঃ বদিরুল ইসলাম');
+});
+
 test('only the two exact removed officer identities are excluded from active rosters', () => {
   assert.equal(isRemovedOfficerRosterEntry({
     id: 'OFF-SO-02',
