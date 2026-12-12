@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Invoice, InvoiceSequence, Order } from './models.js';
-import { reserveNextInvoiceNumber } from './invoiceNumbering.js';
+import { getNextInvoiceNumber, reserveNextInvoiceNumber } from './invoiceNumbering.js';
 
 test('invoice numbers start at 3074 per depot, advance independently, and skip occupied numbers', async () => {
   const originalMethods = {
@@ -42,5 +42,56 @@ test('invoice numbers start at 3074 per depot, advance independently, and skip o
     InvoiceSequence.findOneAndUpdate = originalMethods.sequenceFindOneAndUpdate;
     Invoice.exists = originalMethods.invoiceExists;
     Order.exists = originalMethods.orderExists;
+  }
+});
+
+test('invoice number preview uses the latest saved invoice without reserving a number', async () => {
+  const originalFind = Invoice.find;
+  const savedInvoices = [
+    { id: 'INV-RNG-3074', invoiceNo: 'INV-RNG-3074', seqNumber: 3074 },
+    { id: 'INV-RNG-3081', invoiceNo: 'INV-RNG-3081', seqNumber: 3081 }
+  ];
+  Invoice.find = (filter) => {
+    assert.deepEqual(filter, {
+      $or: [
+        { depotId: 'rangpur' },
+        { depotId: { $exists: false } },
+        { depotId: null },
+        { depotId: '' }
+      ]
+    });
+    return {
+      select: () => ({
+        lean: async () => savedInvoices
+      })
+    };
+  };
+
+  try {
+    const nextNumber = await getNextInvoiceNumber('rangpur');
+    assert.equal(nextNumber.invoiceNo, 'INV-RNG-3082');
+    assert.equal(nextNumber.seqNumber, 3082);
+    assert.deepEqual(savedInvoices.map((invoice) => invoice.invoiceNo), [
+      'INV-RNG-3074',
+      'INV-RNG-3081'
+    ]);
+  } finally {
+    Invoice.find = originalFind;
+  }
+});
+
+test('invoice number preview preserves a saved number prefix and padding', async () => {
+  const originalFind = Invoice.find;
+  Invoice.find = () => ({
+    select: () => ({
+      lean: async () => [{ id: 'INV-001', invoiceNo: 'INV-001' }]
+    })
+  });
+
+  try {
+    const nextNumber = await getNextInvoiceNumber('rangpur');
+    assert.equal(nextNumber.invoiceNo, 'INV-002');
+  } finally {
+    Invoice.find = originalFind;
   }
 });

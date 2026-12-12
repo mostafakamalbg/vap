@@ -21,7 +21,7 @@ import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
-import { reserveNextInvoiceNumber } from '../lib/invoiceNumbering.js';
+import { getNextInvoiceNumber } from '../lib/invoiceNumbering.js';
 import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import {
   canAccessHeadOfficeStock,
@@ -479,13 +479,6 @@ export default async function handler(req, res) {
       dealerAddress: dealer?.address || dealer?.businessAddress || input.dealerAddress || '',
       dealerPhone: dealer?.phone || dealer?.mobile || dealer?.phoneNumber || input.dealerPhone || ''
     });
-    if (req.method === 'POST' && !String(input.id || '').trim()) {
-      const number = await reserveNextInvoiceNumber(values.depotId);
-      values.id = number.id;
-      values.invoiceNo = number.invoiceNo;
-      values.depotCode = number.depotCode;
-      values.seqNumber = number.seqNumber;
-    }
     const productCatalog = sortProductsByCode(await Product.find({}).lean());
     values.items = sortInvoiceItems(values.items, productCatalog);
     values.returnAdjustments = sortInvoiceItems(values.returnAdjustments, productCatalog);
@@ -517,6 +510,12 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       let invoice;
       await withTransactionFallback(async (session) => {
+        const number = await getNextInvoiceNumber(values.depotId, session);
+        values.id = number.id;
+        values.invoiceNo = number.invoiceNo;
+        values.depotCode = number.depotCode;
+        values.seqNumber = number.seqNumber;
+
         let duplicateQuery = Invoice.findOne({
           $or: [{ id: values.id }, { invoiceNo: values.invoiceNo }]
         }).select('id');
