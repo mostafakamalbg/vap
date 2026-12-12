@@ -640,14 +640,16 @@ export default function InvoiceGenerator({
             )}
           </label>
           <label className="text-sm font-semibold text-slate-700">
-            পরিবহনের মাধ্যম
-            <select value={form.transport} onChange={(event) => updateForm('transport', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
-              <option value="">পরিবহন মাধ্যম নির্বাচন করুন</option>
-              {form.transport && !TRANSPORT_OPTIONS.includes(form.transport) && (
-                <option value={form.transport}>{form.transport}</option>
-              )}
-              {TRANSPORT_OPTIONS.map((transport) => <option key={transport} value={transport}>{transport}</option>)}
-            </select>
+            পরিবহনের মাধ্যম / নাম্বার
+            <input
+              list="invoice-transport-options"
+              value={form.transport}
+              onChange={(event) => updateForm('transport', event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
+            />
+            <datalist id="invoice-transport-options">
+              {TRANSPORT_OPTIONS.map((transport) => <option key={transport} value={transport} />)}
+            </datalist>
           </label>
           <SearchableRecordSelect
             label={`সেলস অফিসার${isRegularInvoice ? ' *' : ' (ঐচ্ছিক)'}`}
@@ -873,8 +875,8 @@ export default function InvoiceGenerator({
               </p>
             )}
             <label className="text-sm font-semibold text-slate-700 sm:col-span-2">
-              নোট
-              <textarea rows="2" value={form.note} onChange={(event) => updateForm('note', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
+              পরিবেশক ঘোষণা:
+              <textarea rows="2" value={form.note} onChange={(event) => updateForm('note', event.target.value)} placeholder="ইনভয়েস মোতাবেক পণ্য বুঝিয়া পাইলাম।" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2" />
             </label>
           </div>
           <div className="space-y-3 rounded-lg bg-slate-50 p-5 text-sm">

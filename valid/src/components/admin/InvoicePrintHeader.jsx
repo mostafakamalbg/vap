@@ -116,11 +116,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
     : isFactoryReturn
       ? 'ডিপো থেকে ফেরত পণ্য সঠিকভাবে বুঝে গ্রহণ করা হলো।'
       : 'চালানের পণ্য সঠিক পরিমাণে বুঝে দেওয়া হলো।';
-  const defaultNote = isDealerReturn
-    ? 'ফেরত পণ্যের মূল্য ডিলারের হিসাবে সমন্বয় করা হলো।'
-    : isFactoryReturn
-      ? 'ফেরত পণ্য ফ্যাক্টরি/ওয়্যারহাউসে প্রেরণ করা হলো।'
-      : 'বিক্রিত পণ্য ডিলার কর্তৃক সঠিকভাবে বুঝে নেওয়া হলো।';
+  const defaultNote = 'ইনভয়েস মোতাবেক পণ্য বুঝিয়া পাইলাম।';
 
   const invoiceSheet = (
     <article className="invoice-print-sheet invoice-copy mx-auto w-full max-w-4xl bg-white p-4 text-slate-900 sm:p-8">
@@ -151,7 +147,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
           <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
           <p><strong>তারিখ:</strong> {toBnDate(invoice.date)}</p>
           <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
-          <p><strong>পরিবহন মাধ্যম:</strong> {toBn(invoice.transport || '—')}</p>
+          <p><strong>পরিবহনের মাধ্যম / নাম্বার:</strong> {toBn(invoice.transport || '—')}</p>
         </div>
       </section>
 
@@ -265,7 +261,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
           <h2 className="invoice-section-heading">বিতরণ ও পরিশোধের বিবরণ</h2>
           <p><strong>চালান মন্তব্য:</strong> {toBn(invoice.deliveryComment || defaultComment)}</p>
           <p><strong>পরিশোধের মাধ্যম:</strong> {paymentMethod}</p>
-          <p><strong>নোট:</strong> {toBn(invoice.note || defaultNote)}</p>
+          <p><strong>পরিবেশক ঘোষণা:</strong> {toBn(invoice.note || defaultNote)}</p>
         </div>
         <div className="invoice-totals">
           <div><span>মোট প্যাকেজ</span><strong>{toBn(itemTotals.cartons)}</strong></div>
@@ -281,7 +277,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
       </section>
 
       <footer className="invoice-signatures">
-        <div>{isReturnInvoice ? 'ফেরত প্রদানকারী ডিলারের স্বাক্ষর ও সিল' : 'ডিলারের স্বাক্ষর ও সীল'}</div>
+        <div>{isReturnInvoice ? 'ফেরত প্রদানকারী পরিবেশকের স্বাক্ষর ও সিল' : 'পরিবেশকের স্বাক্ষর ও সীল'}</div>
         <div>সেলস অফিসারের স্বাক্ষর ও তারিখ</div>
         <div>কোম্পানির পক্ষে লজিস্টিক অফিসারের স্বাক্ষর ও তারিখ</div>
       </footer>
