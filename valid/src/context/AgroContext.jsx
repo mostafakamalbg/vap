@@ -304,22 +304,40 @@ export function AgroProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!currentUser?.id || currentUser.role === 'Dealer') return undefined;
+    if (!currentUser?.id) return undefined;
     let cancelled = false;
     const heartbeat = async () => {
+      if (document.visibilityState !== 'visible') return;
       try {
-        const response = await fetch('/api/presence', { method: 'POST' });
+        const response = await fetch('/api/presence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'heartbeat' })
+        });
         await readJsonResponse(response);
         if (!cancelled) setPresenceError('');
       } catch (error) {
         if (!cancelled) setPresenceError(error.message);
       }
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') heartbeat();
+      if (document.visibilityState === 'hidden') {
+        fetch('/api/presence', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'offline' }),
+          keepalive: true
+        }).catch(() => {});
+      }
+    };
     heartbeat();
     const timer = window.setInterval(heartbeat, 30_000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [currentUser?.id, currentUser?.role]);
 
@@ -368,6 +386,12 @@ export function AgroProvider({ children }) {
   };
 
   const logout = async () => {
+    await fetch('/api/presence', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'offline' }),
+      keepalive: true
+    }).catch(() => {});
     const response = await fetch('/api/auth/me', { method: 'POST' });
     await readJsonResponse(response);
     setCurrentUser(null);

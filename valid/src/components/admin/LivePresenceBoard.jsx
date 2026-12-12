@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Activity } from 'lucide-react';
+import { toBn } from '../../utils/bengali';
 
 const roleLabels = {
   SuperAdmin: 'সুপার অ্যাডমিন',
@@ -15,6 +16,14 @@ const roleLabels = {
 export default function LivePresenceBoard() {
   const [users, setUsers] = useState([]);
   const [error, setError] = useState('');
+
+  const formatDuration = (durationMs) => {
+    const totalMinutes = Math.max(0, Math.floor(Number(durationMs || 0) / 60000));
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    if (hours > 0) return `${toBn(hours)} ঘণ্টা${minutes ? ` ${toBn(minutes)} মিনিট` : ''}`;
+    return `${toBn(minutes)} মিনিট`;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -45,8 +54,8 @@ export default function LivePresenceBoard() {
         <div className="flex items-center gap-2">
           <Activity className="h-5 w-5 text-emerald-700" />
           <div>
-            <h2 className="font-black text-slate-900">লাইভ সক্রিয় ব্যবহারকারী</h2>
-            <p className="text-xs text-slate-500">শেষ ৫ মিনিটের heartbeat • {users.length} জন</p>
+            <h2 className="font-black text-slate-900">ব্যবহারকারী অনলাইন ও অ্যাক্টিভ সময়</h2>
+            <p className="text-xs text-slate-500">বর্তমান অবস্থা ও মোট অ্যাক্টিভ সময় • {toBn(users.length)} জন</p>
           </div>
         </div>
       </div>
@@ -56,13 +65,28 @@ export default function LivePresenceBoard() {
           <div key={`${user.name}-${user.lastActiveAt}`} className="flex items-center justify-between gap-3 px-5 py-3">
             <div>
               <p className="text-sm font-bold text-slate-800">{user.name}</p>
-              <p className="text-xs text-slate-500">{roleLabels[user.role] || user.role}</p>
+              <p className="text-xs text-slate-500">
+                {roleLabels[user.role] || user.role}
+                {user.officerCode ? ` • ${toBn(user.officerCode)}` : ''}
+              </p>
             </div>
             <div className="text-right">
               <p className={`text-xs font-bold ${user.status === 'online' ? 'text-emerald-700' : 'text-amber-700'}`}>
-                {user.status === 'online' ? 'অনলাইন' : 'সক্রিয় ছিলেন'}
+                {user.status === 'online' ? 'অনলাইন' : 'অফলাইন'}
               </p>
-              <time className="text-[10px] text-slate-500">{user.lastActiveAt ? new Date(user.lastActiveAt).toLocaleTimeString('bn-BD') : '—'}</time>
+              {user.status === 'offline' && (
+                <time className="text-[10px] text-slate-500">
+                  শেষ দেখা: {user.lastActiveAt
+                    ? new Date(user.lastActiveAt).toLocaleString('bn-BD', {
+                      dateStyle: 'short',
+                      timeStyle: 'short'
+                    })
+                    : '—'}
+                </time>
+              )}
+              <p className="mt-1 text-[11px] font-bold text-slate-700">
+                মোট অ্যাক্টিভ সময়: {formatDuration(user.activeDurationMs)}
+              </p>
             </div>
           </div>
         ))}

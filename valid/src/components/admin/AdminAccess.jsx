@@ -653,7 +653,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
           </div>
         </section>
       )}
-      {(isAdminRole(currentUser?.role) || currentUser?.role === LOGISTIC_OFFICER_ROLE) && <LivePresenceBoard />}
+      {isSuperAdmin && <LivePresenceBoard />}
     </div>
   );
 }

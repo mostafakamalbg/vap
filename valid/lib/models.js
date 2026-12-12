@@ -291,6 +291,16 @@ const monthlySalesCollectionSchema = new Schema({
 }, flexibleOptions);
 monthlySalesCollectionSchema.index({ session: 1, monthOfReport: 1 });
 
+const presenceSessionSchema = new Schema({
+  userId: { type: String, required: true, unique: true, index: true },
+  lastActiveAt: { type: Date, default: null, index: true },
+  lastHeartbeatAt: { type: Date, default: null },
+  activeDurationMs: { type: Number, default: 0, min: 0 },
+  todayDurationMs: { type: Number, default: 0, min: 0 },
+  todayKey: { type: String, default: '' },
+  status: { type: String, enum: ['online', 'offline'], default: 'offline' }
+}, flexibleOptions);
+
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const AdminSeat = mongoose.models.AdminSeat || mongoose.model('AdminSeat', adminSeatSchema);
 export const BusinessRecord = mongoose.models.BusinessRecord
@@ -312,3 +322,5 @@ export const DealerSalesTarget = mongoose.models.DealerSalesTarget
   || mongoose.model('DealerSalesTarget', dealerSalesTargetSchema);
 export const MonthlySalesCollection = mongoose.models.MonthlySalesCollection
   || mongoose.model('MonthlySalesCollection', monthlySalesCollectionSchema);
+export const PresenceSession = mongoose.models.PresenceSession
+  || mongoose.model('PresenceSession', presenceSessionSchema);
