@@ -142,6 +142,7 @@ const invoiceSchema = new Schema({
   paymentMethod: { type: String, default: 'credit' },
   seqNumber: { type: Number, default: 0 },
   transport: { type: String, default: '' },
+  transportNumber: { type: String, default: '', maxlength: 100 },
   note: { type: String, default: '' },
   returnReason: { type: String, default: '' },
   invoiceType: { type: String, default: 'regular' }

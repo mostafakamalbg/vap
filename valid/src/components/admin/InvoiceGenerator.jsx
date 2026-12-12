@@ -26,7 +26,7 @@ import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
 
 const today = () => getBangladeshBusinessDate();
-const TRANSPORT_OPTIONS = ['কাভার্ড ভ্যান', 'অটো', 'ভ্যান'];
+const TRANSPORT_OPTIONS = ['অটো', 'ভ্যান', 'পিকআপ', 'কভার্ডভ্যান', 'ট্রাক', 'কাভার্ড ভ্যান'];
 const emptyItem = () => ({
   productKey: '',
   productId: '',
@@ -122,6 +122,7 @@ export default function InvoiceGenerator({
       ? normalizePaymentMethod(editInvoiceData.paymentMethod)
       : 'credit',
     transport: editInvoiceData?.transport || '',
+    transportNumber: editInvoiceData?.transportNumber || '',
     note: editInvoiceData?.note || '',
     returnAdjustments: editInvoiceData?.returnAdjustments?.map((item) => ({
       ...emptyReturnAdjustment(),
@@ -491,6 +492,7 @@ export default function InvoiceGenerator({
       dueAmount,
       paymentMethod,
       transport: isRegularInvoice ? form.transport : '',
+      transportNumber: isRegularInvoice ? form.transportNumber.trim() : '',
       note: form.note.trim(),
       ...(isDealerReturn ? { returnReason: 'ডিলার কর্তৃক পণ্য ফেরত' } : {}),
       ...(isDepotFactoryReturn ? { returnReason: 'ডিপো থেকে ফ্যাক্টরি/ওয়্যারহাউসে ফেরত' } : {})
@@ -639,18 +641,31 @@ export default function InvoiceGenerator({
               </span>
             )}
           </label>
-          <label className="text-sm font-semibold text-slate-700">
-            পরিবহনের মাধ্যম / নাম্বার
-            <input
-              list="invoice-transport-options"
-              value={form.transport}
-              onChange={(event) => updateForm('transport', event.target.value)}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2"
-            />
-            <datalist id="invoice-transport-options">
-              {TRANSPORT_OPTIONS.map((transport) => <option key={transport} value={transport} />)}
-            </datalist>
-          </label>
+          <div className="text-sm font-semibold text-slate-700">
+            <label htmlFor="invoice-transport-mode">পরিবহনের মাধ্যম</label>
+            <div className="mt-1 flex gap-2">
+              <select
+                id="invoice-transport-mode"
+                value={form.transport}
+                onChange={(event) => updateForm('transport', event.target.value)}
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2"
+              >
+                <option value="">মাধ্যম নির্বাচন করুন</option>
+                {!TRANSPORT_OPTIONS.includes(form.transport) && form.transport && (
+                  <option value={form.transport}>{form.transport}</option>
+                )}
+                {TRANSPORT_OPTIONS.map((transport) => <option key={transport} value={transport}>{transport}</option>)}
+              </select>
+              <input
+                aria-label="গাড়ির নাম্বার (ঐচ্ছিক)"
+                value={form.transportNumber}
+                onChange={(event) => updateForm('transportNumber', event.target.value)}
+                placeholder="গাড়ির নাম্বার (ঐচ্ছিক)"
+                maxLength={100}
+                className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2"
+              />
+            </div>
+          </div>
           <SearchableRecordSelect
             label={`সেলস অফিসার${isRegularInvoice ? ' *' : ' (ঐচ্ছিক)'}`}
             items={officers}

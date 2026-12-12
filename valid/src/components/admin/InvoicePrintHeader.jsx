@@ -70,6 +70,14 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
   const { dealers: dealerValues, products: productValues } = useAgro();
   const invoice = isRecord(invoiceValue) ? invoiceValue : null;
   if (!invoice) return null;
+  const transport = String(invoice.transport || '').trim();
+  const transportNumber = String(invoice.transportNumber || '').trim();
+  const transportLabel = transport && transportNumber
+    ? 'পরিবহনের মাধ্যম / নাম্বার:'
+    : 'পরিবহনের মাধ্যম:';
+  const transportValue = transport
+    ? `${transport}${transportNumber ? ` (গাড়ির নং: ${transportNumber})` : ''}`
+    : '—';
 
   const dealers = Array.isArray(dealerValues) ? dealerValues.filter(isRecord) : [];
   const products = Array.isArray(productValues) ? productValues.filter(isRecord) : [];
@@ -147,7 +155,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
           <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
           <p><strong>তারিখ:</strong> {toBnDate(invoice.date)}</p>
           <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
-          <p><strong>পরিবহনের মাধ্যম / নাম্বার:</strong> {toBn(invoice.transport || '—')}</p>
+          <p><strong>{transportLabel}</strong> {toBn(transportValue)}</p>
         </div>
       </section>
 

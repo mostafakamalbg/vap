@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { validateInvoice } from './invoices.js';
+import { invoiceValues, validateInvoice } from './invoices.js';
 
 const invoiceWithoutNumber = {
   date: '2026-08-01',
@@ -23,4 +23,25 @@ const invoiceWithoutNumber = {
 test('new invoice requests may omit the number for server-side reservation', () => {
   assert.equal(validateInvoice(invoiceWithoutNumber, true), '');
   assert.match(validateInvoice(invoiceWithoutNumber), /ইনভয়েস নম্বর/);
+});
+
+test('invoice values preserve transport mode and optional vehicle number', () => {
+  const values = invoiceValues({
+    ...invoiceWithoutNumber,
+    transport: 'ট্রাক',
+    transportNumber: 'ঢাকা-মেট্রো-ট-১১-১২৩৪'
+  });
+
+  assert.equal(values.transport, 'ট্রাক');
+  assert.equal(values.transportNumber, 'ঢাকা-মেট্রো-ট-১১-১২৩৪');
+});
+
+test('invoice values remain compatible with saved invoices without a vehicle number', () => {
+  const values = invoiceValues({
+    ...invoiceWithoutNumber,
+    transport: 'অটো'
+  });
+
+  assert.equal(values.transport, 'অটো');
+  assert.equal(values.transportNumber, '');
 });

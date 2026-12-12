@@ -162,6 +162,7 @@ export function invoiceValues(body) {
     netPayable,
     paymentMethod,
     transport: String(body.transport || ''),
+    transportNumber: String(body.transportNumber || '').trim().slice(0, 100),
     note: String(body.note || '').slice(0, 1000)
   };
 }
