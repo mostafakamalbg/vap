@@ -39,6 +39,8 @@ import {
   ASM_ROLE,
   HIERARCHY_ROLE_REGEX,
   HIERARCHY_ROLE_VALUES,
+  LOGISTIC_OFFICER_ROLE,
+  LOGISTIC_OFFICER_ROLE_ALIASES,
   normalizeRole,
   RSM_ROLE
 } from '../shared/roles.js';
@@ -1042,9 +1044,12 @@ export default async function handler(req, res) {
       : scope.users;
     const userRosterQuery = scope.global
       ? User.find({
-          role: { $regex: HIERARCHY_ROLE_REGEX },
+          $or: [
+            { role: { $regex: HIERARCHY_ROLE_REGEX } },
+            { role: { $in: [LOGISTIC_OFFICER_ROLE, ...LOGISTIC_OFFICER_ROLE_ALIASES] } }
+          ],
           status: { $regex: ACTIVE_USER_STATUS_REGEX }
-        }).select('_id id userId name role officerId officerCode phone territory asmId rsmId').lean()
+        }).select('_id id userId name role officerId officerCode phone territory asmId rsmId depotId assignedDepotId primaryDepotId logisticDepotId depotIds depot').lean()
       : Promise.resolve(scope.users);
     const periodMatch = period === 'all'
       ? reportOwnerMatch
@@ -1218,7 +1223,13 @@ export default async function handler(req, res) {
         territory: entry.territory || '',
         role: normalizeRole(entry.role),
         asmId: String(entry.asmId || ''),
-        rsmId: String(entry.rsmId || '')
+        rsmId: String(entry.rsmId || ''),
+        depotId: entry.depotId || '',
+        assignedDepotId: entry.assignedDepotId || '',
+        primaryDepotId: entry.primaryDepotId || '',
+        logisticDepotId: entry.logisticDepotId || '',
+        depotIds: Array.isArray(entry.depotIds) ? entry.depotIds : [],
+        depot: entry.depot || ''
       }))
     ]);
 
@@ -1417,6 +1428,12 @@ export default async function handler(req, res) {
         role: normalizeRole(officer.role || officer.designation),
         userId: officer.userId || '',
         hierarchyUserId: officer.hierarchyUserId || '',
+        depotId: officer.depotId || '',
+        assignedDepotId: officer.assignedDepotId || '',
+        primaryDepotId: officer.primaryDepotId || '',
+        logisticDepotId: officer.logisticDepotId || '',
+        depotIds: Array.isArray(officer.depotIds) ? officer.depotIds : [],
+        depot: officer.depot || '',
         asmId: officer.asmId || '',
         rsmId: officer.rsmId || '',
         mobileNo: officer.phone || officer.mobileNo || '',

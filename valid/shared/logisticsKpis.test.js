@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { getLogisticsKpis } from './logisticsKpis.js';
+import {
+  getLogisticsKpis,
+  getLogisticsReportSummary,
+  matchesLogisticsOfficerRecord
+} from './logisticsKpis.js';
 
 test('logistics KPIs count only active stock-in and dispatch records', () => {
   const result = getLogisticsKpis({
@@ -44,4 +48,46 @@ test('logistics fare totals use safe amounts and deduplicate matching transactio
   });
 
   assert.equal(result.fareAmount, 125);
+});
+
+test('filtered logistics report summarizes dispatch, returns, stock-in, and remaining stock', () => {
+  const result = getLogisticsReportSummary({
+    products: [{
+      id: 'p1',
+      name: 'Product',
+      variants: [{ sku: 'sku-1', stock: 90, stockCartons: 3, packPerBox: 30, cartonPrice: 200 }]
+    }],
+    stockInLogs: [
+      { id: 'in-1', challanNo: 'C-1', cartons: 4 },
+      { id: 'in-2', challanNo: 'C-1', cartons: 2 },
+      { id: 'deleted', challanNo: 'C-2', cartons: 8, deletedAt: '2026-10-02' }
+    ],
+    invoices: [
+      { id: 'sale', invoiceType: 'regular', totalAmount: 1000, totalCartons: 5 },
+      { id: 'return', invoiceType: 'dealer_return', totalAmount: 200, totalCartons: 1 },
+      { id: 'cancelled', invoiceType: 'regular', totalAmount: 500, totalCartons: 4, status: 'cancelled' },
+      { id: 'factory-return', invoiceType: 'factory_damage', totalAmount: 100, totalCartons: 2 }
+    ]
+  });
+
+  assert.equal(result.salesValue, 1000);
+  assert.equal(result.returnValue, 200);
+  assert.equal(result.dispatchPackages, 5);
+  assert.equal(result.returnPackages, 1);
+  assert.equal(result.incomingPackages, 6);
+  assert.equal(result.currentStockPackages, 3);
+  assert.equal(result.currentStockValue, 600);
+  assert.equal(result.dispatchCount, 1);
+});
+
+test('logistics records match by receiver identity without matching unrelated sales officers', () => {
+  const officer = {
+    id: 'log-1',
+    officerCode: 'LOG-01',
+    officerName: 'লজিস্টিক অফিসার'
+  };
+
+  assert.equal(matchesLogisticsOfficerRecord({ receivedBy: 'লজিস্টিক অফিসার' }, officer), true);
+  assert.equal(matchesLogisticsOfficerRecord({ logisticOfficerId: 'log-1' }, officer), true);
+  assert.equal(matchesLogisticsOfficerRecord({ officerId: 'so-1', officerName: 'Sales Officer' }, officer), false);
 });

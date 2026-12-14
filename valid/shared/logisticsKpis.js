@@ -6,6 +6,8 @@ import {
   getPaymentAmount,
   resolvePaymentRecordType
 } from './paymentMethods.js';
+import { normalizeOfficerCode } from './codes.js';
+import { normalizeOfficerName } from './officerIdentity.js';
 
 const NON_DISPATCH_INVOICE_TYPES = new Set([
   'dealer_return',
@@ -22,11 +24,69 @@ const INVOICE_CANCELLATION_FLAGS = [
 ];
 const INVOICE_CANCELLATION_DATES = ['cancelledAt', 'canceledAt', 'deletedAt'];
 const MINIMUM_STOCK_LEVEL = 20;
+const LOGISTIC_ID_FIELDS = [
+  'logisticOfficerId',
+  'logisticOfficerUserId',
+  'receivedById',
+  'receivedByUserId',
+  'receiverId',
+  'dispatchOfficerId',
+  'deliveredById',
+  'editedByLogistic'
+];
+const LOGISTIC_CODE_FIELDS = [
+  'logisticOfficerCode',
+  'receivedByCode',
+  'receiverCode',
+  'dispatchOfficerCode'
+];
+const LOGISTIC_NAME_FIELDS = [
+  'logisticOfficerName',
+  'receivedBy',
+  'receiverName',
+  'dispatchedBy',
+  'deliveredBy',
+  'editedByLogistic'
+];
 
 const safeNumber = (value) => {
   const number = Number(value);
   return Number.isFinite(number) ? number : 0;
 };
+
+export function matchesLogisticsOfficerRecord(record, officer) {
+  const nestedRecords = [
+    record,
+    record?.logisticOfficer,
+    record?.receiver
+  ].filter((entry) => entry && typeof entry === 'object');
+  const officerIds = new Set([
+    officer?.id,
+    officer?.officerId,
+    officer?.userId,
+    officer?.hierarchyUserId
+  ].map((value) => String(value || '').trim()).filter(Boolean));
+  const officerCodes = new Set([
+    officer?.code,
+    officer?.officerCode
+  ].map((value) => normalizeOfficerCode(value)).filter(Boolean));
+  const officerNames = new Set([
+    officer?.name,
+    officer?.officerName
+  ].map((value) => normalizeOfficerName(value)).filter(Boolean));
+
+  return nestedRecords.some((entry) => (
+    LOGISTIC_ID_FIELDS.some((field) => (
+      entry[field] != null && officerIds.has(String(entry[field]).trim())
+    ))
+    || LOGISTIC_CODE_FIELDS.some((field) => (
+      normalizeOfficerCode(entry[field]) && officerCodes.has(normalizeOfficerCode(entry[field]))
+    ))
+    || LOGISTIC_NAME_FIELDS.some((field) => (
+      normalizeOfficerName(entry[field]) && officerNames.has(normalizeOfficerName(entry[field]))
+    ))
+  ));
+}
 
 function isCancelledInvoice(invoice) {
   return /cancel|void|delete|বাতিল/i.test(
@@ -93,5 +153,67 @@ export function getLogisticsKpis({
     currentStockPackages,
     lowStockCount,
     fareAmount
+  };
+}
+
+export function getLogisticsReportSummary({
+  products = [],
+  stockInLogs = [],
+  invoices = []
+} = {}) {
+  const activeInvoices = invoices.filter((invoice) => (
+    invoice && !isCancelledInvoice(invoice)
+  ));
+  const dispatchInvoices = activeInvoices.filter((invoice) => (
+    !NON_DISPATCH_INVOICE_TYPES.has(invoice.invoiceType)
+  ));
+  const returnedInvoices = activeInvoices.filter((invoice) => (
+    invoice.invoiceType === 'dealer_return'
+  ));
+  const currentStockPackages = products.reduce((total, product) => (
+    total + (product.variants || []).reduce((productTotal, variant) => (
+      productTotal + getStockPackageCount({
+        ...variant,
+        productName: product.name,
+        generic: product.generic
+      })
+    ), 0)
+  ), 0);
+  const invoiceAmount = (invoice) => Math.abs(
+    safeNumber(invoice.totalAmount) || safeNumber(invoice.grandTotal)
+  );
+
+  return {
+    salesValue: dispatchInvoices.reduce((total, invoice) => (
+      total + invoiceAmount(invoice)
+    ), 0),
+    returnValue: returnedInvoices.reduce((total, invoice) => (
+      total + invoiceAmount(invoice)
+    ), 0),
+    dispatchPackages: dispatchInvoices.reduce(
+      (total, invoice) => total + Math.abs(safeNumber(getInvoiceCartons(invoice))),
+      0
+    ),
+    returnPackages: returnedInvoices.reduce(
+      (total, invoice) => total + Math.abs(safeNumber(getInvoiceCartons(invoice))),
+      0
+    ),
+    incomingPackages: groupStockInEntries(stockInLogs)
+      .filter((group) => group.activeEntries.length > 0)
+      .reduce((total, group) => total + group.activeEntries.reduce(
+        (sum, entry) => sum + Math.max(0, safeNumber(entry.cartons ?? entry.quantity)),
+        0
+      ), 0),
+    currentStockPackages,
+    currentStockValue: products.reduce((total, product) => (
+      total + (product.variants || []).reduce((productTotal, variant) => (
+        productTotal + getStockPackageCount({
+          ...variant,
+          productName: product.name,
+          generic: product.generic
+        }) * Math.max(0, safeNumber(variant.cartonPrice))
+      ), 0)
+    ), 0),
+    dispatchCount: dispatchInvoices.length
   };
 }

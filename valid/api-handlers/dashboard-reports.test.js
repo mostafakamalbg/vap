@@ -43,6 +43,24 @@ test('dashboard officer filtering expands supervisor selections and keeps SO sel
   );
 });
 
+test('dashboard officer filtering returns logistics users as their own report rows', () => {
+  const hierarchy = [
+    { _id: 'logistic-user', role: 'Logistic Officer', officerId: 'LOG-01', officerCode: 'LOG-01' },
+    { _id: 'sales-user', role: 'SO', officerId: 'SO-01', officerCode: 'SO-01' }
+  ];
+  const rows = hierarchy.map((officer) => ({
+    officerId: officer.officerId,
+    officerCode: officer.officerCode,
+    hierarchyUserId: officer._id,
+    role: officer.role
+  }));
+
+  assert.deepEqual(
+    filterDashboardOfficerRows(rows, 'LOG-01', hierarchy).map((row) => row.officerId),
+    ['LOG-01']
+  );
+});
+
 test('payment summary pipeline resolves categories from legacy payment fields', () => {
   const pipeline = paymentPipeline({ date: { $gte: '2026-07-01' } });
   const serializedPipeline = JSON.stringify(pipeline);

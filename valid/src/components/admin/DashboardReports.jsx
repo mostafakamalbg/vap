@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Building2,
   ClipboardList,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Package,
   Percent,
   Printer,
   RefreshCw,
@@ -24,19 +27,43 @@ import { formatBDNumber } from '../../utils/bengali';
 import SoldProductCartonSummary from '../SoldProductCartonSummary';
 import {
   isAdminRole,
+  LOGISTIC_OFFICER_ROLE,
   RSM_ROLE,
   ASM_ROLE,
-  isSuperAdminRole
+  isSuperAdminRole,
+  normalizeRole
 } from '../../../shared/roles';
 import { parseSessionDateRange, sessionsMatch } from '../../../shared/reportDateFilters';
 import { officerRecordsMatch } from '../../../shared/officerIdentity';
 import { normalizeDealerOfficerCode, normalizeOfficerCode } from '../../../shared/codes';
+import {
+  getLogisticsReportSummary,
+  matchesLogisticsOfficerRecord
+} from '../../../shared/logisticsKpis';
 
 const currentMonth = new Date().toISOString().slice(0, 7);
 const currentYear = String(new Date().getFullYear());
 const amount = (value) => `৳${formatBDNumber(value)}`;
 const number = (value) => formatBDNumber(value);
 const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+function getOfficerDepotIds(officer) {
+  const values = [
+    officer?.depotId,
+    officer?.assignedDepotId,
+    officer?.primaryDepotId,
+    officer?.logisticDepotId,
+    ...(Array.isArray(officer?.depotIds) ? officer.depotIds : [])
+  ];
+  if (officer?.depot && typeof officer.depot === 'object') {
+    values.push(officer.depot.id, officer.depot.depotId);
+  } else if (typeof officer?.depot === 'string') {
+    values.push(officer.depot);
+  }
+  return new Set(values
+    .flatMap((value) => typeof value === 'string' ? value.split(',') : [value])
+    .map((value) => String(value || '').trim().toLowerCase())
+    .filter(Boolean));
+}
 const partyTotalFields = [
   'previousDue',
   'sales',
@@ -165,6 +192,7 @@ export default function DashboardReports({ onNavigate }) {
     currentUser,
     selectedDepotId,
     depotInvoices: dashboardInvoices = [],
+    depotStockInLogs: dashboardStockInLogs = [],
     products = [],
     dealers = []
   } = useAgro();
@@ -332,6 +360,47 @@ export default function DashboardReports({ onNavigate }) {
   const selectedOfficerScope = canSelectOfficer
     ? selectedOfficer ? selected : null
     : selected;
+  const isSelectedLogisticOfficer = normalizeRole(
+    selectedOfficerScope?.role || selectedOfficerScope?.designation
+  ) === LOGISTIC_OFFICER_ROLE;
+  const logisticDepotIds = isSelectedLogisticOfficer
+    ? getOfficerDepotIds(selectedOfficerScope)
+    : new Set();
+  const selectedDepotIsAssigned = logisticDepotIds.has(String(selectedDepotId || '').toLowerCase());
+  const selectedDepotHasLogisticReceiver = isSelectedLogisticOfficer
+    && (Array.isArray(dashboardStockInLogs) ? dashboardStockInLogs : [])
+      .some((entry) => matchesLogisticsOfficerRecord(entry, selectedOfficerScope));
+  const selectedDepotIsLogisticsDepot = selectedDepotIsAssigned || selectedDepotHasLogisticReceiver;
+  const logisticPeriodInvoices = isSelectedLogisticOfficer
+    ? (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
+      .filter((invoice) => matchesDashboardPeriod(invoice, {
+        period,
+        value,
+        startSession,
+        endSession,
+        startDate,
+        endDate
+      }))
+      .filter((invoice) => (
+        selectedDepotIsLogisticsDepot
+        || matchesLogisticsOfficerRecord(invoice, selectedOfficerScope)
+      ))
+    : [];
+  const logisticPeriodStockInLogs = isSelectedLogisticOfficer
+    ? (Array.isArray(dashboardStockInLogs) ? dashboardStockInLogs : [])
+      .filter((entry) => matchesDashboardPeriod(entry, {
+        period,
+        value,
+        startSession,
+        endSession,
+        startDate,
+        endDate
+      }))
+      .filter((entry) => (
+        selectedDepotIsLogisticsDepot
+        || matchesLogisticsOfficerRecord(entry, selectedOfficerScope)
+      ))
+    : [];
   const officerAssignmentRecords = officers.map((officer) => ({
     id: officer.officerId || officer.id,
     officerId: officer.officerId || officer.id,
@@ -371,8 +440,12 @@ export default function DashboardReports({ onNavigate }) {
       return parties;
     }, new Map())
     .values()];
+  const logisticDealerRecords = logisticPeriodInvoices.map((invoice) => ({
+    dealerId: invoice.dealerId || '',
+    dealerName: invoice.dealerName || invoice.dealerCode || 'ডিলার'
+  }));
   const dealerOptionRecords = selectedOfficerScope
-    ? assignedDealerRecords
+    ? isSelectedLogisticOfficer ? logisticDealerRecords : assignedDealerRecords
     : canSelectOfficer
       ? dealers
       : mergedSelectedParties;
@@ -427,6 +500,20 @@ export default function DashboardReports({ onNavigate }) {
       if (normalizedValue) selectedDealerAliases.add(normalizedValue);
     });
   }
+  const logisticDealerInvoices = logisticPeriodInvoices.filter((invoice) => (
+    !selectedDealer
+    || [
+      invoice.dealerId,
+      invoice.dealerCode,
+      invoice.dealerName,
+      invoice.mobileNo
+    ].some((value) => selectedDealerAliases.has(normalizeDealerFilterValue(value)))
+  ));
+  const logisticSummary = getLogisticsReportSummary({
+    products,
+    stockInLogs: logisticPeriodStockInLogs,
+    invoices: logisticDealerInvoices
+  });
   const soldProductInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
     .filter((invoice) => (
       invoice
@@ -442,6 +529,7 @@ export default function DashboardReports({ onNavigate }) {
     ))
     .filter((invoice) => {
       if (!selectedOfficer) return true;
+      if (isSelectedLogisticOfficer) return logisticPeriodInvoices.includes(invoice);
       const selectedOfficerRecord = officers.find((officer) => (
         String(officer.officerId || '') === selectedOfficer
         || String(officer.officerCode || '') === selectedOfficer
@@ -681,7 +769,38 @@ export default function DashboardReports({ onNavigate }) {
         </div>
       )}
 
-      <section className="space-y-5">
+      {isSelectedLogisticOfficer && (
+        <section aria-label="লজিস্টিক অফিসার সারসংক্ষেপ" className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+          <div>
+            <h2 className="text-sm font-black text-slate-800">লজিস্টিক কার্যক্রম • {periodLabel}</h2>
+            <p className="text-xs text-slate-500">
+              ডিপো/রিসিভার-সম্পর্কিত বিক্রয় ও সময়সীমার স্টক চলাচল
+              {selectedDealer ? ' • বিক্রয় ও চালান নির্বাচিত ডিলার অনুযায়ী' : ''}
+              {selectedDealer && ' • স্টক-ইন ও বর্তমান মজুদ ডিপো-ভিত্তিক'}
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              ['মোট সেলস', amount(logisticSummary.salesValue), TrendingUp],
+              ['মোট ফেরত মূল্য', amount(logisticSummary.returnValue), TrendingUp],
+              ['মোট নিট সেলস', amount(logisticSummary.salesValue - logisticSummary.returnValue), ClipboardList],
+              ['স্টক-ইন / আগত প্যাকেজ', `${number(logisticSummary.incomingPackages)} প্যাকেজ`, ArrowDownToLine],
+              ['ডিসপ্যাচ চালান', number(logisticSummary.dispatchCount), ClipboardList],
+              ['ডিসপ্যাচ / পাঠানো প্যাকেজ', `${number(logisticSummary.dispatchPackages)} প্যাকেজ`, ArrowUpFromLine],
+              ['ফেরত / রিটার্ন প্যাকেজ', `${number(logisticSummary.returnPackages)} প্যাকেজ`, ArrowDownToLine],
+              ['অবশিষ্ট / বর্তমান মজুদ', `${number(logisticSummary.currentStockPackages)} প্যাকেজ`, Package],
+              ['বর্তমান মজুদমূল্য (বিক্রয়দর)', amount(logisticSummary.currentStockValue), Wallet]
+            ].map(([label, total, Icon]) => (
+              <article key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-lg font-black text-slate-900">{total}</p></div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!isSelectedLogisticOfficer && <section className="space-y-5">
         <div>
           <h2 className="mb-2 text-sm font-black text-slate-800">টার্গেট সারসংক্ষেপ</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -752,9 +871,9 @@ export default function DashboardReports({ onNavigate }) {
             ))}
           </div>
         </div>
-      </section>
+      </section>}
 
-      {isSuperAdmin && (
+      {isSuperAdmin && !isSelectedLogisticOfficer && (
         <>
           <section aria-label="ক্যাশ সারাংশ" className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div>
@@ -829,7 +948,7 @@ export default function DashboardReports({ onNavigate }) {
         </>
       )}
 
-      <section data-report-print="master" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      {!isSelectedLogisticOfficer && <section data-report-print="master" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <DashboardPrintHeader title="লাইভ অফিসার পারফরম্যান্স রিপোর্ট" periodLabel={periodLabel} />
         <div className="flex flex-wrap items-end justify-between gap-2 border-b border-slate-200 p-4">
           <div>
@@ -904,9 +1023,9 @@ export default function DashboardReports({ onNavigate }) {
             </tbody>
           </table>
         </TableFrame>
-      </section>
+      </section>}
 
-      {selected && (
+      {selected && !isSelectedLogisticOfficer && (
         <>
           <section data-report-print="party" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <DashboardPrintHeader title="ডিলার অনুযায়ী মাসিক রিপোর্ট" periodLabel={periodLabel} />
