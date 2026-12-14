@@ -24,6 +24,7 @@ import SearchableRecordSelect from './SearchableRecordSelect';
 import { printInvoiceSheet } from '../../utils/printInvoice';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
+import { getDealerSessionNetDue } from '../../../shared/dealerLedger';
 
 const today = () => getBangladeshBusinessDate();
 const TRANSPORT_OPTIONS = ['অটো', 'ভ্যান', 'পিকআপ', 'কভার্ডভ্যান', 'ট্রাক', 'কাভার্ড ভ্যান'];
@@ -206,15 +207,29 @@ export default function InvoiceGenerator({
   const totalAmount = roundCurrency(isRegularInvoice
     ? Math.max(0, subtotal - commissionAmount + transportCost - returnAdjustmentTotal)
     : Math.max(0, subtotal - commissionAmount));
-  const previousDue = roundCurrency(isRegularInvoice && editInvoiceData
-    ? Number(editInvoiceData.previousDue) || 0
-    : isRegularInvoice ? Number(dealerSummary?.currentDue) || 0 : 0);
+  const previousDue = roundCurrency(isRegularInvoice
+    ? (editInvoiceData
+      ? Number(editInvoiceData.previousDue) || 0
+      : Number(dealerSummary?.currentDue) || 0)
+    : isDealerReturn
+      ? (editInvoiceData
+        ? Number(editInvoiceData.previousDue) || getDealerSessionNetDue(
+          dealerSummary,
+          form.session,
+          editInvoiceData.id
+        )
+        : getDealerSessionNetDue(dealerSummary, form.session))
+      : 0);
   const netPayable = isRegularInvoice ? roundCurrency(totalAmount + previousDue) : 0;
   const paymentMethod = isRegularInvoice ? normalizePaymentMethod(form.paymentMethod) : 'credit';
   const paidAmount = isRegularInvoice && paymentMethod !== 'credit'
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
-  const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
+  const dueAmount = isRegularInvoice
+    ? roundCurrency(Math.max(0, netPayable - paidAmount))
+    : isDealerReturn
+      ? roundCurrency(previousDue - totalAmount)
+      : 0;
   const currentInvoiceNumberPreview = invoiceNumberPreview?.invoiceType === invoiceType
     ? invoiceNumberPreview
     : null;

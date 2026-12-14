@@ -12,6 +12,8 @@ import { resolveRecordDepotId } from '../../../shared/depots';
 import { useAgro } from '../../context/AgroContext';
 import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
+import { getDealerSessionNetDue } from '../../../shared/dealerLedger';
+import { normalizeSessionText } from '../../../shared/sessions';
 
 const INVOICE_COPY_LABELS = ['ডিলার কপি', 'অফিস/হিসাব কপি', 'ডিপো/ডেলিভারি কপি'];
 
@@ -68,7 +70,7 @@ function isRecord(value) {
 }
 
 export default function InvoicePrintHeader({ invoice: invoiceValue }) {
-  const { dealers: dealerValues, products: productValues, depots } = useAgro();
+  const { dealers: dealerValues, products: productValues, depots, getDealerSummary } = useAgro();
   const invoice = isRecord(invoiceValue) ? invoiceValue : null;
   if (!invoice) return null;
   const isDepotFactoryReturn = invoice.invoiceType === 'depot_factory_return';
@@ -95,6 +97,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
     entry.id === invoice.dealerId
     || formatDealerCode(entry.code || entry.id) === invoiceDealerCode
   ));
+  const isDealerReturn = invoice.invoiceType === 'dealer_return';
   const depot = (Array.isArray(depots) ? depots : []).find((entry) => (
     entry.id === resolveRecordDepotId(invoice)
   ));
@@ -121,14 +124,30 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
   const transportCost = roundCurrency(invoice.transportCost);
   const invoiceNet = getInvoiceSalesAmount(invoice)
     || itemTotals.net + transportCost - returnTotal;
-  const previousDue = roundCurrency(invoice.previousDue);
+  const invoiceSession = normalizeSessionText(invoice.session);
+  const dealerSummary = isDealerReturn && dealer
+    ? getDealerSummary(dealer.id)
+    : null;
+  const sessionDue = dealerSummary
+    ? getDealerSessionNetDue(
+      dealerSummary,
+      invoiceSession,
+      String(invoice.id || invoice.invoiceNo || '')
+    )
+    : 0;
+  const previousDue = isDealerReturn
+    ? roundCurrency(
+      Number(invoice.previousDue) || roundCurrency(sessionDue + getInvoiceSalesAmount(invoice))
+    )
+    : roundCurrency(invoice.previousDue);
   const paidAmount = roundCurrency(invoice.paidAmount);
   const storedDue = invoice.currentDue ?? invoice.dueAmount;
-  const currentDue = storedDue == null
-    ? Math.max(0, invoiceNet + previousDue - paidAmount)
-    : roundCurrency(storedDue);
+  const currentDue = isDealerReturn
+    ? roundCurrency(previousDue - Math.abs(invoiceNet))
+    : storedDue == null
+      ? Math.max(0, invoiceNet + previousDue - paidAmount)
+      : roundCurrency(storedDue);
   const paymentMethod = getBanglaPaymentMethodLabel(invoice.paymentMethod);
-  const isDealerReturn = invoice.invoiceType === 'dealer_return';
   const isFactoryReturn = ['depot_factory_return', 'factory_damage'].includes(invoice.invoiceType);
   const isReturnInvoice = isDealerReturn || isFactoryReturn;
   const copyLabels = isDepotFactoryReturn

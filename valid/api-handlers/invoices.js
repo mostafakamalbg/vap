@@ -9,6 +9,7 @@ import { dateRangeCondition, sessionPrimaryCondition, parseReportMonth } from '.
 import { STOCK_RECONCILIATION_START_DATE } from '../shared/stockReconciliation.js';
 import { transactionCreateOptions, transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { normalizeSessionText } from '../shared/sessions.js';
+import { getDealerSessionNetDue } from '../shared/dealerLedger.js';
 import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import {
   ADMIN_ROLES,
@@ -488,6 +489,49 @@ export default async function handler(req, res) {
       dealerAddress: dealer?.address || dealer?.businessAddress || input.dealerAddress || '',
       dealerPhone: dealer?.phone || dealer?.mobile || dealer?.phoneNumber || input.dealerPhone || ''
     });
+    if (values.invoiceType === 'dealer_return' && dealer) {
+      const [dealerInvoices, dealerPayments, legacyInvoices, legacyPayments] = await Promise.all([
+        Invoice.find({ dealerId: dealer.id }).lean(),
+        Payment.find({ dealerId: dealer.id }).lean(),
+        BusinessRecord.find({
+          type: 'invoices',
+          $or: [
+            { 'data.dealerId': dealer.id },
+            ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+          ]
+        }).select('data').lean(),
+        BusinessRecord.find({
+          type: 'payments',
+          $or: [
+            { 'data.dealerId': dealer.id },
+            ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+          ]
+        }).select('data').lean()
+      ]);
+      const ledgerInvoices = [
+        ...dealerInvoices,
+        ...legacyInvoices.map((record) => record.data).filter(Boolean)
+      ];
+      const ledgerPayments = [
+        ...dealerPayments,
+        ...legacyPayments.map((record) => record.data).filter(Boolean)
+      ];
+      const sessionDue = getDealerSessionNetDue(
+        {
+          openingDue: Number(dealer.lastSessionDue ?? dealer.openingDue) || 0,
+          invoices: ledgerInvoices,
+          payments: ledgerPayments
+        },
+        values.session,
+        req.method === 'PATCH' ? values.id : ''
+      );
+      const previousDue = roundCurrency(sessionDue);
+      const currentDue = roundCurrency(previousDue - Math.abs(values.totalAmount));
+      values.previousDue = previousDue;
+      values.netPayable = currentDue;
+      values.currentDue = currentDue;
+      values.dueAmount = currentDue;
+    }
     const productCatalog = sortProductsByCode(await Product.find({}).lean());
     values.items = sortInvoiceItems(values.items, productCatalog);
     values.returnAdjustments = sortInvoiceItems(values.returnAdjustments, productCatalog);
