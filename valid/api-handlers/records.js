@@ -38,7 +38,14 @@ import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
-import { ADMIN_ROLES, isAdminRole, HIERARCHY_ROLE_VALUES, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  isAdminRole,
+  isGeneralAdminRole,
+  isLogisticOfficerRole,
+  HIERARCHY_ROLE_VALUES,
+  LOGISTIC_OFFICER_ROLE
+} from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import {
   buildOfficerOwnerFilter,
@@ -98,6 +105,10 @@ export default async function handler(req, res) {
       : [...ADMIN_ROLES, ...HIERARCHY_ROLE_VALUES, LOGISTIC_OFFICER_ROLE]
   );
   if (!user) return;
+  if (req.method === 'PUT'
+    && (isGeneralAdminRole(user.role) || isLogisticOfficerRole(user.role))) {
+    return res.status(403).json({ error: 'রেকর্ড সম্পাদনা বা প্রতিস্থাপন শুধুমাত্র সুপার অ্যাডমিন অনুমোদিত পথে করতে পারবেন।' });
+  }
 
   const type = String(req.query?.type || '');
   if (!recordTypes.has(type)) return res.status(400).json({ error: 'Unknown record type.' });

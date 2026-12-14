@@ -86,7 +86,14 @@ export default async function handler(req, res) {
       if (!target || !ACTIVE_STATUSES.includes(target.status)) {
         return res.status(404).json({ error: 'সক্রিয় ব্যবহারকারী পাওয়া যায়নি।' });
       }
-      const assignableRoles = [RSM_ROLE, ASM_ROLE, SO_ROLE, OFFICER_ROLE, LOGISTIC_OFFICER_ROLE];
+      const assignableRoles = [
+        RSM_ROLE,
+        ASM_ROLE,
+        SO_ROLE,
+        OFFICER_ROLE,
+        LOGISTIC_OFFICER_ROLE,
+        GENERAL_ADMIN_ROLE
+      ];
       const roleChanged = Boolean(role && role !== target.role);
       if (roleChanged && !assignableRoles.includes(role)) {
         return res.status(400).json({ error: 'নির্বাচিত ব্যবহারকারী পদবি সমর্থিত নয়।' });

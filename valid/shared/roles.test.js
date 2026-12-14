@@ -15,6 +15,7 @@ import {
   isAdminRole,
   isHierarchyRole,
   isLogisticOfficerRole,
+  isGeneralAdminRole,
   matchesExpectedRole,
   normalizeAdminRole,
   normalizeRole,

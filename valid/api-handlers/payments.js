@@ -14,7 +14,13 @@ import { roundCurrency } from '../shared/invoiceTotals.js';
 import { transactionCreateOptions, transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
-import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  LOGISTIC_OFFICER_ROLE,
+  isAdminRole,
+  isGeneralAdminRole,
+  isLogisticOfficerRole
+} from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { syncInvoicePayment } from './invoices.js';
 import { toCashInvoiceRow } from './cash-dashboard.js';
@@ -298,8 +304,8 @@ export default async function handler(req, res) {
   );
   if (!user) return;
   if (req.method !== 'POST') {
-    if (req.method === 'DELETE' && !await hasSuperAdminAccess(user)) {
-      return res.status(403).json({ error: 'পেমেন্ট সম্পাদনা বা মুছে ফেলার অনুমতি শুধু সুপার অ্যাডমিনের।' });
+    if (req.method === 'PATCH' && isGeneralAdminRole(user.role)) {
+      return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি পেমেন্ট সম্পাদনা করতে পারবেন না।' });
     }
     if (req.method === 'PATCH' && !isAdminRole(user.role)
       && user.role !== LOGISTIC_OFFICER_ROLE && !await hasSuperAdminAccess(user)) {
@@ -310,6 +316,38 @@ export default async function handler(req, res) {
   if (req.method === 'DELETE') {
     const id = String(req.body?.id || '').trim();
     if (!id) return res.status(400).json({ error: 'মুছে ফেলার জন্য পেমেন্ট নির্বাচন করুন।' });
+    const superAdmin = await hasSuperAdminAccess(user);
+    if (isLogisticOfficerRole(user.role)) {
+      const current = await Payment.findOne({ id }).lean();
+      const legacy = current ? null : await BusinessRecord.findOne({
+        type: 'payments',
+        $or: [{ recordId: id }, { 'data.id': id }]
+      }).select('recordId data updatedAt').lean();
+      const existing = current || legacy?.data;
+      if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
+      if (resolveRecordDepotId(existing) === 'head-office'
+        && !canAccessHeadOfficeStock(user.role)) {
+        return res.status(403).json({ error: 'হেড অফিস পেমেন্ট মুছে ফেলার অনুমতি নেই।' });
+      }
+      const approvalRequest = await createApprovalRequest({
+        requestType: 'payment_delete',
+        targetId: id,
+        original: existing,
+        originalUpdatedAt: current?.updatedAt || legacy?.updatedAt || null,
+        proposed: {
+          requestedBy: String(user.name || ''),
+          requestedByRole: String(user.role || '')
+        },
+        user
+      });
+      return res.status(202).json({ pendingApproval: true, approvalRequest });
+    }
+    if (isGeneralAdminRole(user.role)) {
+      return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি পেমেন্ট মুছতে পারবেন না।' });
+    }
+    if (!superAdmin) {
+      return res.status(403).json({ error: 'পেমেন্ট মুছে ফেলার অনুমতি শুধু সুপার অ্যাডমিনের।' });
+    }
     try {
       await withTransactionFallback(async (session) => {
         await Payment.deleteOne({ id }, transactionOptions(session));

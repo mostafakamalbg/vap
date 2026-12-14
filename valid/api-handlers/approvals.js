@@ -23,7 +23,9 @@ import { canonicalizePaymentType, resolvePaymentRecordType } from '../shared/pay
 import {
   LOGISTIC_OFFICER_ROLE,
   isAdminRole,
-  isLogisticOfficerRole
+  isGeneralAdminRole,
+  isLogisticOfficerRole,
+  isSuperAdminRole
 } from '../shared/roles.js';
 
 function fail(statusCode, message) {
@@ -50,6 +52,60 @@ function revisionMatches(current, original, originalUpdatedAt) {
 async function applyRequest(request, session, user) {
   const options = transactionOptions(session);
   const { requestType, targetId, original, originalUpdatedAt, proposed } = request;
+
+  if (requestType === 'invoice_delete') {
+    const currentQuery = Invoice.findOne({ id: targetId });
+    if (session) currentQuery.session(session);
+    const current = await currentQuery.lean();
+    if (!current || !revisionMatches(current, original, originalUpdatedAt)) {
+      fail(409, 'অনুরোধ জমা হওয়ার পর ইনভয়েস পরিবর্তিত হয়েছে; নতুন করে পর্যালোচনা করুন।');
+    }
+    await applyInvoiceStockChanges(current, null, session);
+    await BusinessRecord.deleteMany({
+      type: 'damageLogs',
+      'data.invoiceRef': targetId
+    }, options);
+    await BusinessRecord.deleteMany({
+      type: 'payments',
+      $or: [
+        { 'data.sourceInvoiceId': targetId },
+        {
+          'data.reference': `চালান #${targetId}`,
+          'data.note': `ইনভয়েস #${targetId} এর বিপরীতে পরিশোধ`
+        }
+      ]
+    }, options);
+    await Payment.deleteMany({ sourceInvoiceId: targetId }, options);
+    const deleted = await Invoice.findOneAndDelete({ id: targetId }, options);
+    if (!deleted) fail(409, 'ইনভয়েসটি আর মুছে ফেলা যায়নি।');
+    return;
+  }
+
+  if (requestType === 'payment_delete') {
+    const currentQuery = Payment.findOne({ id: targetId });
+    if (session) currentQuery.session(session);
+    const current = await currentQuery.lean();
+    const legacyQuery = current ? null : BusinessRecord.findOne({
+      type: 'payments',
+      $or: [{ recordId: targetId }, { 'data.id': targetId }]
+    });
+    if (session && legacyQuery) legacyQuery.session(session);
+    const legacy = legacyQuery ? await legacyQuery.lean() : null;
+    const existing = current || legacy?.data;
+    if (!existing || !revisionMatches(current || legacy, original, originalUpdatedAt)) {
+      fail(409, 'অনুরোধ জমা হওয়ার পর পেমেন্ট পরিবর্তিত হয়েছে; নতুন করে পর্যালোচনা করুন।');
+    }
+    if (current) {
+      await Payment.deleteOne({ id: targetId }, options);
+      await BusinessRecord.deleteMany({
+        type: 'payments',
+        $or: [{ recordId: targetId }, { 'data.id': targetId }]
+      }, options);
+    } else if (legacy) {
+      await BusinessRecord.deleteOne({ _id: legacy._id }, options);
+    }
+    return;
+  }
 
   if (requestType === 'invoice_update') {
     const currentQuery = Invoice.findOne({ id: targetId });
@@ -266,7 +322,9 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       if (req.query?.summary === 'stock-in-pending') {
-        if (!isLogisticOfficerRole(user.role) && !await hasSuperAdminAccess(user)) {
+        if (!isLogisticOfficerRole(user.role)
+          && !isGeneralAdminRole(user.role)
+          && !await hasSuperAdminAccess(user)) {
           return res.status(403).json({ error: 'এই অনুমোদন সারাংশ দেখার অনুমতি নেই।' });
         }
         const pendingStockInCount = await BusinessRecord.countDocuments({
@@ -285,10 +343,9 @@ export default async function handler(req, res) {
           $in: ['pending_super_admin_approval', 'processing_super_admin_approval']
         }
       };
-      if (!await hasSuperAdminAccess(user)) {
-        filter['data.requestType'] = {
-          $in: ['officer_payment_submission', 'payment_update']
-        };
+      const superAdmin = await hasSuperAdminAccess(user);
+      if (!superAdmin && !isGeneralAdminRole(user.role)) {
+        return res.status(403).json({ error: 'শুধু সুপার অ্যাডমিন ও জেনারেল অ্যাডমিন পরিবর্তন অনুমোদন করতে পারবেন।' });
       }
       const requests = await BusinessRecord.find(filter).sort({ createdAt: 1 }).lean();
       return res.status(200).json(requests.map((record) => record.data));
@@ -315,16 +372,13 @@ export default async function handler(req, res) {
       if (!record) {
         fail(404, 'অপেক্ষমাণ অনুমোদনের অনুরোধটি পাওয়া যায়নি।');
       }
-      const isPaymentApproval = [
-        'officer_payment_submission',
-        'payment_update'
-      ].includes(record.data.requestType);
-      const canApprovePayments = isAdminRole(user.role)
-        || isLogisticOfficerRole(user.role)
-        || await hasSuperAdminAccess(user);
-      if ((!isPaymentApproval && !await hasSuperAdminAccess(user))
-        || (isPaymentApproval && !canApprovePayments)) {
-        fail(403, 'এই পেমেন্ট শুধু ডিস্ট্রিবিউশন অফিসার, অ্যাডমিন বা সুপার অ্যাডমিন অনুমোদন করতে পারবেন।');
+      const superAdmin = await hasSuperAdminAccess(user);
+      const canApprove = superAdmin
+        || isGeneralAdminRole(user.role)
+        || isAdminRole(user.role)
+        || isSuperAdminRole(user.role);
+      if (!canApprove) {
+        fail(403, 'শুধু সুপার অ্যাডমিন ও জেনারেল অ্যাডমিন পরিবর্তন অনুমোদন বা প্রত্যাখ্যান করতে পারবেন।');
       }
       if (record.data?.status === decision) {
         result = record.data;

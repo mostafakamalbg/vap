@@ -27,7 +27,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
   const { products, refreshSharedRecords, currentUser } = useAgro();
   const isSuperAdmin = isSuperAdminRole(currentUser?.role) || currentUser?.isSuperAdmin;
   const canManageUsers = isAdminRole(currentUser?.role);
-  const canReviewPayments = canManageUsers || currentUser?.role === LOGISTIC_OFFICER_ROLE;
+  const canReviewPayments = canManageUsers;
   const canApproveOrders = isSuperAdmin
     || currentUser?.role === LOGISTIC_OFFICER_ROLE
     || currentUser?.role === ASM_ROLE;
@@ -531,7 +531,9 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                   <div>
                     <p className="font-bold text-slate-900">
                       {request.requestType === 'invoice_update' ? 'ইনভয়েস সংশোধন'
+                        : request.requestType === 'invoice_delete' ? 'ইনভয়েস মুছে ফেলা'
                         : request.requestType === 'payment_update' ? 'পেমেন্ট সংশোধন'
+                        : request.requestType === 'payment_delete' ? 'পেমেন্ট মুছে ফেলা'
                           : request.requestType === 'officer_payment_submission' ? 'অফিসার পেমেন্ট অনুমোদন'
                             : request.requestType === 'stock_in_delete' ? 'স্টক-ইন চালান মুছে ফেলা'
                               : 'স্টক-ইন চালান সংশোধন'} • {request.targetId}

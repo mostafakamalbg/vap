@@ -9,6 +9,7 @@ import { getInvoiceSessionForDate } from '../shared/sessions.js';
 import {
   ADMIN_ROLES,
   LOGISTIC_OFFICER_ROLE,
+  isGeneralAdminRole
 } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import {
@@ -214,6 +215,9 @@ export default async function handler(req, res) {
   }
   const user = await authorize(req, res, [...ADMIN_ROLES, LOGISTIC_OFFICER_ROLE]);
   if (!user) return;
+  if (isGeneralAdminRole(user.role) && ['PATCH', 'DELETE'].includes(req.method)) {
+    return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি স্টক-ইন সম্পাদনা বা মুছতে পারবেন না।' });
+  }
 
   const verifyCurrentPassword = async (password) => {
     if (typeof password !== 'string' || !password || password.length > 128) return false;

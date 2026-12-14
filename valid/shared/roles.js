@@ -113,6 +113,10 @@ export function isLogisticOfficerRole(role) {
   return normalizeRole(role) === LOGISTIC_OFFICER_ROLE;
 }
 
+export function isGeneralAdminRole(role) {
+  return normalizeRole(role) === GENERAL_ADMIN_ROLE;
+}
+
 export function isCoreAdminRole(role) {
   return [SUPER_ADMIN_ROLE, ADMIN_ROLE].includes(normalizeRole(role))
     || isSuperAdminRole(role);

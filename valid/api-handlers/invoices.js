@@ -18,7 +18,9 @@ import {
   ADMIN_ROLES,
   HIERARCHY_ROLE_VALUES,
   LOGISTIC_OFFICER_ROLE,
-  isAdminRole
+  isAdminRole,
+  isLogisticOfficerRole,
+  isGeneralAdminRole
 } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
@@ -332,14 +334,17 @@ export default async function handler(req, res) {
         ? [...ADMIN_ROLES, ...HIERARCHY_ROLE_VALUES, LOGISTIC_OFFICER_ROLE]
         : req.method === 'PATCH'
           ? [...ADMIN_ROLES, LOGISTIC_OFFICER_ROLE]
-          : [...ADMIN_ROLES, ...(req.method === 'POST' ? [LOGISTIC_OFFICER_ROLE] : [])]
+          : [...ADMIN_ROLES, ...(req.method === 'POST' || req.method === 'DELETE' ? [LOGISTIC_OFFICER_ROLE] : [])]
     );
     if (!user) return;
-    if (req.method === 'DELETE' || (req.method === 'PATCH' && !isAdminRole(user.role)
-      && user.role !== LOGISTIC_OFFICER_ROLE)) {
+    if (req.method === 'PATCH' && !isAdminRole(user.role)
+      && user.role !== LOGISTIC_OFFICER_ROLE) {
       if (!await hasSuperAdminAccess(user)) {
         return res.status(403).json({ error: 'সেলস সম্পাদনা বা মুছে ফেলার অনুমতি শুধু সুপার অ্যাডমিনের।' });
       }
+    }
+    if (req.method === 'PATCH' && isGeneralAdminRole(user.role)) {
+      return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি ইনভয়েস সম্পাদনা করতে পারবেন না।' });
     }
 
     if (req.method === 'GET') {
@@ -398,6 +403,39 @@ export default async function handler(req, res) {
 
     if (req.method === 'DELETE') {
       const invoiceId = String(req.body?.id || '').trim();
+      if (!invoiceId) {
+        return res.status(400).json({ error: 'মুছে ফেলার জন্য ইনভয়েস নির্বাচন করুন।' });
+      }
+      const superAdmin = await hasSuperAdminAccess(user);
+      if (isLogisticOfficerRole(user.role)) {
+        const invoice = await Invoice.findOne({ id: invoiceId }).lean();
+        if (!invoice) return res.status(404).json({ error: 'ইনভয়েস পাওয়া যায়নি।' });
+        if (resolveRecordDepotId(invoice) === 'head-office'
+          && !canAccessHeadOfficeStock(user.role)) {
+          return res.status(403).json({ error: 'হেড অফিস ইনভয়েস মুছে ফেলার অনুমতি নেই।' });
+        }
+        if (!isWithinDeleteWindow(invoice)) {
+          return res.status(403).json({ error: 'ইনভয়েস তৈরির এক মাস পার হলে সেটি মুছতে পারবেন না।' });
+        }
+        const approvalRequest = await createApprovalRequest({
+          requestType: 'invoice_delete',
+          targetId: invoiceId,
+          original: invoice,
+          originalUpdatedAt: invoice.updatedAt,
+          proposed: {
+            requestedBy: String(user.name || ''),
+            requestedByRole: String(user.role || '')
+          },
+          user
+        });
+        return res.status(202).json({ pendingApproval: true, approvalRequest });
+      }
+      if (isGeneralAdminRole(user.role) || (!superAdmin && !isAdminRole(user.role))) {
+        return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি ইনভয়েস মুছতে পারবেন না।' });
+      }
+      if (!superAdmin) {
+        return res.status(403).json({ error: 'ইনভয়েস মুছে ফেলার অনুমতি শুধু সুপার অ্যাডমিনের।' });
+      }
       const password = String(req.body?.password || '');
       if (!invoiceId || !password) {
         return res.status(400).json({ error: 'ইনভয়েস নির্বাচন ও অ্যাডমিন পাসওয়ার্ড দিন।' });
