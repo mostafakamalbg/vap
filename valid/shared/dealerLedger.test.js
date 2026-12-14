@@ -1,10 +1,32 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  getDealerAllSessionNetDue,
   getDealerCollectionAmount,
   getDealerNetDue,
   getDealerLedgerTransactions
 } from './dealerLedger.js';
+
+test('all-session dealer due combines opening, every-session invoices, returns, and payments', () => {
+  const summary = {
+    openingDue: 100,
+    invoices: [
+      { id: 'sale-1', session: 'জানুয়ারি - জুন 2026', invoiceType: 'regular', grandTotal: 500 },
+      { id: 'return-1', session: 'জুলাই - ডিসেম্বর 2026', invoiceType: 'dealer_return', grandTotal: -200 },
+      { id: 'sale-2', session: 'জুলাই - ডিসেম্বর 2026', invoiceType: 'regular', grandTotal: 300 }
+    ],
+    payments: [
+      { id: 'pay-1', session: 'জানুয়ারি - জুন 2026', paymentType: 'dealer_collection', amount: 150 }
+    ]
+  };
+
+  assert.equal(getDealerAllSessionNetDue(summary), 550);
+  assert.equal(getDealerAllSessionNetDue({
+    ...summary,
+    invoices: [...summary.invoices, { id: 'sale-edit', invoiceType: 'regular', grandTotal: 100 }],
+    payments: [...summary.payments, { id: 'pay-edit', sourceInvoiceId: 'sale-edit', paymentType: 'dealer_collection', amount: 25 }]
+  }, 'sale-edit'), 550);
+});
 
 test('dealer collection totals include linked valid payments without double counting invoices', () => {
   assert.equal(getDealerCollectionAmount(

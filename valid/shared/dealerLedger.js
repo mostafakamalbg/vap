@@ -89,6 +89,49 @@ export function getDealerSessionNetDue(summary = {}, session = '', excludeInvoic
   return openingDue + purchases - returns - paid;
 }
 
+export function getDealerAllSessionNetDue(summary = {}, excludeInvoiceId = '') {
+  const record = summary && typeof summary === 'object' && !Array.isArray(summary)
+    ? summary
+    : {};
+  const excludedId = String(excludeInvoiceId || '').trim();
+  const openingDue = amountOrZero(record.lastSessionDue ?? record.openingDue);
+
+  const purchases = getRecords(record.invoices)
+    .filter((invoice) => {
+      const id = String(invoice.id || invoice.invoiceNo || '').trim();
+      return (!excludedId || id !== excludedId)
+        && !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType);
+    })
+    .reduce((sum, invoice) => {
+      const grandTotal = Number(invoice.grandTotal);
+      const totalAmount = Number(invoice.totalAmount);
+      return sum + amountOrZero(
+        Number.isFinite(grandTotal) && grandTotal !== 0 ? grandTotal : totalAmount
+      );
+    }, 0);
+  const returns = getRecords(record.invoices)
+    .filter((invoice) => {
+      const id = String(invoice.id || invoice.invoiceNo || '').trim();
+      return (!excludedId || id !== excludedId)
+        && invoice.invoiceType === 'dealer_return';
+    })
+    .reduce((sum, invoice) => {
+      const grandTotal = Number(invoice.grandTotal);
+      const totalAmount = Number(invoice.totalAmount);
+      const amount = Number.isFinite(grandTotal) && grandTotal !== 0 ? grandTotal : totalAmount;
+      return sum + Math.abs(amountOrZero(amount));
+    }, 0);
+  const paid = deduplicatePayments(getRecords(record.payments))
+    .filter((payment) => {
+      if (!isDealerBalanceCredit(payment)) return false;
+      if (!excludedId) return true;
+      return getLinkedInvoiceId(payment) !== excludedId;
+    })
+    .reduce((sum, payment) => sum + Math.abs(amountOrZero(getPaymentAmount(payment))), 0);
+
+  return openingDue + purchases - returns - paid;
+}
+
 function getLinkedInvoiceId(payment) {
   const sourceInvoiceId = String(payment?.sourceInvoiceId || '').trim();
   if (sourceInvoiceId) return sourceInvoiceId;

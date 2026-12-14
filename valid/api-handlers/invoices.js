@@ -9,7 +9,10 @@ import { dateRangeCondition, sessionPrimaryCondition, parseReportMonth } from '.
 import { STOCK_RECONCILIATION_START_DATE } from '../shared/stockReconciliation.js';
 import { transactionCreateOptions, transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { normalizeSessionText } from '../shared/sessions.js';
-import { getDealerSessionNetDue } from '../shared/dealerLedger.js';
+import {
+  getDealerAllSessionNetDue,
+  getDealerSessionNetDue
+} from '../shared/dealerLedger.js';
 import { parseSessionDateRange } from '../shared/reportDateFilters.js';
 import {
   ADMIN_ROLES,
@@ -489,7 +492,7 @@ export default async function handler(req, res) {
       dealerAddress: dealer?.address || dealer?.businessAddress || input.dealerAddress || '',
       dealerPhone: dealer?.phone || dealer?.mobile || dealer?.phoneNumber || input.dealerPhone || ''
     });
-    if (values.invoiceType === 'dealer_return' && dealer) {
+    if (['regular', 'dealer_return'].includes(values.invoiceType) && dealer) {
       const [dealerInvoices, dealerPayments, legacyInvoices, legacyPayments] = await Promise.all([
         Invoice.find({ dealerId: dealer.id }).lean(),
         Payment.find({ dealerId: dealer.id }).lean(),
@@ -516,6 +519,22 @@ export default async function handler(req, res) {
         ...dealerPayments,
         ...legacyPayments.map((record) => record.data).filter(Boolean)
       ];
+      if (values.invoiceType === 'regular') {
+        const previousDue = roundCurrency(getDealerAllSessionNetDue(
+          {
+            openingDue: Number(dealer.lastSessionDue ?? dealer.openingDue) || 0,
+            invoices: ledgerInvoices,
+            payments: ledgerPayments
+          },
+          req.method === 'PATCH' ? values.id : ''
+        ));
+        const netPayable = roundCurrency(values.totalAmount + previousDue);
+        const dueAmount = roundCurrency(Math.max(0, netPayable - values.paidAmount));
+        values.previousDue = previousDue;
+        values.netPayable = netPayable;
+        values.currentDue = dueAmount;
+        values.dueAmount = dueAmount;
+      } else {
       const sessionDue = getDealerSessionNetDue(
         {
           openingDue: Number(dealer.lastSessionDue ?? dealer.openingDue) || 0,
@@ -531,6 +550,7 @@ export default async function handler(req, res) {
       values.netPayable = currentDue;
       values.currentDue = currentDue;
       values.dueAmount = currentDue;
+      }
     }
     const productCatalog = sortProductsByCode(await Product.find({}).lean());
     values.items = sortInvoiceItems(values.items, productCatalog);

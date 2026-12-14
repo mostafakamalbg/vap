@@ -24,7 +24,7 @@ import SearchableRecordSelect from './SearchableRecordSelect';
 import { printInvoiceSheet } from '../../utils/printInvoice';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
-import { getDealerSessionNetDue } from '../../../shared/dealerLedger';
+import { getDealerAllSessionNetDue, getDealerSessionNetDue } from '../../../shared/dealerLedger';
 
 const today = () => getBangladeshBusinessDate();
 const TRANSPORT_OPTIONS = ['অটো', 'ভ্যান', 'পিকআপ', 'কভার্ডভ্যান', 'ট্রাক', 'কাভার্ড ভ্যান'];
@@ -209,8 +209,8 @@ export default function InvoiceGenerator({
     : Math.max(0, subtotal - commissionAmount));
   const previousDue = roundCurrency(isRegularInvoice
     ? (editInvoiceData
-      ? Number(editInvoiceData.previousDue) || 0
-      : Number(dealerSummary?.currentDue) || 0)
+      ? getDealerAllSessionNetDue(dealerSummary, editInvoiceData.id)
+      : getDealerAllSessionNetDue(dealerSummary))
     : isDealerReturn
       ? (editInvoiceData
         ? Number(editInvoiceData.previousDue) || getDealerSessionNetDue(
@@ -944,7 +944,7 @@ export default function InvoiceGenerator({
             <div className="flex justify-between border-t border-slate-300 pt-3 text-base"><strong>মোট বিল</strong><strong>৳{toBnCurrency(totalAmount)}</strong></div>
             <div className="flex justify-between"><span>পূর্বের বকেয়া</span><span>৳{toBnCurrency(previousDue)}</span></div>
             <div className="flex justify-between"><span>পরিশোধিত</span><span>৳{toBnCurrency(paidAmount)}</span></div>
-            <div className="flex justify-between border-t border-slate-300 pt-3 text-base text-rose-700"><strong>বর্তমান বকেয়া</strong><strong>৳{toBnCurrency(dueAmount)}</strong></div>
+            <div className="flex justify-between border-t border-slate-300 pt-3 text-base text-rose-700"><strong>বর্তমান অবশিষ্ট বকেয়া</strong><strong>৳{toBnCurrency(dueAmount)}</strong></div>
           </div>
         </section> : (
             <section className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-950">
