@@ -19,6 +19,7 @@ export default function OfficerPaymentSubmission({
         officerId: form.officerId,
         entries: form.entries,
         paymentMethod: form.paymentMethod,
+        customValues: form.customValues || {},
         reference: form.reference,
         receivedBy: form.receivedBy,
         note: form.note,

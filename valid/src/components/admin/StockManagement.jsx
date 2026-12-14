@@ -21,6 +21,8 @@ import {
   getStockPackageCount
 } from '../../../shared/quantityUnits';
 import { sortProductsByCode } from '../../../shared/productSorting';
+import useCompanySettings from '../../hooks/useCompanySettings';
+import CustomFieldInputs from './CustomFieldInputs';
 import { getStockInChallanNumber, groupStockInEntries } from '../../../shared/stockInChallans';
 import { canEditStockInDirectly } from '../../../shared/stockInPermissions';
 import {
@@ -134,6 +136,11 @@ export default function StockManagement({
     officers
   } = useAgro();
   const company = getCompanyBranding(currentUser);
+  const {
+    settings: companySettings,
+    loading: companySettingsLoading,
+    error: companySettingsError
+  } = useCompanySettings(currentUser?.companyId || 'valid-agro');
   const canManageProducts = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canReceiveStock = (canManageProducts || currentUser?.role === LOGISTIC_OFFICER_ROLE)
@@ -210,7 +217,8 @@ export default function StockManagement({
     unit: 'বোতল',
     tp: 200,
     mrp: 240,
-    initialStock: 0
+    initialStock: 0,
+    customValues: {}
   });
 
   const [statusMsg, setStatusMsg] = useState('');
@@ -512,6 +520,10 @@ export default function StockManagement({
   // Submit Brand New Product
   const handleNewProductSubmit = (e) => {
     e.preventDefault();
+    if (companySettingsLoading || companySettingsError) {
+      setFormError(companySettingsError || 'কোম্পানির কাস্টম ফিল্ড লোড হওয়া পর্যন্ত অপেক্ষা করুন।');
+      return;
+    }
     if (!newProdForm.name) {
       alert('পণ্যের নাম লিখুন');
       return;
@@ -527,6 +539,7 @@ export default function StockManagement({
     }
     const newProduct = {
       name: newProdForm.name,
+      customValues: newProdForm.customValues || {},
       generic: newProdForm.generic || 'উন্নত কৃষি প্রযুক্তি',
       category: newProdForm.category,
       description: newProdForm.description || (
@@ -562,7 +575,8 @@ export default function StockManagement({
       unit: 'বোতল',
       tp: 200,
       mrp: 240,
-      initialStock: 0
+      initialStock: 0,
+      customValues: {}
     });
     setActiveTab('inventory');
   };
@@ -1154,6 +1168,7 @@ export default function StockManagement({
               </button>
               <button
                 type="submit"
+                disabled={companySettingsLoading || Boolean(companySettingsError)}
                 className="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow transition"
               >
                 প্রিভিউ দেখুন
@@ -1454,6 +1469,15 @@ export default function StockManagement({
                   required
                 />
               </div>
+              <CustomFieldInputs
+                fields={companySettings.customFields}
+                module="product"
+                values={newProdForm.customValues}
+                onChange={(fieldId, value) => setNewProdForm((previous) => ({
+                  ...previous,
+                  customValues: { ...(previous.customValues || {}), [fieldId]: value }
+                }))}
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-slate-600 mb-1">বক্স প্রতি পিস</label>

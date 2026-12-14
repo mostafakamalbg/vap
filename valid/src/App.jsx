@@ -27,6 +27,7 @@ import SalesAgreement from './components/admin/SalesAgreement';
 import MonthlyTargetReports from './components/admin/MonthlyTargetReports';
 import AdminDataManagement from './components/admin/AdminDataManagement';
 import FactoryDataReset from './components/admin/FactoryDataReset';
+import CompanySettingsPage from './components/admin/CompanySettingsPage';
 import {
   ASM_ROLE,
   DEALER_ROLE,
@@ -34,7 +35,8 @@ import {
   RSM_ROLE,
   SO_ROLE,
   isAdminRole,
-  isLogisticOfficerRole
+  isLogisticOfficerRole,
+  isSuperAdminRole
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
 
@@ -146,7 +148,9 @@ function AppContent() {
 
     if (window.location.pathname !== '/') window.history.replaceState({}, '', '/');
     if (isAdminRole(currentUser?.role)) {
-      setActiveTab(tab);
+      setActiveTab(tab === 'company-settings' && !isSuperAdminRole(currentUser?.role)
+        ? getLandingTab(currentUser)
+        : tab);
     } else if (currentUser?.role === RSM_ROLE || currentUser?.role === ASM_ROLE) {
       const reportTabs = [
         'inventory',
@@ -262,6 +266,11 @@ function AppContent() {
         setStockInHistoryRefreshError(refreshError);
         setActiveTab('inventory');
       }} />;
+    }
+    if (activeTab === 'company-settings') {
+      return isSuperAdminRole(currentUser?.role)
+        ? <CompanySettingsPage />
+        : <Home onNavigate={handleNavigate} />;
     }
     if (activeTab === 'new-invoice') {
       return (

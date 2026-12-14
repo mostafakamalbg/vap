@@ -14,6 +14,7 @@ import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
 import { getDealerSessionNetDue } from '../../../shared/dealerLedger';
 import { normalizeSessionText } from '../../../shared/sessions';
+import useCompanySettings from '../../hooks/useCompanySettings';
 
 const INVOICE_COPY_LABELS = ['ডিলার কপি', 'অফিস/হিসাব কপি', 'ডিপো/ডেলিভারি কপি'];
 
@@ -70,7 +71,8 @@ function isRecord(value) {
 }
 
 export default function InvoicePrintHeader({ invoice: invoiceValue }) {
-  const { dealers: dealerValues, products: productValues, depots, getDealerSummary } = useAgro();
+  const { dealers: dealerValues, products: productValues, depots, getDealerSummary, currentUser } = useAgro();
+  const { settings: companySettings } = useCompanySettings(currentUser?.companyId || 'valid-agro');
   const invoice = isRecord(invoiceValue) ? invoiceValue : null;
   if (!invoice) return null;
   const isDepotFactoryReturn = invoice.invoiceType === 'depot_factory_return';
@@ -147,7 +149,25 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
     : storedDue == null
       ? Math.max(0, invoiceNet + previousDue - paidAmount)
       : roundCurrency(storedDue);
-  const paymentMethod = getBanglaPaymentMethodLabel(invoice.paymentMethod);
+  const paymentMethod = companySettings.paymentMethods.find((method) => (
+    method?.value === invoice.paymentMethod
+  ))?.label || getBanglaPaymentMethodLabel(invoice.paymentMethod);
+  const visibleInvoiceCustomFields = (Array.isArray(companySettings.customFields)
+    ? companySettings.customFields
+    : [])
+    .filter((field) => field?.module === 'invoice' && field?.enabled
+      && String(invoice.customValues?.[field.id] ?? '').trim())
+    .sort((left, right) => Number(left?.order || 0) - Number(right?.order || 0));
+  const visiblePaymentCustomFields = (Array.isArray(companySettings.customFields)
+    ? companySettings.customFields
+    : [])
+    .filter((field) => field?.module === 'payment' && field?.enabled
+      && String(invoice.paymentCustomValues?.[field.id] ?? '').trim())
+    .sort((left, right) => Number(left?.order || 0) - Number(right?.order || 0));
+  const visibleHeaderFields = (Array.isArray(companySettings.invoiceHeaderFields)
+    ? companySettings.invoiceHeaderFields
+    : []).filter((field) => field?.enabled && String(field?.label || '').trim()
+      && String(field?.value || '').trim());
   const isFactoryReturn = ['depot_factory_return', 'factory_damage'].includes(invoice.invoiceType);
   const isReturnInvoice = isDealerReturn || isFactoryReturn;
   const copyLabels = isDepotFactoryReturn
@@ -164,6 +184,13 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
     <article className="invoice-print-sheet invoice-copy mx-auto w-full max-w-4xl bg-white p-4 text-slate-900 sm:p-8">
       <header className="invoice-company-header">
         <CompanyLetterhead className="invoice-print-letterhead" />
+        {visibleHeaderFields.length > 0 && (
+          <div className="mt-1 flex flex-wrap justify-center gap-x-3 text-xs">
+            {visibleHeaderFields.map((field, index) => (
+              <span key={`${field.label}-${index}`}><strong>{toBn(field.label)}:</strong> {toBn(field.value)}</span>
+            ))}
+          </div>
+        )}
         <div className="invoice-session-badge">সেশন: {toBn(invoice.session || LEGACY_INVOICE_SESSION)}</div>
         <h2 className="invoice-title-bar">
           {isDepotFactoryReturn
@@ -206,6 +233,17 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
           <p><strong>{transportLabel}</strong> {toBn(transportValue)}</p>
         </div>
       </section>
+
+      {visibleInvoiceCustomFields.length > 0 && (
+        <section className="invoice-parties-grid">
+          <div className="invoice-party">
+            <h2>অতিরিক্ত ইনভয়েস তথ্য</h2>
+            {visibleInvoiceCustomFields.map((field) => (
+              <p key={field.id}><strong>{toBn(field.label)}:</strong> {toBn(String(invoice.customValues?.[field.id] ?? ''))}</p>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="invoice-table-section">
         <h2 className="invoice-section-heading">
@@ -324,6 +362,9 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
               : invoice.deliveryComment || defaultComment)}
           </p>
           <p><strong>পরিশোধের মাধ্যম:</strong> {paymentMethod}</p>
+          {visiblePaymentCustomFields.map((field) => (
+            <p key={field.id}><strong>{toBn(field.label)}:</strong> {toBn(String(invoice.paymentCustomValues?.[field.id] ?? ''))}</p>
+          ))}
           <p><strong>পরিবেশক ঘোষণা:</strong> {toBn(invoice.note || defaultNote)}</p>
         </div>
         <div className="invoice-totals">

@@ -174,6 +174,12 @@ export function invoiceValues(body) {
     transport: String(body.transport || ''),
     transportNumber: String(body.transportNumber || '').trim().slice(0, 100),
     note: String(body.note || '').slice(0, 1000),
+    ...(body.customValues && typeof body.customValues === 'object' && !Array.isArray(body.customValues)
+      ? { customValues: body.customValues }
+      : {}),
+    ...(body.paymentCustomValues && typeof body.paymentCustomValues === 'object' && !Array.isArray(body.paymentCustomValues)
+      ? { paymentCustomValues: body.paymentCustomValues }
+      : {}),
     ...(isDepotFactoryReturn ? {
       returnReason: String(body.returnReason || '').slice(0, 1000),
       damageReturnNo: String(body.damageReturnNo || '').trim(),
@@ -199,6 +205,7 @@ function getInvoicePaymentValues(invoice, paymentDetails = {}) {
     officerName: invoice.officerName,
     amount: roundCurrency(invoice.paidAmount),
     paymentMethod: paymentDetails.paymentMethod || invoice.paymentMethod,
+    customValues: paymentDetails.customValues || invoice.paymentCustomValues || {},
     reference: paymentDetails.reference || `চালান #${invoice.id}`,
     receivedBy: paymentDetails.receivedBy
       || (invoice.officerCode ? `অফিসার কোড ${invoice.officerCode}` : 'ক্যাশিয়ার'),

@@ -15,7 +15,6 @@ import { roundCurrency } from '../shared/invoiceTotals.js';
 import { HIERARCHY_ROLE_VALUES, isSalesOfficerRole } from '../shared/roles.js';
 import {
   LEDGER_PAYMENT_TYPES,
-  PAYMENT_METHODS,
   PAYMENT_TYPES,
   resolvePaymentType
 } from '../shared/paymentMethods.js';
@@ -72,8 +71,7 @@ export default async function handler(req, res) {
     if (!dealerId || !validDate(date) || !session || !parseSessionDateRange(session)
       || !normalizedEntries.length || normalizedEntries.some((entry) => entry.amount <= 0)
       || (rawProof && !proof)
-      || (!PAYMENT_METHODS.some((method) => method.value === paymentMethod)
-        && paymentMethod !== 'cheque')) {
+      || !/^[a-z0-9_-]{1,40}$/i.test(paymentMethod)) {
       return res.status(400).json({ error: 'ডিলার, সঠিক তারিখ/সেশন, অন্তত একটি পেমেন্টের পরিমাণ এবং পেমেন্ট মেথড দিন।' });
     }
 
@@ -127,6 +125,7 @@ export default async function handler(req, res) {
         officerId: authorizedOfficerId,
         amount: officePayment.amount,
         paymentMethod,
+        customValues: req.body?.customValues || {},
         reference,
         receivedBy,
         note
@@ -141,6 +140,7 @@ export default async function handler(req, res) {
       paymentType: entry.paymentType,
       amount: entry.amount,
       paymentMethod,
+      customValues: req.body?.customValues || {},
       dealerId: dealer.id,
       dealerName: dealer.shopName || '',
       officerId: authorizedOfficerId,

@@ -1,9 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Camera, Send } from 'lucide-react';
-import {
-  LEDGER_PAYMENT_TYPES,
-  PAYMENT_METHODS
-} from '../../shared/paymentMethods';
+import { LEDGER_PAYMENT_TYPES } from '../../shared/paymentMethods';
 import {
   getBangladeshBusinessDate,
   getInvoiceSessionsForDealer,
@@ -13,6 +10,9 @@ import {
 import { getCashInvoiceDue, isCashInvoice } from '../../shared/cashInvoiceDue';
 import { formatBDNumber } from '../utils/bengali';
 import { readImageFile } from '../utils/imageUpload';
+import { useAgro } from '../context/AgroContext';
+import useCompanySettings from '../hooks/useCompanySettings';
+import CustomFieldInputs from './admin/CustomFieldInputs';
 
 const createEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
   paymentType: value,
@@ -42,6 +42,12 @@ export default function DealerTransactionPosting({
   onSubmit,
   submitLabel = 'পেমেন্ট পোস্ট করুন'
 }) {
+  const { currentUser } = useAgro();
+  const {
+    settings: companySettings,
+    loading: companySettingsLoading,
+    error: companySettingsError
+  } = useCompanySettings(currentUser?.companyId || 'valid-agro');
   const [form, setForm] = useState(() => {
     const date = getBangladeshBusinessDate();
     return {
@@ -54,6 +60,7 @@ export default function DealerTransactionPosting({
       reference: '',
       receivedBy: 'ক্যাশিয়ার, নিশিন্দারা বগুড়া',
       note: '',
+      customValues: {},
       proofDataUrl: '',
       cashInvoiceId: ''
     };
@@ -64,6 +71,14 @@ export default function DealerTransactionPosting({
   const invoiceSessions = useMemo(() => (
     sessionOptions || getInvoiceSessionsForDealer(invoices, form.dealerId)
   ), [form.dealerId, invoices, sessionOptions]);
+  useEffect(() => {
+    if (!companySettings.paymentMethods.some((method) => method.value === form.paymentMethod)) {
+      setForm((previous) => ({
+        ...previous,
+        paymentMethod: companySettings.paymentMethods[0]?.value || 'cash'
+      }));
+    }
+  }, [companySettings.paymentMethods, form.paymentMethod]);
   const cashInvoices = useMemo(() => {
     const selectedDealer = dealers.find((dealer) => String(dealer.id) === form.dealerId);
     const aliases = new Set([
@@ -142,6 +157,9 @@ export default function DealerTransactionPosting({
     setError('');
     setMessage('');
     try {
+      if (companySettingsLoading || companySettingsError) {
+        throw new Error(companySettingsError || 'কোম্পানির কাস্টম ফিল্ড লোড হওয়া পর্যন্ত অপেক্ষা করুন।');
+      }
       if (form.cashInvoiceId && !selectedCashInvoice) {
         throw new Error('নির্বাচিত ক্যাশ ইনভয়েস আর পাওয়া যাচ্ছে না; তালিকা রিফ্রেশ করে নির্বাচন করুন।');
       }
@@ -179,6 +197,7 @@ export default function DealerTransactionPosting({
         entries: createEntries(),
         reference: '',
         note: '',
+        customValues: {},
         proofDataUrl: '',
         cashInvoiceId: ''
       }));
@@ -323,7 +342,7 @@ export default function DealerTransactionPosting({
         <fieldset>
           <legend className="mb-1 block text-xs font-semibold text-slate-600">পেমেন্ট মেথড</legend>
           <div className="grid gap-1.5">
-            {PAYMENT_METHODS.map((method) => (
+            {companySettings.paymentMethods.map((method) => (
               <label
                 key={method.value}
                 className={`flex cursor-pointer items-center gap-2 rounded border px-2 py-1.5 text-xs font-semibold ${
@@ -354,6 +373,16 @@ export default function DealerTransactionPosting({
         </label>
       </div>
 
+      <CustomFieldInputs
+        fields={companySettings.customFields}
+        module="payment"
+        values={form.customValues}
+        onChange={(fieldId, value) => setForm((previous) => ({
+          ...previous,
+          customValues: { ...(previous.customValues || {}), [fieldId]: value }
+        }))}
+      />
+
       <label className="block text-xs font-semibold text-slate-600">রিসিভ করেছেন
         <input
           value={form.receivedBy}
@@ -378,7 +407,7 @@ export default function DealerTransactionPosting({
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs font-semibold text-rose-700">{error}</p>}
       {message && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs font-semibold text-emerald-800">{message}</p>}
       <button
-        disabled={busy || !dealers.length || !form.dealerId || !form.officerId || !form.session || !hasPositiveEntry || (requireCashInvoice && !selectedCashInvoice)}
+        disabled={busy || companySettingsLoading || Boolean(companySettingsError) || !dealers.length || !form.dealerId || !form.officerId || !form.session || !hasPositiveEntry || (requireCashInvoice && !selectedCashInvoice)}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
       >
         <Send className="h-4 w-4" /> {busy ? 'জমা হচ্ছে…' : submitLabel}

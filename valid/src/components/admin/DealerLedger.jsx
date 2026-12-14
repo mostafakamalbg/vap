@@ -53,6 +53,8 @@ import { mergeOfficerRecords } from '../../../shared/officerIdentity';
 import { getOfficerHierarchyMembers } from '../../../shared/hierarchy';
 import { formatBDNumber, toBn, toBnCurrency, toBnDate } from '../../utils/bengali';
 import DealerTransactionPosting from '../DealerTransactionPosting';
+import useCompanySettings from '../../hooks/useCompanySettings';
+import CustomFieldInputs from './CustomFieldInputs';
 
 function printLedgerScope(className) {
   const { body } = document;
@@ -323,7 +325,7 @@ function getTransactionDetails(transaction) {
   )?.label;
   const paymentMethod = PAYMENT_METHODS.find((method) => (
     method.value === normalizePaymentMethod(payment.paymentMethod)
-  ))?.label;
+  ))?.label || String(payment.paymentMethod || '');
   return [
     paymentType,
     paymentMethod,
@@ -412,6 +414,11 @@ export default function DealerLedger() {
     currentUser
   } = useAgro();
   const company = getCompanyBranding(currentUser);
+  const {
+    settings: companySettings,
+    loading: companySettingsLoading,
+    error: companySettingsError
+  } = useCompanySettings(currentUser?.companyId || 'valid-agro');
   const canSetPreviousDue = currentUser?.role === SUPER_ADMIN_ROLE || currentUser?.isSuperAdmin;
   const canManageLedger = isAdminRole(currentUser?.role);
   const canEditPayments = canManageLedger || currentUser?.role === LOGISTIC_OFFICER_ROLE;
@@ -575,7 +582,8 @@ export default function DealerLedger() {
     phone: '',
     officerCode: normalizeOfficerCode(officers[0]?.code, officers[0]?.designation),
     creditLimit: 500000,
-    lastSessionDue: 0
+    lastSessionDue: 0,
+    customValues: {}
   });
 
   // Calculate summaries without changing the source dealer, invoice, or payment records.
@@ -703,6 +711,7 @@ export default function DealerLedger() {
         resolvePaymentRecordType(payment) || payment.paymentType
       ) || 'office_payment',
       paymentMethod: normalizePaymentMethod(payment.paymentMethod),
+      customValues: payment.customValues || {},
       reference: String(payment.reference || ''),
       receivedBy: String(payment.receivedBy || ''),
       note: String(payment.note || '')
@@ -738,7 +747,8 @@ export default function DealerLedger() {
           date: paymentEdit.date,
           session: paymentEdit.session,
           paidAmount: Number(paymentEdit.amount),
-          paymentMethod: paymentEdit.paymentMethod
+          paymentMethod: paymentEdit.paymentMethod,
+          paymentCustomValues: paymentEdit.customValues || {}
         });
       } else {
         result = await updatePayment({
@@ -750,7 +760,8 @@ export default function DealerLedger() {
           paymentMethod: paymentEdit.paymentMethod,
           reference: paymentEdit.reference,
           receivedBy: paymentEdit.receivedBy,
-          note: paymentEdit.note
+          note: paymentEdit.note,
+          customValues: paymentEdit.customValues || {}
         });
       }
       setPaymentEdit(null);
@@ -812,6 +823,7 @@ export default function DealerLedger() {
       officerName: paymentOfficer.name || 'অফিসার',
       amount: Math.round(Number(entry.amount)),
       paymentMethod: form.paymentMethod,
+      customValues: form.customValues || {},
       reference: form.reference || 'নগদ রসিদ',
       receivedBy: form.receivedBy,
       note: form.note || PAYMENT_TYPES.find((type) => type.value === entry.paymentType)?.label || ''
@@ -867,6 +879,10 @@ export default function DealerLedger() {
   // Submit New Dealer
   const handleNewDealerSubmit = (e) => {
     e.preventDefault();
+    if (companySettingsLoading || companySettingsError) {
+      window.alert(companySettingsError || 'কোম্পানির কাস্টম ফিল্ড লোড হওয়া পর্যন্ত অপেক্ষা করুন।');
+      return;
+    }
     if (!newDealerForm.shopName) {
       alert('প্রতিষ্ঠানের নাম আবশ্যক');
       return;
@@ -889,7 +905,8 @@ export default function DealerLedger() {
       phone: '',
       officerCode: normalizeOfficerCode(officers[0]?.code, officers[0]?.designation),
       creditLimit: 500000,
-      lastSessionDue: 0
+      lastSessionDue: 0,
+      customValues: {}
     });
     setShowAddDealerModal(false);
   };
@@ -1007,7 +1024,9 @@ export default function DealerLedger() {
                   </label>
                   <label className="text-xs font-semibold text-slate-600">পেমেন্ট পদ্ধতি
                     <select value={paymentEdit.paymentMethod} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, paymentMethod: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2">
-                      {PAYMENT_METHODS.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
+                      {!companySettings.paymentMethods.some((method) => method.value === paymentEdit.paymentMethod)
+                        && <option value={paymentEdit.paymentMethod}>{paymentEdit.paymentMethod}</option>}
+                      {companySettings.paymentMethods.map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
                     </select>
                   </label>
                   <label className="text-xs font-semibold text-slate-600">রেফারেন্স
@@ -1019,6 +1038,16 @@ export default function DealerLedger() {
                   <label className="text-xs font-semibold text-slate-600 sm:col-span-2">নোট
                     <input disabled={paymentEdit.invoiceLinked} value={paymentEdit.note} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, note: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2 disabled:bg-slate-100" />
                   </label>
+                  <CustomFieldInputs
+                    fields={companySettings.customFields}
+                    module="payment"
+                    values={paymentEdit.customValues}
+                    onChange={(fieldId, value) => setPaymentEdit((previous) => ({
+                      ...previous,
+                      customValues: { ...(previous.customValues || {}), [fieldId]: value }
+                    }))}
+                    className="sm:col-span-2"
+                  />
                 </div>
                 {paymentEdit.invoiceLinked && <p className="rounded bg-sky-50 p-2 text-xs text-sky-800">এই পেমেন্টটি ইনভয়েসের সঙ্গে যুক্ত। পরিমাণ, তারিখ, সেশন ও পদ্ধতি ইনভয়েসের মাধ্যমে সংশোধন হবে; মূল ইনভয়েস ও পেমেন্ট সংযোগ অক্ষত থাকবে।</p>}
                 {paymentEditError && <p role="alert" className="rounded bg-rose-50 p-2 text-xs font-semibold text-rose-700">{paymentEditError}</p>}
@@ -1472,6 +1501,16 @@ export default function DealerLedger() {
                 </div>
               </div>
 
+              <CustomFieldInputs
+                fields={companySettings.customFields}
+                module="dealer"
+                values={newDealerForm.customValues}
+                onChange={(fieldId, value) => setNewDealerForm((previous) => ({
+                  ...previous,
+                  customValues: { ...(previous.customValues || {}), [fieldId]: value }
+                }))}
+              />
+
               <div className="flex justify-end gap-2 pt-3 border-t border-slate-200">
                 <button
                   type="button"
@@ -1482,6 +1521,7 @@ export default function DealerLedger() {
                 </button>
                 <button
                   type="submit"
+                  disabled={companySettingsLoading || Boolean(companySettingsError)}
                   className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
                 >
                   ডিলার সংরক্ষণ করুন

@@ -329,10 +329,20 @@ const companySchema = new Schema({
   ownerUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true }
 }, { timestamps: true });
 
+const companySettingsSchema = new Schema({
+  _id: { type: String, required: true },
+  customFields: { type: [Schema.Types.Mixed], default: [] },
+  paymentMethods: { type: [Schema.Types.Mixed], default: [] },
+  invoiceHeaderFields: { type: [Schema.Types.Mixed], default: [] }
+}, { timestamps: true, minimize: false });
+
 tenantSchemas.forEach((schema) => schema.plugin(tenantIsolationPlugin));
+companySettingsSchema.plugin(tenantIsolationPlugin);
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const Company = mongoose.models.Company || mongoose.model('Company', companySchema);
+export const CompanySettings = mongoose.models.CompanySettings
+  || mongoose.model('CompanySettings', companySettingsSchema);
 export const AdminSeat = mongoose.models.AdminSeat || mongoose.model('AdminSeat', adminSeatSchema);
 export const BusinessRecord = mongoose.models.BusinessRecord
   || mongoose.model('BusinessRecord', businessRecordSchema);

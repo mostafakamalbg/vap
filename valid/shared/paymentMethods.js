@@ -336,6 +336,7 @@ export function normalizePaymentMethod(method) {
     return 'mobile_banking';
   }
   if (value === 'bank' || value.includes('ব্যাংক')) return 'bank';
+  if (/^[a-z0-9_-]{1,40}$/.test(value)) return value;
   return 'cash';
 }
 
@@ -347,5 +348,6 @@ const PAYMENT_METHOD_PRINT_LABELS = Object.freeze({
 });
 
 export function getBanglaPaymentMethodLabel(method) {
-  return PAYMENT_METHOD_PRINT_LABELS[normalizePaymentMethod(method)];
+  const normalized = normalizePaymentMethod(method);
+  return PAYMENT_METHOD_PRINT_LABELS[normalized] || String(method || '');
 }

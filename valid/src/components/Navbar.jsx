@@ -51,6 +51,9 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
       ];
 
   const adminItems = [
+    ...(isSuperAdminRole(currentUser?.role)
+      ? [{ id: 'company-settings', label: 'কাস্টম ফিল্ড ও সেটিংস', icon: Building2 }]
+      : []),
     { id: 'admin-access', label: t('nav.adminApproval'), icon: UserCheck },
     { id: 'new-invoice', label: t('nav.newInvoice'), icon: FileText },
     { id: 'invoice-list', label: t('nav.invoiceHistory'), icon: FileText },

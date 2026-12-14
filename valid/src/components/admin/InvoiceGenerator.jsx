@@ -13,7 +13,7 @@ import {
   formatOfficerCode,
   normalizeOfficerCode
 } from '../../../shared/codes';
-import { normalizePaymentMethod, PAYMENT_METHODS } from '../../../shared/paymentMethods';
+import { normalizePaymentMethod } from '../../../shared/paymentMethods';
 import { getInvoiceItemAmounts, roundCurrency } from '../../../shared/invoiceTotals';
 import { getItemCartons } from '../../../shared/invoiceCartons';
 import { getPackageQuantityUnit } from '../../../shared/quantityUnits';
@@ -25,6 +25,8 @@ import { printInvoiceSheet } from '../../utils/printInvoice';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/depots';
 import { getDealerAllSessionNetDue, getDealerSessionNetDue } from '../../../shared/dealerLedger';
+import useCompanySettings from '../../hooks/useCompanySettings';
+import CustomFieldInputs from './CustomFieldInputs';
 
 const today = () => getBangladeshBusinessDate();
 const TRANSPORT_OPTIONS = ['অটো', 'ভ্যান', 'পিকআপ', 'কভার্ডভ্যান', 'ট্রাক', 'কাভার্ড ভ্যান'];
@@ -101,6 +103,9 @@ export default function InvoiceGenerator({
     depots,
     selectDepot
   } = useAgro();
+  const { settings: companySettings, loading: settingsLoading, error: settingsError } = useCompanySettings(
+    currentUser?.companyId || 'valid-agro'
+  );
   const canAdminister = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canEditInvoice = isAdminRole(currentUser?.role)
@@ -125,6 +130,8 @@ export default function InvoiceGenerator({
     transport: editInvoiceData?.transport || '',
     transportNumber: editInvoiceData?.transportNumber || '',
     note: editInvoiceData?.note || '',
+    customValues: editInvoiceData?.customValues || {},
+    paymentCustomValues: editInvoiceData?.paymentCustomValues || {},
     returnAdjustments: editInvoiceData?.returnAdjustments?.map((item) => ({
       ...emptyReturnAdjustment(),
       ...item,
@@ -222,6 +229,11 @@ export default function InvoiceGenerator({
       : 0);
   const netPayable = isRegularInvoice ? roundCurrency(totalAmount + previousDue) : 0;
   const paymentMethod = isRegularInvoice ? normalizePaymentMethod(form.paymentMethod) : 'credit';
+  const invoicePaymentMethods = companySettings.paymentMethods.some((method) => (
+    method.value === paymentMethod
+  ))
+    ? companySettings.paymentMethods
+    : [{ value: paymentMethod, label: paymentMethod }, ...companySettings.paymentMethods];
   const paidAmount = isRegularInvoice && paymentMethod !== 'credit'
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
@@ -397,6 +409,10 @@ export default function InvoiceGenerator({
   const handleSubmit = async (event) => {
     event.preventDefault();
     setError('');
+    if (settingsLoading || settingsError) {
+      setError(settingsError || 'কোম্পানির কাস্টম ফিল্ড লোড হওয়া পর্যন্ত অপেক্ষা করুন।');
+      return;
+    }
     if (!editInvoiceData && (
       !currentInvoiceNumberPreview
       || currentInvoiceNumberPreview.depotId !== resolveRecordDepotId({ depotId: selectedDepotId })
@@ -515,6 +531,8 @@ export default function InvoiceGenerator({
       transport: isRegularInvoice || isDepotFactoryReturn ? form.transport : '',
       transportNumber: isRegularInvoice || isDepotFactoryReturn ? form.transportNumber.trim() : '',
       note: form.note.trim(),
+      customValues: form.customValues || {},
+      paymentCustomValues: form.paymentCustomValues || {},
       ...(isDealerReturn ? { returnReason: 'ডিলার কর্তৃক পণ্য ফেরত' } : {}),
       ...(isDepotFactoryReturn ? {
         returnReason: 'ডিপো থেকে ফ্যাক্টরিতে/অফিসে (ড্যামেজ/এক্সপায়ারি) ফেরত',
@@ -634,6 +652,7 @@ export default function InvoiceGenerator({
       {success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{success}</p>}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {settingsError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{settingsError}</p>}
         <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm font-semibold text-slate-700">
             {isDepotFactoryReturn ? 'ড্যামেজ রিটার্ন সিরিয়াল নং' : 'ইনভয়েস নং'}
@@ -739,6 +758,16 @@ export default function InvoiceGenerator({
               </div>
             </div>
           )}
+          <CustomFieldInputs
+            fields={companySettings.customFields}
+            module="invoice"
+            values={form.customValues}
+            onChange={(fieldId, value) => updateForm('customValues', {
+              ...(form.customValues || {}),
+              [fieldId]: value
+            })}
+            className="sm:col-span-2 lg:col-span-4"
+          />
           <label className="text-sm font-semibold text-slate-700 sm:col-span-2 lg:col-span-4">
             সেশন <span className="text-rose-600">*</span>
             <select required value={form.session} onChange={(event) => updateForm('session', event.target.value)} className="mt-1 w-full rounded-lg border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-base font-bold text-emerald-900">
@@ -900,7 +929,7 @@ export default function InvoiceGenerator({
             <fieldset className="sm:col-span-2">
               <legend className="text-sm font-semibold text-slate-700">পেমেন্ট পদ্ধতি</legend>
               <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-                {PAYMENT_METHODS.map((method) => {
+                {invoicePaymentMethods.map((method) => {
                   const isSelected = paymentMethod === method.value;
                   return (
                     <label
@@ -925,6 +954,16 @@ export default function InvoiceGenerator({
                 })}
               </div>
             </fieldset>
+            <CustomFieldInputs
+              fields={companySettings.customFields}
+              module="payment"
+              values={form.paymentCustomValues}
+              onChange={(fieldId, value) => updateForm('paymentCustomValues', {
+                ...(form.paymentCustomValues || {}),
+                [fieldId]: value
+              })}
+              className="sm:col-span-2"
+            />
             {paymentMethod === 'credit' && (
               <p className="text-xs font-medium text-amber-800 sm:col-span-2">
                 ক্রেডিট ইনভয়েসে কোনো তাৎক্ষণিক পরিশোধ হবে না; সম্পূর্ণ ইনভয়েস বকেয়ায় যুক্ত হবে। ডিলারের পরবর্তী পেমেন্ট আলাদা লেজার এন্ট্রি হিসেবে যোগ করুন।
@@ -976,7 +1015,7 @@ export default function InvoiceGenerator({
         )}
 
         <div className="flex justify-end gap-3">
-          <button type="submit" disabled={saving} className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={saving || settingsLoading || Boolean(settingsError)} className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
             <Printer className="mr-2 inline h-4 w-4" /> প্রিভিউ দেখুন
           </button>
         </div>

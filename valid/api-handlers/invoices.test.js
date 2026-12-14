@@ -48,6 +48,19 @@ test('invoice values remain compatible with saved invoices without a vehicle num
   assert.equal(values.transportNumber, '');
 });
 
+test('invoice values keep optional company custom fields separate from calculated totals', () => {
+  const values = invoiceValues({
+    ...invoiceWithoutNumber,
+    customValues: { 'field-route': 'উত্তর' },
+    paymentCustomValues: { 'field-reference': 'TXN-01' }
+  });
+
+  assert.deepEqual(values.customValues, { 'field-route': 'উত্তর' });
+  assert.deepEqual(values.paymentCustomValues, { 'field-reference': 'TXN-01' });
+  assert.equal(values.totalAmount, 10);
+  assert.equal(values.dueAmount, 10);
+});
+
 test('depot factory returns exclude officer and dealer data while preserving vehicle and reason details', () => {
   const values = invoiceValues({
     ...invoiceWithoutNumber,

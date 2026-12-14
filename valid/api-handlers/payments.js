@@ -6,7 +6,6 @@ import {
   normalizePaymentMethod,
   canonicalizePaymentType,
   PAYMENT_TYPES,
-  PAYMENT_METHODS,
   getPaymentRecordTypeValue,
   resolvePaymentRecordType
 } from '../shared/paymentMethods.js';
@@ -100,8 +99,7 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
     error.statusCode = 400;
     throw error;
   }
-  if (!PAYMENT_METHODS.some((method) => method.value === paymentMethod)
-    && paymentMethod !== 'cheque') {
+  if (!/^[a-z0-9_-]{1,40}$/i.test(paymentMethod)) {
     const error = new Error('পেমেন্ট মেথড সঠিকভাবে নির্বাচন করুন।');
     error.statusCode = 400;
     throw error;
@@ -239,6 +237,7 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
       strictInvoiceIdentity: true,
       paymentDetails: {
         paymentMethod,
+        customValues: input?.customValues || {},
         reference: String(input?.reference || '').trim().slice(0, 200),
         receivedBy: String(input?.receivedBy || '').trim().slice(0, 200),
         note: String(input?.note || '').trim().slice(0, 1000)
@@ -284,6 +283,9 @@ export function paymentValues(payment) {
     reference: String(payment.reference || '').trim().slice(0, 200),
     receivedBy: String(payment.receivedBy || '').trim().slice(0, 200),
     note: String(payment.note || '').trim().slice(0, 1000),
+    ...(payment.customValues && typeof payment.customValues === 'object' && !Array.isArray(payment.customValues)
+      ? { customValues: payment.customValues }
+      : {}),
     sourceInvoiceId: ''
   };
 }
