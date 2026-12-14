@@ -20,7 +20,7 @@ export default async function handler(req, res) {
       return res.status(401).json({ error: 'ডিলার কোড, ফোন নম্বর অথবা পাসওয়ার্ড সঠিক নয়।' });
     }
     setSessionCookie(res, user._id);
-    return res.status(200).json({ user: publicUser(user) });
+    return res.status(200).json({ user: await publicUser(user) });
   } catch (error) {
     if (error instanceof MongoConnectionError) {
       return res.status(503).json({ error: 'ডাটাবেস সাময়িকভাবে উপলব্ধ নয়।' });

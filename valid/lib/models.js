@@ -1,8 +1,10 @@
 import mongoose from 'mongoose';
 import { LEGACY_INVOICE_SESSION } from '../shared/sessions.js';
 import { USER_ROLE_VALUES, USER_STATUS_VALUES } from '../shared/roles.js';
+import { tenantIsolationPlugin } from './companyContext.js';
 
 const { Schema } = mongoose;
+const tenantSchemas = [];
 
 const flexibleOptions = { timestamps: true, strict: false, minimize: false };
 
@@ -28,6 +30,7 @@ const userSchema = new Schema({
   registeredOfficerPhone: { type: String, default: '' },
   lastActiveAt: { type: Date, default: null }
 }, { timestamps: true });
+tenantSchemas.push(userSchema);
 
 const adminSeatSchema = new Schema({
   _id: { type: Number, min: 1, max: 11, required: true },
@@ -37,15 +40,18 @@ const adminSeatSchema = new Schema({
 const businessRecordSchema = new Schema({
   type: { type: String, required: true, index: true },
   recordId: { type: String, required: true },
+  companyId: { type: String, index: true },
   data: { type: Schema.Types.Mixed, required: true }
 }, { timestamps: true, minimize: false });
 businessRecordSchema.index({ type: 1, recordId: 1 }, { unique: true });
+tenantSchemas.push(businessRecordSchema);
 
 const productSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
   name: { type: String, default: '' },
   variants: { type: [Schema.Types.Mixed], default: [] }
 }, flexibleOptions);
+tenantSchemas.push(productSchema);
 
 const dealerSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
@@ -68,6 +74,7 @@ const dealerSchema = new Schema({
     default: []
   }
 }, flexibleOptions);
+tenantSchemas.push(dealerSchema);
 
 const invoiceItemSchema = new Schema({
   productId: { type: String, default: '' },
@@ -149,6 +156,7 @@ const invoiceSchema = new Schema({
   returnReason: { type: String, default: '' },
   invoiceType: { type: String, default: 'regular' }
 }, flexibleOptions);
+tenantSchemas.push(invoiceSchema);
 
 const paymentSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
@@ -172,6 +180,7 @@ const paymentSchema = new Schema({
   note: { type: String, default: '' },
   sourceInvoiceId: { type: String, default: '', index: true }
 }, flexibleOptions);
+tenantSchemas.push(paymentSchema);
 
 const orderItemSchema = new Schema({}, { _id: false, strict: false });
 const orderSchema = new Schema({
@@ -188,12 +197,15 @@ const orderSchema = new Schema({
   approvedAt: { type: Date, default: null },
   items: { type: [orderItemSchema], default: [] }
 }, flexibleOptions);
+tenantSchemas.push(orderSchema);
 orderSchema.index({ invoiceNo: 1 }, { unique: true, sparse: true });
 
 const invoiceSequenceSchema = new Schema({
   _id: { type: String, required: true },
-  sequence: { type: Number, required: true, min: 0 }
+  sequence: { type: Number, required: true, min: 0 },
+  companyId: { type: String, index: true }
 }, { timestamps: true });
+tenantSchemas.push(invoiceSequenceSchema);
 
 const paymentAndExpenseSchema = new Schema({
   officePayment: { type: Number, default: 0 },
@@ -226,6 +238,7 @@ const salesOfficerSchema = new Schema({
   paymentPercentage: { type: Number, default: 0 }
 }, flexibleOptions);
 salesOfficerSchema.index({ officerCode: 1 });
+tenantSchemas.push(salesOfficerSchema);
 
 const officerDirectorySchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
@@ -236,6 +249,7 @@ const officerDirectorySchema = new Schema({
   territory: { type: String, default: '' },
   rosterStatus: { type: String, default: 'active' }
 }, { ...flexibleOptions, collection: 'officers' });
+tenantSchemas.push(officerDirectorySchema);
 
 const adminDirectorySchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
@@ -246,6 +260,7 @@ const adminDirectorySchema = new Schema({
   status: { type: String, default: 'active' },
   phone: { type: String, default: '' }
 }, { ...flexibleOptions, collection: 'admins' });
+tenantSchemas.push(adminDirectorySchema);
 
 const dealerSalesTargetSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
@@ -258,6 +273,7 @@ const dealerSalesTargetSchema = new Schema({
   enteredBy: { type: String, default: '' }
 }, flexibleOptions);
 dealerSalesTargetSchema.index({ dealerId: 1, session: 1 }, { unique: true });
+tenantSchemas.push(dealerSalesTargetSchema);
 
 const reportPartySchema = new Schema({
   slNo: { type: Number, default: 0 },
@@ -292,6 +308,7 @@ const monthlySalesCollectionSchema = new Schema({
   parties: { type: [reportPartySchema], default: [] }
 }, flexibleOptions);
 monthlySalesCollectionSchema.index({ session: 1, monthOfReport: 1 });
+tenantSchemas.push(monthlySalesCollectionSchema);
 
 const presenceSessionSchema = new Schema({
   userId: { type: String, required: true, unique: true, index: true },
@@ -302,8 +319,20 @@ const presenceSessionSchema = new Schema({
   todayKey: { type: String, default: '' },
   status: { type: String, enum: ['online', 'offline'], default: 'offline' }
 }, flexibleOptions);
+tenantSchemas.push(presenceSessionSchema);
+
+const companySchema = new Schema({
+  _id: { type: String, required: true },
+  name: { type: String, required: true, trim: true },
+  address: { type: String, default: '' },
+  hotline: { type: String, default: '' },
+  ownerUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true }
+}, { timestamps: true });
+
+tenantSchemas.forEach((schema) => schema.plugin(tenantIsolationPlugin));
 
 export const User = mongoose.models.User || mongoose.model('User', userSchema);
+export const Company = mongoose.models.Company || mongoose.model('Company', companySchema);
 export const AdminSeat = mongoose.models.AdminSeat || mongoose.model('AdminSeat', adminSeatSchema);
 export const BusinessRecord = mongoose.models.BusinessRecord
   || mongoose.model('BusinessRecord', businessRecordSchema);

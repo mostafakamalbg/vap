@@ -332,6 +332,13 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
                   {t('auth.newOfficer')}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => onNavigate('create-company')}
+                className="text-sm font-bold text-emerald-700 hover:underline"
+              >
+                নতুন কোম্পানি তৈরি করুন
+              </button>
               <button type="button" onClick={() => setShowAdminHelp(true)} className="text-sm font-bold text-slate-600 hover:underline">
                 পাসওয়ার্ড ভুলে গেছেন? অ্যাডমিনের সাহায্য নিন
               </button>

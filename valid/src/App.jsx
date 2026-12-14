@@ -6,6 +6,7 @@ import ProductCatalog from './components/public/ProductCatalog';
 import AboutCompany from './components/public/AboutCompany';
 import Footer from './components/public/Footer';
 import AuthPage from './components/AuthPage';
+import CreateCompanyPage from './components/CreateCompanyPage';
 import OfficerDashboard from './components/OfficerDashboard';
 import LogisticDashboard from './components/LogisticDashboard';
 import DealerAccess from './components/DealerAccess';
@@ -37,21 +38,70 @@ import {
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
 
+function getLandingTab(user) {
+  return isAdminRole(user?.role)
+    || user?.role === ASM_ROLE
+    || user?.role === RSM_ROLE
+    ? 'dashboard-reports'
+    : isLogisticOfficerRole(user?.role)
+      ? 'logistic-dashboard'
+      : user?.role === DEALER_ROLE
+        ? 'dealer-ledger-portal'
+        : 'officer-dashboard';
+}
+
 function AppContent() {
   const {
     currentUser,
     authLoading,
     authError,
     presenceError,
-    cloudError
+    cloudError,
+    cloudReady,
+    dataCompanyId
   } = useAgro();
-  const [activeTab, setActiveTab] = useState('website-home');
+  const [activeTab, setActiveTab] = useState(() => (
+    window.location.pathname === '/create-company' ? 'create-company' : 'admin-login'
+  ));
   const [invoiceToPrintId, setInvoiceToPrintId] = useState('');
   const [invoiceFormKey, setInvoiceFormKey] = useState(0);
   const [initialProductCategory, setInitialProductCategory] = useState('ALL');
   const [stockInHistoryOnOpen, setStockInHistoryOnOpen] = useState(false);
   const [stockInHistoryRefreshError, setStockInHistoryRefreshError] = useState('');
-  const isAuthPage = ['admin-login', 'officer-login', 'officer-register'].includes(activeTab);
+  const isAuthPage = ['admin-login', 'officer-login', 'officer-register', 'create-company'].includes(activeTab);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      if (window.location.pathname === '/create-company' && !currentUser) {
+        setActiveTab('create-company');
+      } else if (!currentUser || window.location.pathname === '/login') {
+        if (window.location.pathname !== '/login' && window.location.pathname !== '/create-company') {
+          window.history.replaceState({}, '', '/login');
+        }
+        setActiveTab('admin-login');
+      } else {
+        if (window.location.pathname === '/create-company' || window.location.pathname === '/login') {
+          window.history.replaceState({}, '', '/');
+        }
+        setActiveTab(getLandingTab(currentUser));
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [currentUser]);
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (currentUser && (window.location.pathname === '/login'
+      || window.location.pathname === '/create-company')) {
+      window.history.replaceState({}, '', '/');
+      setActiveTab(getLandingTab(currentUser));
+    } else if (!currentUser && window.location.pathname !== '/login'
+      && window.location.pathname !== '/create-company') {
+      window.history.replaceState({}, '', '/login');
+      setActiveTab('admin-login');
+    }
+  }, [authLoading, currentUser]);
 
   useEffect(() => {
     document.title = currentUser
@@ -60,6 +110,17 @@ function AppContent() {
   }, [currentUser]);
 
   const handleNavigate = (tab, category = 'ALL') => {
+    if (tab === 'create-company') {
+      window.history.pushState({}, '', '/create-company');
+      setActiveTab(tab);
+      return;
+    }
+    if (['admin-login', 'officer-login', 'officer-register'].includes(tab) && !currentUser) {
+      if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+      setActiveTab(tab);
+      return;
+    }
+    const customCompany = Boolean(currentUser?.companyId && currentUser.companyId !== 'valid-agro');
     if (tab === 'inventory') {
       setStockInHistoryOnOpen(false);
       setStockInHistoryRefreshError('');
@@ -67,11 +128,23 @@ function AppContent() {
     const publicTabs = ['website-home', 'website-products', 'website-about', 'dealer-access'];
     const authTabs = ['admin-login', 'officer-login', 'officer-register'];
     if (publicTabs.includes(tab) || authTabs.includes(tab)) {
+      if (!currentUser) {
+        if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
+        setActiveTab(tab === 'dealer-access' ? 'dealer-access' : 'admin-login');
+        return;
+      }
+      if (customCompany && tab !== 'website-products') {
+        window.history.replaceState({}, '', '/');
+        setActiveTab(getLandingTab(currentUser));
+        return;
+      }
       if (tab === 'website-products') setInitialProductCategory(category);
       setActiveTab(tab);
+      if (window.location.pathname !== '/') window.history.replaceState({}, '', '/');
       return;
     }
 
+    if (window.location.pathname !== '/') window.history.replaceState({}, '', '/');
     if (isAdminRole(currentUser?.role)) {
       setActiveTab(tab);
     } else if (currentUser?.role === RSM_ROLE || currentUser?.role === ASM_ROLE) {
@@ -120,20 +193,27 @@ function AppContent() {
     if (!user || typeof user !== 'object') {
       throw new Error('লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
     }
-    setActiveTab(isAdminRole(user.role)
-      ? 'dashboard-reports'
-      : user.role === ASM_ROLE
-        ? 'dashboard-reports'
-        : user.role === RSM_ROLE
-          ? 'dashboard-reports'
-        : isLogisticOfficerRole(user.role)
-          ? 'logistic-dashboard'
-        : user.role === DEALER_ROLE
-          ? 'dealer-ledger-portal'
-          : 'officer-dashboard');
+    window.history.replaceState({}, '', '/');
+    setActiveTab(getLandingTab(user));
   };
 
   const renderActivePage = () => {
+    if (!currentUser) {
+      if (activeTab === 'create-company') {
+        return <CreateCompanyPage onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />;
+      }
+      if (activeTab === 'dealer-access') {
+        return <DealerAccess onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />;
+      }
+      return (
+        <AuthPage
+          key={activeTab}
+          initialRole={activeTab}
+          onNavigate={handleNavigate}
+          onLoginSuccess={handleLoginSuccess}
+        />
+      );
+    }
     if (activeTab === 'dealer-access' && !currentUser) {
       return <DealerAccess onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />;
     }
@@ -242,12 +322,18 @@ function AppContent() {
         <Navbar
           activeTab={activeTab}
           setActiveTab={handleNavigate}
-          portalMode={isAuthPage}
+          portalMode={!currentUser || isAuthPage}
         />
 
         <main className="flex-grow">
           {authLoading && !currentUser ? (
             <div className="flex min-h-[50vh] items-center justify-center text-sm font-semibold text-slate-500">সেশন যাচাই হচ্ছে...</div>
+          ) : currentUser && dataCompanyId !== (currentUser.companyId || 'valid-agro') && cloudError ? (
+            <div role="alert" className="mx-auto mt-8 max-w-2xl rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
+              কোম্পানির ডেটা লোড করা যায়নি: {cloudError}
+            </div>
+          ) : currentUser && (!cloudReady || dataCompanyId !== (currentUser.companyId || 'valid-agro')) ? (
+            <div className="flex min-h-[50vh] items-center justify-center text-sm font-semibold text-slate-500">কোম্পানির ডেটা লোড হচ্ছে...</div>
           ) : (
             <>
               {cloudError && currentUser && (
@@ -270,7 +356,7 @@ function AppContent() {
           )}
         </main>
 
-        {!isAuthPage && <Footer onNavigate={handleNavigate} />}
+        {currentUser && !isAuthPage && <Footer onNavigate={handleNavigate} />}
       </div>
     </UiPreferencesProvider>
   );

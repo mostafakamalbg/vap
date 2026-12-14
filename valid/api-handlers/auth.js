@@ -4,6 +4,7 @@ import register from './auth/register.js';
 import supervisors from './auth/supervisors.js';
 import dealerLogin from './auth/dealer-login.js';
 import dealerRegister from './auth/dealer-register.js';
+import createCompany from './auth/create-company.js';
 
 const handlers = {
   login,
@@ -11,7 +12,8 @@ const handlers = {
   register,
   supervisors,
   'dealer-login': dealerLogin,
-  'dealer-register': dealerRegister
+  'dealer-register': dealerRegister,
+  'create-company': createCompany
 };
 
 export default function handler(req, res) {

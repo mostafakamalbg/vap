@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     setSessionCookie(res, user._id);
     return res.status(201).json({
       message: 'ডিলার অ্যাকাউন্ট তৈরি হয়েছে।',
-      user: publicUser(user)
+      user: await publicUser(user)
     });
   } catch (error) {
     if (error instanceof MongoConnectionError) {

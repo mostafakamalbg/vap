@@ -1,8 +1,24 @@
 import { Invoice, InvoiceSequence, Order } from './models.js';
+import { getCompanyId, VALID_COMPANY_ID } from './companyContext.js';
 import { DEFAULT_DEPOT_ID, HEAD_OFFICE_DEPOT_ID, getDepotCode } from '../shared/depots.js';
 import { formatDepotInvoiceNumber, parseInvoiceNumber } from '../shared/invoiceNumbers.js';
 
 const FIRST_INVOICE_SEQUENCE = 3074;
+
+function getCompanyNumberPrefix() {
+  const companyId = getCompanyId();
+  return companyId === VALID_COMPANY_ID
+    ? ''
+    : `C${companyId.slice(-12).toUpperCase()}-`;
+}
+
+function formatCompanyNumber(number) {
+  return `${getCompanyNumberPrefix()}${number}`;
+}
+
+function getSequenceId(sequenceId) {
+  return `${getCompanyNumberPrefix()}${sequenceId}`;
+}
 
 function getSavedInvoiceNumber(invoice, depotCode) {
   if (
@@ -98,10 +114,11 @@ export async function getNextInvoiceNumber(depotId, session) {
   const invoiceNo = latest
     ? formatNextInvoiceNumber(latest.invoiceNo, depotCode, sequence)
     : formatDepotInvoiceNumber(depotCode, sequence);
+  const companyInvoiceNo = formatCompanyNumber(invoiceNo);
 
   return {
-    id: invoiceNo,
-    invoiceNo,
+    id: companyInvoiceNo,
+    invoiceNo: companyInvoiceNo,
     depotId: resolvedDepotId,
     depotCode,
     seqNumber: sequence
@@ -112,7 +129,7 @@ export async function getNextDamageReturnNumber(depotId, session) {
   const resolvedDepotId = String(depotId || DEFAULT_DEPOT_ID).trim();
   const depotCode = getDamageReturnDepotCode(resolvedDepotId);
   const sequence = (await getLatestDamageReturnSequence(resolvedDepotId, depotCode, session)) + 1;
-  const serial = formatDamageReturnNumber(depotCode, sequence);
+  const serial = formatCompanyNumber(formatDamageReturnNumber(depotCode, sequence));
   return {
     id: serial,
     invoiceNo: serial,
@@ -127,7 +144,7 @@ export async function getNextDamageReturnNumber(depotId, session) {
 export async function reserveNextInvoiceNumber(depotId) {
   const resolvedDepotId = String(depotId || DEFAULT_DEPOT_ID).trim();
   const depotCode = getDepotCode(resolvedDepotId);
-  const counterId = `invoice-sequence:${depotCode}:from-${FIRST_INVOICE_SEQUENCE}`;
+  const counterId = getSequenceId(`invoice-sequence:${depotCode}:from-${FIRST_INVOICE_SEQUENCE}`);
 
   try {
     await InvoiceSequence.updateOne(
@@ -149,7 +166,7 @@ export async function reserveNextInvoiceNumber(depotId) {
       throw new Error(`Could not reserve an invoice number for depot "${resolvedDepotId}".`);
     }
 
-    const invoiceNo = formatDepotInvoiceNumber(depotCode, sequence.sequence);
+    const invoiceNo = formatCompanyNumber(formatDepotInvoiceNumber(depotCode, sequence.sequence));
     const [existingInvoice, existingOrder] = await Promise.all([
       Invoice.exists({ $or: [{ id: invoiceNo }, { invoiceNo }] }),
       Order.exists({ $or: [{ id: invoiceNo }, { invoiceNo }] })
@@ -169,7 +186,7 @@ export async function reserveNextInvoiceNumber(depotId) {
 export async function reserveNextDamageReturnNumber(depotId) {
   const resolvedDepotId = String(depotId || DEFAULT_DEPOT_ID).trim();
   const depotCode = getDamageReturnDepotCode(resolvedDepotId);
-  const counterId = `damage-return-sequence:${depotCode}`;
+  const counterId = getSequenceId(`damage-return-sequence:${depotCode}`);
   const latestSequence = await getLatestDamageReturnSequence(resolvedDepotId, depotCode);
 
   try {
@@ -200,7 +217,7 @@ export async function reserveNextDamageReturnNumber(depotId) {
       throw new Error(`Could not reserve a damage return number for depot "${resolvedDepotId}".`);
     }
 
-    const serial = formatDamageReturnNumber(depotCode, counter.sequence);
+    const serial = formatCompanyNumber(formatDamageReturnNumber(depotCode, counter.sequence));
     const [existingInvoice, existingOrder] = await Promise.all([
       Invoice.exists({ $or: [{ id: serial }, { invoiceNo: serial }] }),
       Order.exists({ $or: [{ id: serial }, { invoiceNo: serial }] })

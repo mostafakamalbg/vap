@@ -5,8 +5,9 @@ import {
   timingSafeEqual
 } from 'node:crypto';
 import { promisify } from 'node:util';
-import { AdminSeat, User } from './models.js';
+import { AdminSeat, Company, User } from './models.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
+import { VALID_COMPANY_ID } from './companyContext.js';
 import {
   ADMIN_ROLE_VALUES,
   SUPER_ADMIN_ROLE,
@@ -102,7 +103,7 @@ function readSession(req) {
 export async function getSessionUser(req) {
   const session = readSession(req);
   if (!session?.sub) return null;
-  const user = await User.findById(session.sub).lean();
+  const user = await User.findById(session.sub).setOptions({ skipTenantIsolation: true }).lean();
   if (!user || !isActiveUserStatus(user.status)) return null;
   return normalizeUser(user);
 }
@@ -116,6 +117,7 @@ export async function hasSuperAdminAccess(user) {
   const primaryRoleUser = await User.findOne({
     role: { $in: [SUPER_ADMIN_ROLE, ...SUPER_ADMIN_ROLE_ALIASES] }
   })
+    .setOptions({ skipTenantIsolation: true })
     .sort({ createdAt: 1, _id: 1 })
     .select('email')
     .lean();
@@ -133,11 +135,12 @@ export async function hasSuperAdminAccess(user) {
   const legacyPrimary = await User.findOne({
     role: { $in: ADMIN_ROLE_VALUES },
     status: 'সুপার এডমিন'
-  }).sort({ createdAt: 1, _id: 1 }).select('email').lean();
+  }).setOptions({ skipTenantIsolation: true }).sort({ createdAt: 1, _id: 1 }).select('email').lean();
   return String(legacyPrimary?.email || '').trim().toLowerCase() === email;
 }
 
 export async function normalizeUser(user) {
+  user.companyId = user.companyId || VALID_COMPANY_ID;
   const role = normalizeRole(user.role);
   if (isAdminRole(role)) {
     user.role = normalizeAdminRole(role, await hasSuperAdminAccess(user));
@@ -167,7 +170,16 @@ export async function authorize(req, res, allowedRoles) {
   }
 }
 
-export function publicUser(user, isSuperAdmin = false) {
+export async function publicUser(user, isSuperAdmin = false) {
+  const companyId = user.companyId || VALID_COMPANY_ID;
+  const company = companyId === VALID_COMPANY_ID
+    ? null
+    : await Company.findById(companyId).lean();
+  if (companyId !== VALID_COMPANY_ID && !company) {
+    const error = new Error('This company account is unavailable.');
+    error.statusCode = 403;
+    throw error;
+  }
   return {
     id: String(user._id),
     name: user.name,
@@ -179,10 +191,11 @@ export function publicUser(user, isSuperAdmin = false) {
     dealerId: user.dealerId || '',
     dealerCode: user.dealerCode || '',
     territory: user.territory || '',
-    companyName: user?.companyName || '',
+    companyId,
+    companyName: company?.name || user?.companyName || '',
     companySecondaryName: user?.companySecondaryName || '',
-    companyAddress: user?.companyAddress || '',
-    companyHotline: user?.companyHotline || '',
+    companyAddress: company?.address || user?.companyAddress || '',
+    companyHotline: company?.hotline || user?.companyHotline || '',
     companyHotlineAddress: user?.companyHotlineAddress || '',
     rsmId: user.rsmId ? String(user.rsmId) : '',
     asmId: user.asmId ? String(user.asmId) : '',

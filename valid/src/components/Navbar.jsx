@@ -38,12 +38,17 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
   const { theme, setTheme, language, setLanguage, t } = useUiPreferences();
   const company = getCompanyBranding(currentUser);
 
-  const publicItems = [
-    // Public section
-    { id: 'website-home', label: t('nav.home'), icon: Home, section: 'public' },
-    { id: 'website-products', label: t('nav.products'), icon: Package, section: 'public' },
-    { id: 'website-about', label: t('nav.about'), icon: Building2, section: 'public' },
-  ];
+  const publicItems = !currentUser
+    ? []
+    : [
+        ...(company.isDefaultCompany
+          ? [{ id: 'website-home', label: t('nav.home'), icon: Home, section: 'public' }]
+          : []),
+        { id: 'website-products', label: t('nav.products'), icon: Package, section: 'public' },
+        ...(company.isDefaultCompany
+          ? [{ id: 'website-about', label: t('nav.about'), icon: Building2, section: 'public' }]
+          : [])
+      ];
 
   const adminItems = [
     { id: 'admin-access', label: t('nav.adminApproval'), icon: UserCheck },
@@ -229,13 +234,21 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
 
         <div className="flex shrink-0 items-center gap-1.5">
           {!currentUser && (
-            <button
-              onClick={() => handleNavClick('admin-login')}
-              aria-label={t('nav.login')}
-              className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 sm:px-3"
-            >
-              <LogIn className="h-4 w-4" /><span>{t('nav.login')}</span>
-            </button>
+            <>
+              <button
+                onClick={() => handleNavClick('admin-login')}
+                aria-label={t('nav.login')}
+                className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 sm:px-3"
+              >
+                <LogIn className="h-4 w-4" /><span>{t('nav.login')}</span>
+              </button>
+              <button
+                onClick={() => handleNavClick('create-company')}
+                className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2 py-2 text-[11px] font-bold text-white hover:bg-emerald-800 sm:px-3"
+              >
+                <Building2 className="h-4 w-4" /><span>নতুন কোম্পানি</span>
+              </button>
+            </>
           )}
           {currentUser && (
             <button
@@ -297,9 +310,10 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
           {!currentUser && (
             <div className="mt-2 grid grid-cols-1 gap-1 border-t border-slate-100 pt-2 sm:grid-cols-2">
               <button onClick={() => handleNavClick('admin-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><LogIn className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.adminLogin')}</button>
+              <button onClick={() => handleNavClick('create-company')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Building2 className="mr-3 inline h-4 w-4 text-emerald-600" />নতুন কোম্পানি তৈরি করুন</button>
               <button onClick={() => handleNavClick('officer-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><UserCheck className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerLogin')}</button>
               <button onClick={() => handleNavClick('officer-register')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerRegister')}</button>
-              <button onClick={() => handleNavClick('dealer-access')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-emerald-600" />ডিলার লগইন / নিবন্ধন</button>
+              <button onClick={() => handleNavClick('dealer-access')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-slate-600" />ডিলার লগইন / নিবন্ধন</button>
             </div>
           )}
           {isAdminRole(currentUser?.role) && (

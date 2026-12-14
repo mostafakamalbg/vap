@@ -16,7 +16,7 @@ export default async function handler(req, res) {
     const user = await getSessionUser(req);
     if (!user) return res.status(401).json({ error: 'লগইন করা নেই।' });
     return res.status(200).json({
-      user: publicUser(user)
+      user: await publicUser(user)
     });
   } catch (error) {
     if (error instanceof MongoConnectionError) {

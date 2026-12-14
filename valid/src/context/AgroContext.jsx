@@ -55,6 +55,29 @@ import { sortProductsByCode } from '../../shared/productSorting';
 
 const AgroContext = createContext();
 const protectedLocalStorageKeys = new Set();
+const legacyCompanyId = 'valid-agro';
+const localCacheKeys = {
+  products: 'vap_products_v5',
+  officers: 'vap_officers_v5',
+  dealers: 'vap_dealers_v5',
+  invoices: 'vap_invoices_v5',
+  stockInLogs: 'vap_stock_in_v5',
+  damageLogs: 'vap_damages_v5',
+  payments: 'vap_payments_v5',
+  salesAgreements: 'vap_sales_agreements_v1'
+};
+
+function getLocalCacheKey(key, companyId) {
+  return companyId === legacyCompanyId
+    ? key
+    : `${key}_${encodeURIComponent(companyId)}`;
+}
+
+function getTenantRecordPrefix(companyId) {
+  return companyId && companyId !== legacyCompanyId
+    ? `${companyId.slice(-16)}-`
+    : '';
+}
 
 function readStoredArray(key, fallback) {
   try {
@@ -187,6 +210,7 @@ export function AgroProvider({ children }) {
   const [presenceError, setPresenceError] = useState('');
   const [cloudError, setCloudError] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
+  const [dataCompanyId, setDataCompanyId] = useState('');
 
   // Version 5 storage keys for continuous serial 1 to 83 dealer codes and 26 products
   const [products, setProducts] = useState(() => {
@@ -283,36 +307,52 @@ export function AgroProvider({ children }) {
 
   // Save to LocalStorage
   useEffect(() => {
-    persistStoredArray('vap_products_v5', products);
-  }, [products]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.products, currentUser.companyId || legacyCompanyId), products);
+  }, [products, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_officers_v5', officers);
-  }, [officers]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.officers, currentUser.companyId || legacyCompanyId), officers);
+  }, [officers, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_dealers_v5', dealers);
-  }, [dealers]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.dealers, currentUser.companyId || legacyCompanyId), dealers);
+  }, [dealers, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_invoices_v5', invoices);
-  }, [invoices]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.invoices, currentUser.companyId || legacyCompanyId), invoices);
+  }, [invoices, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_stock_in_v5', stockInLogs);
-  }, [stockInLogs]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.stockInLogs, currentUser.companyId || legacyCompanyId), stockInLogs);
+  }, [stockInLogs, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_damages_v5', damageLogs);
-  }, [damageLogs]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.damageLogs, currentUser.companyId || legacyCompanyId), damageLogs);
+  }, [damageLogs, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_payments_v5', payments);
-  }, [payments]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.payments, currentUser.companyId || legacyCompanyId), payments);
+  }, [payments, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
-    persistStoredArray('vap_sales_agreements_v1', salesAgreements);
-  }, [salesAgreements]);
+    if (!currentUser || !cloudReady || currentUser.role === DEALER_ROLE
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    persistStoredArray(getLocalCacheKey(localCacheKeys.salesAgreements, currentUser.companyId || legacyCompanyId), salesAgreements);
+  }, [salesAgreements, currentUser, cloudReady, dataCompanyId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -387,6 +427,21 @@ export function AgroProvider({ children }) {
     return result.user;
   };
 
+  const createCompany = async (details) => {
+    const response = await fetch('/api/auth/create-company', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(details)
+    });
+    const result = await readJsonResponse(response);
+    if (!result.user || typeof result.user !== 'object' || !result.user.companyId) {
+      throw new Error('কোম্পানি তৈরির পর ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+    }
+    setCurrentUser(result.user);
+    setAuthError('');
+    return result;
+  };
+
   const registerOfficer = async (registration) => {
     const response = await fetch('/api/auth/register', {
       method: 'POST',
@@ -397,10 +452,11 @@ export function AgroProvider({ children }) {
   };
 
   const loginDealer = async (credentials) => {
+    const companyId = new URLSearchParams(window.location.search).get('companyId');
     const response = await fetch('/api/auth/dealer-login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(credentials)
+      body: JSON.stringify({ ...credentials, ...(companyId ? { companyId } : {}) })
     });
     const result = await readJsonResponse(response);
     if (!result.user || typeof result.user !== 'object') {
@@ -412,10 +468,11 @@ export function AgroProvider({ children }) {
   };
 
   const registerDealer = async (registration) => {
+    const companyId = new URLSearchParams(window.location.search).get('companyId');
     const response = await fetch('/api/auth/dealer-register', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(registration)
+      body: JSON.stringify({ ...registration, ...(companyId ? { companyId } : {}) })
     });
     const result = await readJsonResponse(response);
     if (result.user != null) {
@@ -470,6 +527,7 @@ export function AgroProvider({ children }) {
   useEffect(() => {
     let cancelled = false;
     setCloudReady(false);
+    setDataCompanyId('');
     syncErrorsRef.current.clear();
     setCloudError('');
     if (!currentUser) return () => { cancelled = true; };
@@ -486,9 +544,14 @@ export function AgroProvider({ children }) {
       salesAgreements: setSalesAgreements
     };
     if (currentUser.role === DEALER_ROLE) {
-      if (!cancelled) setCloudReady(true);
+      if (!cancelled) {
+        setDataCompanyId(currentUser.companyId || legacyCompanyId);
+        setCloudReady(true);
+      }
       return () => { cancelled = true; };
     }
+    const companyId = currentUser.companyId || legacyCompanyId;
+    const canImportLegacyLocalRecords = companyId === legacyCompanyId;
     if (!isDataWriterRole(currentUser?.role)) {
       Object.values(setters).forEach((setter) => setter([]));
     }
@@ -522,7 +585,8 @@ export function AgroProvider({ children }) {
                 type === 'dealers' ? officersForAssignments : []
               )));
             }
-          } else if (isAdminRole(currentUser.role) && localRecords[type].length > 0 && type === 'invoices') {
+          } else if (canImportLegacyLocalRecords
+            && isAdminRole(currentUser.role) && localRecords[type].length > 0 && type === 'invoices') {
             for (const invoice of localRecords[type]) {
               const saveResponse = await fetch('/api/invoices', {
                 method: 'POST',
@@ -531,7 +595,8 @@ export function AgroProvider({ children }) {
               });
               await readJsonResponse(saveResponse);
             }
-          } else if (isAdminRole(currentUser.role) && localRecords[type].length > 0) {
+          } else if (canImportLegacyLocalRecords
+            && isAdminRole(currentUser.role) && localRecords[type].length > 0) {
             const recordsToSave = type === 'dealers'
               ? normalizeBusinessRecords(type, localRecords[type], officersForAssignments)
               : localRecords[type];
@@ -541,10 +606,13 @@ export function AgroProvider({ children }) {
               body: JSON.stringify(recordsToSave)
             });
             await readJsonResponse(saveResponse);
+          } else if (!cancelled) {
+            setter(records);
           }
         }
         if (!cancelled) {
           updateCloudError('load', '');
+          setDataCompanyId(companyId);
           setCloudReady(true);
         }
       } catch (error) {
@@ -557,7 +625,8 @@ export function AgroProvider({ children }) {
   }, [currentUser]);
 
   useEffect(() => {
-    if (!isDataWriterRole(currentUser?.role) || !cloudReady) return;
+    if (!isDataWriterRole(currentUser?.role) || !cloudReady
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
     const syncRecords = (type, records) => {
       const previousSync = syncQueueRef.current[type] || Promise.resolve();
       const sync = previousSync.catch(() => {}).then(async () => {
@@ -581,6 +650,7 @@ export function AgroProvider({ children }) {
   }, [
     currentUser,
     cloudReady,
+    dataCompanyId,
     products,
     officers,
     dealers,
@@ -985,10 +1055,11 @@ export function AgroProvider({ children }) {
     }
     const nextCode = getNextDealerCode(dealers);
     const serial = Number(nextCode.match(/\d+$/)?.[0]);
+    const tenantPrefix = getTenantRecordPrefix(currentUser.companyId);
 
     const newDlr = normalizeBusinessRecords('dealers', [{
       ...dealerData,
-      id: `DLR-${serial}`,
+      id: `DLR-${tenantPrefix}${serial}`,
       code: nextCode
     }], officers)[0];
     setDealers((prev) => [...prev, newDlr]);
@@ -1015,7 +1086,7 @@ export function AgroProvider({ children }) {
     }
     const newOff = {
       ...officerData,
-      id: `OFF-${code}`,
+      id: `OFF-${getTenantRecordPrefix(currentUser.companyId)}${code}`,
       code
     };
     setOfficers((prev) => [...prev, newOff]);
@@ -1029,7 +1100,7 @@ export function AgroProvider({ children }) {
     }
     const newProd = {
       ...productData,
-      id: `prod-${(products.length + 1).toString().padStart(2, '0')}`
+      id: `prod-${getTenantRecordPrefix(currentUser.companyId)}${(products.length + 1).toString().padStart(2, '0')}`
     };
     setProducts((prev) => [...prev, newProd]);
   };
@@ -1425,7 +1496,9 @@ export function AgroProvider({ children }) {
         presenceError,
         cloudError,
         cloudReady,
+        dataCompanyId,
         login,
+        createCompany,
         loginDealer,
         registerDealer,
         registerOfficer,

@@ -12,7 +12,9 @@ export default async function handler(req, res) {
     const password = String(req.body?.password || '');
     if (!email || !password) return res.status(400).json({ error: 'ইমেইল ও পাসওয়ার্ড দিন।' });
 
-    const user = await User.findOne({ email }).select('+passwordHash');
+    const user = await User.findOne({ email })
+      .setOptions({ skipTenantIsolation: true })
+      .select('+passwordHash');
     if (!user || !await verifyPassword(password, user.passwordHash)) {
       return res.status(401).json({ error: 'ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।' });
     }
@@ -29,7 +31,7 @@ export default async function handler(req, res) {
 
     setSessionCookie(res, user._id);
     return res.status(200).json({
-      user: publicUser(user)
+      user: await publicUser(user)
     });
   } catch (error) {
     if (error instanceof MongoConnectionError) {

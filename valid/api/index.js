@@ -23,7 +23,9 @@ import dealerLedger from '../api-handlers/dealer-ledger.js';
 import presence from '../api-handlers/presence.js';
 import officerPayments from '../api-handlers/officer-payments.js';
 import cashDashboard from '../api-handlers/cash-dashboard.js';
-import { MongoConnectionError } from '../lib/mongodb.js';
+import dbConnect, { MongoConnectionError } from '../lib/mongodb.js';
+import { getSessionUser } from '../lib/auth.js';
+import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
 
 const handlers = {
   backup,
@@ -117,12 +119,27 @@ export default async function handler(req, res) {
     if (route === 'auth' || route.startsWith('auth/')) {
       const authRoute = route.slice('auth/'.length);
       if (authRoute) req.query = { ...req.query, route: authRoute };
-      return await auth(req, res);
+      let companyId = VALID_COMPANY_ID;
+      if (String(req.headers?.cookie || '').includes('vap_session=') && await dbConnect()) {
+        const user = await getSessionUser(req);
+        companyId = user?.companyId || VALID_COMPANY_ID;
+      } else if (['dealer-login', 'dealer-register'].includes(authRoute)) {
+        const requestedCompanyId = String(req.body?.companyId || req.query?.companyId || '');
+        if (/^c_[a-f0-9]{32}$/i.test(requestedCompanyId)) companyId = requestedCompanyId;
+      }
+      return await runWithCompanyId(companyId, () => auth(req, res));
     }
 
     const selectedHandler = Object.hasOwn(handlers, route) ? handlers[route] : null;
     if (!selectedHandler) return res.status(404).json({ error: 'Not Found' });
-    return await selectedHandler(req, res);
+    let companyId = VALID_COMPANY_ID;
+    if (String(req.headers?.cookie || '').includes('vap_session=')) {
+      if (await dbConnect()) {
+        const user = await getSessionUser(req);
+        companyId = user?.companyId || VALID_COMPANY_ID;
+      }
+    }
+    return await runWithCompanyId(companyId, () => selectedHandler(req, res));
   } catch (error) {
     console.error(`Unhandled API failure for ${route}:`, error);
     if (res.headersSent || res.writableEnded) return;

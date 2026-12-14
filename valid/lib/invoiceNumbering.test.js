@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Invoice, InvoiceSequence, Order } from './models.js';
+import { runWithCompanyId } from './companyContext.js';
 import {
   getNextDamageReturnNumber,
   getNextInvoiceNumber,
@@ -82,6 +83,40 @@ test('invoice number preview uses the latest saved invoice without reserving a n
     ]);
   } finally {
     Invoice.find = originalFind;
+  }
+});
+
+test('new companies use isolated invoice sequence keys and invoice numbers', async () => {
+  const originalMethods = {
+    sequenceUpdateOne: InvoiceSequence.updateOne,
+    sequenceFindOneAndUpdate: InvoiceSequence.findOneAndUpdate,
+    invoiceExists: Invoice.exists,
+    orderExists: Order.exists
+  };
+  const counters = new Map();
+  InvoiceSequence.updateOne = async (filter, update) => {
+    if (!counters.has(filter._id)) counters.set(filter._id, update.$setOnInsert.sequence);
+  };
+  InvoiceSequence.findOneAndUpdate = async (filter, update) => {
+    const sequence = counters.get(filter._id) + update.$inc.sequence;
+    counters.set(filter._id, sequence);
+    return { sequence };
+  };
+  Invoice.exists = async () => null;
+  Order.exists = async () => null;
+
+  try {
+    const number = await runWithCompanyId('c_12345678901234567890123456789012', () => (
+      reserveNextInvoiceNumber('rangpur')
+    ));
+    assert.match(number.id, /^C[0-9A-F]{12}-INV-RNG-3074$/);
+    assert.equal(number.id, number.invoiceNo);
+    assert.ok([...counters.keys()][0].startsWith('C123456789012-invoice-sequence:'));
+  } finally {
+    InvoiceSequence.updateOne = originalMethods.sequenceUpdateOne;
+    InvoiceSequence.findOneAndUpdate = originalMethods.sequenceFindOneAndUpdate;
+    Invoice.exists = originalMethods.invoiceExists;
+    Order.exists = originalMethods.orderExists;
   }
 });
 
