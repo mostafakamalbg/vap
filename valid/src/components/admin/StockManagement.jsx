@@ -250,12 +250,11 @@ export default function StockManagement({
       };
     })
   );
-  const stockPrintCartonTotal = stockPrintRows
-    .filter((row) => row.quantityUnit === 'কার্টুন')
-    .reduce((sum, row) => sum + row.packageStock, 0);
-  const stockPrintUnitTotal = stockPrintRows
-    .filter((row) => row.quantityUnit !== 'কার্টুন')
-    .reduce((sum, row) => sum + row.packageStock, 0);
+  const stockSummary = stockPrintRows.reduce((summary, row) => {
+    if (row.packageStock > 0) summary.remaining += row.packageStock;
+    if (row.packageStock < 0) summary.minus += Math.abs(row.packageStock);
+    return summary;
+  }, { remaining: 0, minus: 0 });
 
   // Calculate total stock value & pieces
   let totalStockValue = 0;
@@ -703,8 +702,13 @@ export default function StockManagement({
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase">মোট বর্তমান স্টক</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">{formatBDNumber(currentStockPackages)} প্যাকেজ</p>
+            <p className="text-xs font-semibold text-slate-500 uppercase">স্টক সামারি (ফিল্টার অনুযায়ী)</p>
+            <p className="mt-1 text-sm font-bold text-emerald-700">
+              অবশিষ্ট স্টক: {formatBDNumber(stockSummary.remaining)} প্যাকেজ
+            </p>
+            <p className="text-sm font-bold text-rose-700">
+              মাইনাস স্টক: {formatBDNumber(stockSummary.minus)} প্যাকেজ
+            </p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
             <Package className="w-5 h-5" />
@@ -946,15 +950,13 @@ export default function StockManagement({
             </tbody>
             <tfoot>
               <tr>
-                <td colSpan="3">মোট কার্টুন</td>
-                <td>{toBnCurrency(stockPrintCartonTotal)} কার্টুন</td>
+                <td colSpan="3">অবশিষ্ট স্টক (পজিটিভ)</td>
+                <td>{toBnCurrency(stockSummary.remaining)} প্যাকেজ</td>
               </tr>
-              {stockPrintUnitTotal !== 0 && (
-                <tr>
-                  <td colSpan="3">মোট অন্যান্য ইউনিট</td>
-                  <td>{toBnCurrency(stockPrintUnitTotal)} ইউনিট</td>
-                </tr>
-              )}
+              <tr>
+                <td colSpan="3">মাইনাস স্টক</td>
+                <td>{toBnCurrency(stockSummary.minus)} প্যাকেজ</td>
+              </tr>
             </tfoot>
           </table>
         </section>
