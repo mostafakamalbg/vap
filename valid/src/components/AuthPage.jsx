@@ -12,10 +12,27 @@ import {
   SO_ROLE
 } from '../../shared/roles';
 
+function getStoredDeviceOwnerEmail() {
+  try {
+    return window.localStorage.getItem('vap_device_owner_email_v1') || '';
+  } catch (error) {
+    console.warn('Saved login email could not be read:', error instanceof Error ? error.name : 'UnknownError');
+    return '';
+  }
+}
+
+function saveDeviceOwnerEmail(email) {
+  try {
+    window.localStorage.setItem('vap_device_owner_email_v1', email);
+  } catch (error) {
+    console.warn('Saved login email could not be stored:', error instanceof Error ? error.name : 'UnknownError');
+  }
+}
+
 export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuccess }) {
   const { login, registerOfficer } = useAgro();
   const { t } = useUiPreferences();
-  const [deviceOwnerEmail, setDeviceOwnerEmail] = useState(() => localStorage.getItem('vap_device_owner_email_v1') || '');
+  const [deviceOwnerEmail, setDeviceOwnerEmail] = useState(getStoredDeviceOwnerEmail);
   const [role, setRole] = useState(initialRole.startsWith('officer') ? OFFICER_ROLE : ADMIN_ROLE);
   const [isRegistering, setIsRegistering] = useState(initialRole === 'officer-register');
   const [showAdminHelp, setShowAdminHelp] = useState(false);
@@ -94,8 +111,9 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
         setShowPassword(false);
       } else {
         const user = await login({ email: form.email, password: form.password, expectedRole: role });
+        if (!user || typeof user !== 'object') throw new Error('লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
         const email = form.email.trim().toLowerCase();
-        localStorage.setItem('vap_device_owner_email_v1', email);
+        saveDeviceOwnerEmail(email);
         setDeviceOwnerEmail(email);
         onLoginSuccess(user);
       }

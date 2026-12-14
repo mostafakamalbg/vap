@@ -117,6 +117,9 @@ function AppContent() {
   };
 
   const handleLoginSuccess = (user) => {
+    if (!user || typeof user !== 'object') {
+      throw new Error('লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+    }
     setActiveTab(isAdminRole(user.role)
       ? 'dashboard-reports'
       : user.role === ASM_ROLE

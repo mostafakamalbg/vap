@@ -172,8 +172,21 @@ const translations = {
 };
 
 function readStoredValue(key, fallback, allowedValues) {
-  const value = window.localStorage.getItem(key);
-  return allowedValues.includes(value) ? value : fallback;
+  try {
+    const value = window.localStorage.getItem(key);
+    return allowedValues.includes(value) ? value : fallback;
+  } catch (error) {
+    console.warn(`Saved preference could not be read for ${key}:`, error instanceof Error ? error.name : 'UnknownError');
+    return fallback;
+  }
+}
+
+function writeStoredValue(key, value) {
+  try {
+    window.localStorage.setItem(key, value);
+  } catch (error) {
+    console.warn(`Saved preference could not be stored for ${key}:`, error instanceof Error ? error.name : 'UnknownError');
+  }
 }
 
 export function UiPreferencesProvider({ children }) {
@@ -181,12 +194,12 @@ export function UiPreferencesProvider({ children }) {
   const [language, setLanguage] = useState(() => readStoredValue('vap-language', 'bn', ['bn', 'en']));
 
   useEffect(() => {
-    window.localStorage.setItem('vap-theme', theme);
+    writeStoredValue('vap-theme', theme);
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
   useEffect(() => {
-    window.localStorage.setItem('vap-language', language);
+    writeStoredValue('vap-language', language);
     document.documentElement.lang = language;
   }, [language]);
 

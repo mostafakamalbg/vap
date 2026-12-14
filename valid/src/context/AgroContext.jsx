@@ -54,6 +54,33 @@ import { readJsonResponse } from '../utils/api';
 import { sortProductsByCode } from '../../shared/productSorting';
 
 const AgroContext = createContext();
+const protectedLocalStorageKeys = new Set();
+
+function readStoredArray(key, fallback) {
+  try {
+    const stored = window.localStorage.getItem(key);
+    if (stored == null) return fallback;
+    const records = JSON.parse(stored);
+    if (!Array.isArray(records)
+      || records.some((record) => !record || typeof record !== 'object' || Array.isArray(record))) {
+      throw new TypeError('Expected an array of records.');
+    }
+    return records;
+  } catch (error) {
+    protectedLocalStorageKeys.add(key);
+    console.warn(`Ignoring invalid local cache for ${key}:`, error instanceof Error ? error.name : 'UnknownError');
+    return fallback;
+  }
+}
+
+function persistStoredArray(key, records) {
+  if (protectedLocalStorageKeys.has(key)) return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(records));
+  } catch (error) {
+    console.error(`Local cache write failed for ${key}:`, error instanceof Error ? error.name : 'UnknownError');
+  }
+}
 
 const isSalesInvoice = (invoice) =>
   !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType);
@@ -163,44 +190,48 @@ export function AgroProvider({ children }) {
 
   // Version 5 storage keys for continuous serial 1 to 83 dealer codes and 26 products
   const [products, setProducts] = useState(() => {
-    const saved = localStorage.getItem('vap_products_v5');
-    return sortProductsByCode(normalizeProductDisplayNames(saved ? JSON.parse(saved) : INITIAL_PRODUCTS));
+    return sortProductsByCode(normalizeProductDisplayNames(
+      readStoredArray('vap_products_v5', INITIAL_PRODUCTS)
+    ));
   });
 
   const [officers, setOfficers] = useState(() => {
-    const saved = localStorage.getItem('vap_officers_v5');
-    return normalizeBusinessRecords('officers', saved ? JSON.parse(saved) : INITIAL_OFFICERS);
+    return normalizeBusinessRecords('officers', readStoredArray('vap_officers_v5', INITIAL_OFFICERS));
   });
 
   const [dealers, setDealers] = useState(() => {
-    const saved = localStorage.getItem('vap_dealers_v5');
-    return normalizeBusinessRecords('dealers', saved ? JSON.parse(saved) : INITIAL_DEALERS, officers);
+    return normalizeBusinessRecords(
+      'dealers',
+      readStoredArray('vap_dealers_v5', INITIAL_DEALERS),
+      officers
+    );
   });
 
   const [invoices, setInvoices] = useState(() => {
-    const saved = localStorage.getItem('vap_invoices_v5');
-    return normalizeProductDisplayNames(normalizeBusinessRecords('invoices', saved ? JSON.parse(saved) : INITIAL_INVOICES));
+    return normalizeProductDisplayNames(normalizeBusinessRecords(
+      'invoices',
+      readStoredArray('vap_invoices_v5', INITIAL_INVOICES)
+    ));
   });
 
   const [stockInLogs, setStockInLogs] = useState(() => {
-    const saved = localStorage.getItem('vap_stock_in_v5');
     return normalizeProductDisplayNames(normalizeBusinessRecords(
       'stockInLogs',
-      saved ? JSON.parse(saved) : INITIAL_STOCK_IN
+      readStoredArray('vap_stock_in_v5', INITIAL_STOCK_IN)
     ));
   });
 
   const [damageLogs, setDamageLogs] = useState(() => {
-    const saved = localStorage.getItem('vap_damages_v5');
-    return normalizeProductDisplayNames(normalizeBusinessRecords('damageLogs', saved ? JSON.parse(saved) : INITIAL_DAMAGES));
+    return normalizeProductDisplayNames(normalizeBusinessRecords(
+      'damageLogs',
+      readStoredArray('vap_damages_v5', INITIAL_DAMAGES)
+    ));
   });
   const [payments, setPayments] = useState(() => {
-    const saved = localStorage.getItem('vap_payments_v5');
-    return normalizeBusinessRecords('payments', saved ? JSON.parse(saved) : INITIAL_PAYMENTS);
+    return normalizeBusinessRecords('payments', readStoredArray('vap_payments_v5', INITIAL_PAYMENTS));
   });
   const [salesAgreements, setSalesAgreements] = useState(() => {
-    const saved = localStorage.getItem('vap_sales_agreements_v1');
-    return normalizeBusinessRecords('salesAgreements', saved ? JSON.parse(saved) : []);
+    return normalizeBusinessRecords('salesAgreements', readStoredArray('vap_sales_agreements_v1', []));
   });
   const activeDepotId = selectedDepotId === HEAD_OFFICE_DEPOT_ID
     && !canAccessHeadOfficeStock(currentUser?.role)
@@ -252,35 +283,35 @@ export function AgroProvider({ children }) {
 
   // Save to LocalStorage
   useEffect(() => {
-    localStorage.setItem('vap_products_v5', JSON.stringify(products));
+    persistStoredArray('vap_products_v5', products);
   }, [products]);
 
   useEffect(() => {
-    localStorage.setItem('vap_officers_v5', JSON.stringify(officers));
+    persistStoredArray('vap_officers_v5', officers);
   }, [officers]);
 
   useEffect(() => {
-    localStorage.setItem('vap_dealers_v5', JSON.stringify(dealers));
+    persistStoredArray('vap_dealers_v5', dealers);
   }, [dealers]);
 
   useEffect(() => {
-    localStorage.setItem('vap_invoices_v5', JSON.stringify(invoices));
+    persistStoredArray('vap_invoices_v5', invoices);
   }, [invoices]);
 
   useEffect(() => {
-    localStorage.setItem('vap_stock_in_v5', JSON.stringify(stockInLogs));
+    persistStoredArray('vap_stock_in_v5', stockInLogs);
   }, [stockInLogs]);
 
   useEffect(() => {
-    localStorage.setItem('vap_damages_v5', JSON.stringify(damageLogs));
+    persistStoredArray('vap_damages_v5', damageLogs);
   }, [damageLogs]);
 
   useEffect(() => {
-    localStorage.setItem('vap_payments_v5', JSON.stringify(payments));
+    persistStoredArray('vap_payments_v5', payments);
   }, [payments]);
 
   useEffect(() => {
-    localStorage.setItem('vap_sales_agreements_v1', JSON.stringify(salesAgreements));
+    persistStoredArray('vap_sales_agreements_v1', salesAgreements);
   }, [salesAgreements]);
 
   useEffect(() => {
@@ -348,6 +379,9 @@ export function AgroProvider({ children }) {
       body: JSON.stringify(credentials)
     });
     const result = await readJsonResponse(response);
+    if (!result.user || typeof result.user !== 'object') {
+      throw new Error('লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+    }
     setCurrentUser(result.user);
     setAuthError('');
     return result.user;
@@ -369,6 +403,9 @@ export function AgroProvider({ children }) {
       body: JSON.stringify(credentials)
     });
     const result = await readJsonResponse(response);
+    if (!result.user || typeof result.user !== 'object') {
+      throw new Error('ডিলার লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+    }
     setCurrentUser(result.user);
     setAuthError('');
     return result.user;
@@ -381,7 +418,12 @@ export function AgroProvider({ children }) {
       body: JSON.stringify(registration)
     });
     const result = await readJsonResponse(response);
-    if (result.user) setCurrentUser(result.user);
+    if (result.user != null) {
+      if (typeof result.user !== 'object') {
+        throw new Error('ডিলার নিবন্ধন থেকে ব্যবহারকারীর তথ্য সঠিক নয়।');
+      }
+      setCurrentUser(result.user);
+    }
     return result;
   };
 
