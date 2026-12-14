@@ -133,10 +133,8 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
             {isRegistering ? <UserRoundPlus className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
           </span>
           <div>
-            <h1 className="text-xl font-black text-slate-900">
-              {isRegistering ? t('auth.register') : showAdminHelp ? 'অ্যাডমিন সহায়তা' : t('auth.secureLogin')}
-            </h1>
-            <p className="text-xs text-slate-500">{t('auth.management')}</p>
+            <h1 className="text-xl font-black text-slate-900">Agro ERP Portal</h1>
+            <p className="text-xs text-slate-500">এগ্রো বিজনেস ও ইনভয়েস ম্যানেজমেন্ট পোর্টাল</p>
           </div>
         </div>
 

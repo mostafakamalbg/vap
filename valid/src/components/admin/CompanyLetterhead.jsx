@@ -1,23 +1,26 @@
 import React from 'react';
 import { toBn } from '../../utils/bengali';
-import { HEAD_OFFICE_ADDRESS, HOTLINE_ADDRESS, HOTLINE_NUMBER } from '../../../shared/companyContact';
+import { getCompanyBranding } from '../../../shared/companyBranding';
+import { useAgro } from '../../context/AgroContext';
 
 export default function CompanyLetterhead({ className = '' }) {
+  const { currentUser } = useAgro();
+  const company = getCompanyBranding(currentUser);
   return (
     <div className={`invoice-print-company-row company-letterhead ${className}`.trim()}>
       <div className="invoice-print-company-group">
-        <div className="invoice-print-logo invoice-print-logo-valid">
+        {company.isDefaultCompany && <div className="invoice-print-logo invoice-print-logo-valid">
           <img src="/logos/valid-logo.png" alt="" />
-        </div>
+        </div>}
         <div className="invoice-company-copy">
-          <h1>ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড</h1>
-          <h2>মহানন্দা এগ্রো ইন্ডাস্ট্রিজ</h2>
-          <p>হেড অফিস: {toBn(HEAD_OFFICE_ADDRESS)}</p>
-          <p>হটলাইন: {toBn(HOTLINE_NUMBER)} • ঠিকানা: {toBn(HOTLINE_ADDRESS)}</p>
+          <h1>{company.name}</h1>
+          {company.secondaryName && <h2>{company.secondaryName}</h2>}
+          <p>হেড অফিস: {toBn(company.address)}</p>
+          <p>হটলাইন: {toBn(company.hotline)} • ঠিকানা: {toBn(company.hotlineAddress)}</p>
         </div>
-        <div className="invoice-print-logo invoice-print-logo-mahananda">
+        {company.isDefaultCompany && <div className="invoice-print-logo invoice-print-logo-mahananda">
           <img src="/logos/mahananda-logo-transparent.png" alt="" />
-        </div>
+        </div>}
       </div>
     </div>
   );

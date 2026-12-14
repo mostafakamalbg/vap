@@ -9,11 +9,14 @@ import {
   Heart
 } from 'lucide-react';
 import { useUiPreferences } from '../../context/UiPreferencesContext';
+import { useAgro } from '../../context/AgroContext';
 import { toBn } from '../../utils/bengali';
-import { HEAD_OFFICE_ADDRESS, HOTLINE_NUMBER } from '../../../shared/companyContact';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 
 export default function Footer({ onNavigate }) {
   const { t } = useUiPreferences();
+  const { currentUser } = useAgro();
+  const company = getCompanyBranding(currentUser);
   return (
     <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800 no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
@@ -21,19 +24,19 @@ export default function Footer({ onNavigate }) {
         <div className="space-y-3 md:col-span-1">
           <div className="inline-flex flex-col gap-1 bg-white/95 p-2 rounded-xl">
             <div className="flex items-center gap-2">
-              <img src="/logos/valid-logo.png" alt="" className="h-7 w-8 object-contain shrink-0" />
-              <span className="whitespace-nowrap font-bold text-slate-900 text-[10px] sm:text-xs">{t('brand.first')}</span>
+              {company.isDefaultCompany && <img src="/logos/valid-logo.png" alt="" className="h-7 w-8 object-contain shrink-0" />}
+              <span className="whitespace-nowrap font-bold text-slate-900 text-[10px] sm:text-xs">{company.name}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <img src="/logos/mahananda-logo-transparent.png" alt="" className="h-7 w-8 object-contain shrink-0" />
-              <span className="whitespace-nowrap text-[10px] font-semibold text-emerald-800 sm:text-xs">{t('brand.second')}</span>
-            </div>
+            {company.secondaryName && <div className="flex items-center gap-2">
+              {company.isDefaultCompany && <img src="/logos/mahananda-logo-transparent.png" alt="" className="h-7 w-8 object-contain shrink-0" />}
+              <span className="whitespace-nowrap text-[10px] font-semibold text-emerald-800 sm:text-xs">{company.secondaryName}</span>
+            </div>}
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
             {t('footer.summary')}
           </p>
           <p className="text-xs text-emerald-400 font-semibold">
-            {t('brand.address')}
+            হেড অফিস: {company.address}
           </p>
         </div>
 
@@ -92,12 +95,12 @@ export default function Footer({ onNavigate }) {
           <div className="space-y-2.5 text-xs text-slate-400">
             <p className="flex items-start gap-2">
               <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
-              <span>হেড অফিস: {HEAD_OFFICE_ADDRESS}</span>
+              <span>হেড অফিস: {company.address}</span>
             </p>
             <p className="flex items-center gap-2">
               <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <a href={`tel:${HOTLINE_NUMBER}`} className="hover:text-white font-mono text-emerald-300 font-bold">
-                {toBn(HOTLINE_NUMBER)} • নাদুরপুকুর, শাজাহানপুর, বগুড়া
+              <a href={`tel:${company.hotline}`} className="hover:text-white font-mono text-emerald-300 font-bold">
+                {toBn(company.hotline)} • {company.hotlineAddress}
               </a>
             </p>
             <p className="text-[11px] text-slate-500 pt-2">
@@ -108,7 +111,7 @@ export default function Footer({ onNavigate }) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-800 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
-        <p>© {new Date().getFullYear()} {t('brand.first')} • {t('brand.second')}. {t('footer.rights')} • Mostafa Kamal • 01867912167</p>
+        <p>© {new Date().getFullYear()} {company.name}{company.secondaryName ? ` • ${company.secondaryName}` : ''}. {t('footer.rights')} • Mostafa Kamal • 01867912167</p>
         <p className="flex items-center gap-1 text-[11px]">
           <span>{t('footer.system')}</span>
         </p>

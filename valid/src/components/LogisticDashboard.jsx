@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { getLogisticsKpis } from '../../shared/logisticsKpis';
 import { useAgro } from '../context/AgroContext';
+import { getCompanyBranding } from '../../shared/companyBranding';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
 import { readJsonResponse } from '../utils/api';
 import SoldProductCartonSummary from './SoldProductCartonSummary';
@@ -33,12 +34,14 @@ async function requestJson(url) {
 export default function LogisticDashboard({ onNavigate }) {
   const {
     products,
+    currentUser,
     invoices: allInvoices,
     dealers,
     depotStockInLogs: stockInLogs,
     depotPayments: payments,
     refreshSharedRecords
   } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const invoices = Array.isArray(allInvoices) ? allInvoices : [];
   const [pendingStockInCount, setPendingStockInCount] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -83,7 +86,8 @@ export default function LogisticDashboard({ onNavigate }) {
     <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-950 to-emerald-800 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">Valid Agro Product Limited</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
+          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">লজিস্টিক অপারেশন ড্যাশবোর্ড</h1>
           <p className="mt-1 text-sm text-emerald-100">লাইভ স্টক, স্টক-ইন/আউট চালান, অনুমোদন ও ভাড়া সারাংশ</p>
         </div>

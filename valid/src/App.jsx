@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AgroProvider, useAgro } from './context/AgroContext';
 import Navbar from './components/Navbar';
 import Home from './components/public/Home';
@@ -35,6 +35,7 @@ import {
   isAdminRole,
   isLogisticOfficerRole
 } from '../shared/roles';
+import { getCompanyBranding } from '../shared/companyBranding';
 
 function AppContent() {
   const {
@@ -50,6 +51,13 @@ function AppContent() {
   const [initialProductCategory, setInitialProductCategory] = useState('ALL');
   const [stockInHistoryOnOpen, setStockInHistoryOnOpen] = useState(false);
   const [stockInHistoryRefreshError, setStockInHistoryRefreshError] = useState('');
+  const isAuthPage = ['admin-login', 'officer-login', 'officer-register'].includes(activeTab);
+
+  useEffect(() => {
+    document.title = currentUser
+      ? getCompanyBranding(currentUser).name
+      : 'Agro ERP Portal';
+  }, [currentUser]);
 
   const handleNavigate = (tab, category = 'ALL') => {
     if (tab === 'inventory') {
@@ -231,6 +239,7 @@ function AppContent() {
         <Navbar
           activeTab={activeTab}
           setActiveTab={handleNavigate}
+          portalMode={isAuthPage}
         />
 
         <main className="flex-grow">
@@ -258,7 +267,7 @@ function AppContent() {
           )}
         </main>
 
-        <Footer onNavigate={handleNavigate} />
+        {!isAuthPage && <Footer onNavigate={handleNavigate} />}
       </div>
     </UiPreferencesProvider>
   );

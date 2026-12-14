@@ -29,6 +29,7 @@ import { readJsonResponse } from '../utils/api';
 import OfficerPaymentSubmission from './OfficerPaymentSubmission';
 import { isSalesOfficerRole } from '../../shared/roles';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
+import { getCompanyBranding } from '../../shared/companyBranding';
 import SoldProductCartonSummary, { getInvoiceDealerKey } from './SoldProductCartonSummary';
 
 async function requestJson(url, options) {
@@ -54,6 +55,7 @@ function printDashboardSection(sectionId) {
 
 export default function OfficerDashboard() {
   const { currentUser, invoices, allProductVariants, dealers, officers, products } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const { t, language } = useUiPreferences();
   const currentOfficer = officers.find((entry) => (
     (currentUser?.officerId
@@ -553,8 +555,9 @@ export default function OfficerDashboard() {
     <div className="officer-dashboard-print mx-auto max-w-7xl space-y-8 px-4 py-8">
       <header className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-700 p-6 text-white shadow-lg sm:p-8">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">{t('officer.dashboard')}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">{company.displayName}</p>
           <h1 className="mt-1 text-2xl font-black">{t('officer.welcome')} {currentUser?.name}</h1>
+          <p className="mt-1 text-sm text-emerald-100">{company.address} • {company.hotline}</p>
           <p className="mt-1 text-sm text-emerald-100">{t('officer.code')} {formatOfficerCode(currentUser?.officerCode) || '—'} • {t('officer.onlineSales')}</p>
         </div>
         <button type="button" onClick={() => window.print()} className="no-print rounded-lg bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20">

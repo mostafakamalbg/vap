@@ -19,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useAgro } from '../context/AgroContext';
 import { UI_THEMES, useUiPreferences } from '../context/UiPreferencesContext';
-import { HOTLINE_NUMBER } from '../../shared/companyContact';
+import { getCompanyBranding } from '../../shared/companyBranding';
 import {
   DEALER_ROLE,
   ASM_ROLE,
@@ -31,11 +31,12 @@ import {
   isSuperAdminRole
 } from '../../shared/roles';
 
-export default function Navbar({ activeTab, setActiveTab }) {
+export default function Navbar({ activeTab, setActiveTab, portalMode = false }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [backupMenuOpen, setBackupMenuOpen] = useState(false);
   const { currentUser, logout, exportBackup } = useAgro();
   const { theme, setTheme, language, setLanguage, t } = useUiPreferences();
+  const company = getCompanyBranding(currentUser);
 
   const publicItems = [
     // Public section
@@ -124,21 +125,24 @@ export default function Navbar({ activeTab, setActiveTab }) {
       <div className="bg-emerald-900 text-emerald-100 text-xs sm:text-sm py-1.5 px-4">
         <div className="container mx-auto flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center space-x-4">
-            <span className="flex items-center gap-1.5">
+            {!portalMode && <span className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-300" />
-              <span>{t('brand.address')}</span>
-            </span>
+              <span>হেড অফিস: {company.address}</span>
+            </span>}
+            {portalMode && <span>এগ্রো বিজনেস ও ইনভয়েস ম্যানেজমেন্ট পোর্টাল</span>}
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {!portalMode && <>
             <a
-              href={`tel:${HOTLINE_NUMBER}`}
+              href={`tel:${company.hotline}`}
               className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"
             >
               <Phone className="w-3.5 h-3.5" />
-              <span>{t('brand.hotline')}</span>
+              <span>হটলাইন: {company.hotline}</span>
             </a>
             <span className="text-[10px] text-emerald-200">{t('brand.slogan')}</span>
+            </>}
             <label className="flex items-center gap-1">
               <span className="sr-only">{t('settings.theme')}</span>
               <select
@@ -194,30 +198,33 @@ export default function Navbar({ activeTab, setActiveTab }) {
         <button
           type="button"
           onClick={() => handleNavClick('website-home')}
-          aria-label={`${t('brand.first')} ${t('brand.second')} ${t('nav.home')}`}
+          aria-label={portalMode
+            ? 'Agro ERP Portal'
+            : `${company.name} ${company.secondaryName} ${t('nav.home')}`}
           className="min-w-0 flex flex-col items-start gap-0.5 text-left group"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            <img
+            {portalMode && <span className="whitespace-nowrap text-xs font-black text-slate-800 sm:text-sm">Agro ERP Portal</span>}
+            {!portalMode && company.isDefaultCompany && <img
               src="/logos/valid-logo.png"
               alt=""
               className="h-7 w-8 sm:h-8 sm:w-9 shrink-0 object-contain"
-            />
-            <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] sm:text-xs font-black text-slate-800 tracking-tight leading-tight">
-              {t('brand.first')}
-            </span>
+            />}
+            {!portalMode && <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] sm:text-xs font-black text-slate-800 tracking-tight leading-tight">
+              {company.name}
+            </span>}
           </span>
-          <span className="flex min-w-0 items-center gap-1.5">
-            <img
+          {!portalMode && company.secondaryName && <span className="flex min-w-0 items-center gap-1.5">
+            {company.isDefaultCompany && <img
               src="/logos/mahananda-logo-transparent.png"
               alt=""
               className="h-6 w-8 sm:h-7 sm:w-9 shrink-0 object-contain"
-            />
+            />}
             <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] text-emerald-800 leading-tight">
-              {t('brand.second')}
-              <span className="hidden sm:inline"> • নিশিন্দারা, বগুড়া</span>
+              {company.secondaryName}
+              {company.isDefaultCompany && <span className="hidden sm:inline"> • নিশিন্দারা, বগুড়া</span>}
             </span>
-          </span>
+          </span>}
         </button>
 
         <div className="flex shrink-0 items-center gap-1.5">

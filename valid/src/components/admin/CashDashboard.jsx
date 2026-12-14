@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { FileText, RefreshCw, TrendingUp, Wallet } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 import { readJsonResponse } from '../../utils/api';
 import { formatBDNumber } from '../../utils/bengali';
 import DealerTransactionPosting from '../DealerTransactionPosting';
@@ -34,6 +35,7 @@ async function requestCashInvoices(query) {
 
 export default function CashDashboard() {
   const { currentUser, selectedDepotId, dealers, officers } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const canViewHeadOffice = canAccessHeadOfficeStock(currentUser?.role);
   const canPostCashDue = isDataWriterRole(currentUser?.role);
   const initialDepotId = canViewHeadOffice && isValidDepotId(selectedDepotId)
@@ -227,7 +229,8 @@ export default function CashDashboard() {
     <main className="mx-auto max-w-[96rem] space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">Valid Agro Product Limited</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
+          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">ক্যাশ ড্যাশবোর্ড</h1>
           <p className="mt-1 text-sm text-emerald-100">শুধু বিদ্যমান ক্যাশ ইনভয়েস থেকে লাইভ সারাংশ</p>
         </div>

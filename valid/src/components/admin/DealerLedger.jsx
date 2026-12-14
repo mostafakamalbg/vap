@@ -39,6 +39,7 @@ import {
 import { getDealerLedgerTransactions } from '../../../shared/dealerLedger';
 import { getInvoiceSalesAmount, roundCurrency } from '../../../shared/invoiceTotals';
 import CompanyLetterhead from './CompanyLetterhead';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 import { getBangladeshBusinessDate, getInvoiceSessionForDate, INVOICE_SESSIONS } from '../../../shared/sessions';
 import {
   LOGISTIC_OFFICER_ROLE,
@@ -410,6 +411,7 @@ export default function DealerLedger() {
     refreshSharedRecords,
     currentUser
   } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const canSetPreviousDue = currentUser?.role === SUPER_ADMIN_ROLE || currentUser?.isSuperAdmin;
   const canManageLedger = isAdminRole(currentUser?.role);
   const canEditPayments = canManageLedger || currentUser?.role === LOGISTIC_OFFICER_ROLE;
@@ -1497,7 +1499,9 @@ export default function DealerLedger() {
             {printableTransaction && printingPayment && isPrintRecord(selectedDealerForLedger) && (
               createPortal(<section className="dealer-posting-print-sheet space-y-4 text-slate-900">
                 <header className="border-b-2 border-emerald-800 pb-3 text-center">
-                  <h1 className="text-xl font-black text-emerald-900">ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড</h1>
+                  <h1 className="text-xl font-black text-emerald-900">{company.name}</h1>
+                  {company.secondaryName && <h2 className="text-sm font-bold">{company.secondaryName}</h2>}
+                  <p className="mt-1 text-xs">{company.address} • {company.hotline}</p>
                   <h2 className="mt-1 text-base font-bold">ডিলার লেনদেন / আয়-ব্যয় পোস্টিং</h2>
                   <p className="mt-1 text-xs">স্বতন্ত্র লেনদেনের রসিদ</p>
                 </header>

@@ -20,6 +20,7 @@ import {
   sortSessionsOldestFirst
 } from '../../../shared/sessions';
 import { useAgro } from '../../context/AgroContext';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 import { readJsonResponse } from '../../utils/api';
 import CompanyLetterhead from './CompanyLetterhead';
 import StockInApprovalDetails from './StockInApprovalDetails';
@@ -196,6 +197,7 @@ export default function DashboardReports({ onNavigate }) {
     products = [],
     dealers = []
   } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const [period, setPeriod] = useState('all');
   const [value, setValue] = useState('ALL');
   const [startSession, setStartSession] = useState(() => getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
@@ -651,7 +653,8 @@ export default function DashboardReports({ onNavigate }) {
     <main className="report-print mx-auto max-w-[96rem] space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">Valid Agro Product Limited</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
+          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">লাইভ অফিসার পারফরম্যান্স রিপোর্ট</h1>
           <p className="mt-1 text-sm text-emerald-100">{periodLabel} • ইনভয়েস ও পেমেন্ট কালেকশন থেকে সরাসরি</p>
         </div>
