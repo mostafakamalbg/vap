@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useState } from 'react';
 import { AgroProvider, useAgro } from './context/AgroContext';
 import Navbar from './components/Navbar';
 import Home from './components/public/Home';
@@ -103,7 +103,7 @@ function AppContent() {
     }
   }, [authLoading, currentUser]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.title = currentUser
       ? getCompanyBranding(currentUser).name
       : 'Agro ERP Portal';

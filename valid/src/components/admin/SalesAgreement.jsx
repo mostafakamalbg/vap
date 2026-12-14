@@ -8,6 +8,7 @@ import { formatDealerCode } from '../../../shared/codes';
 import DistributorForms from './DistributorForms';
 import CompanyLetterhead from './CompanyLetterhead';
 import { formatBDNumber } from '../../utils/bengali';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 
 const DEFAULT_AGREEMENT_START_SESSION = 'জানুয়ারি - জুন ২০২৭';
 const DEFAULT_AGREEMENT_END_SESSION = 'জুলাই - ডিসেম্বর ২০২৭';
@@ -158,11 +159,16 @@ export default function SalesAgreement() {
     dealers,
     invoices,
     payments,
+    currentUser,
     getDealerSummary,
     salesAgreements,
     saveSalesAgreement,
     deleteSalesAgreement
   } = useAgro();
+  const company = getCompanyBranding(currentUser);
+  const companyLegalName = company.secondaryName
+    ? `${company.name} ও ${company.secondaryName}`
+    : company.name;
   const [form, setForm] = useState(emptyAgreement);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -417,7 +423,7 @@ export default function SalesAgreement() {
             </div>
             <h2 className="agreement-title">সেলস ও কালেকশনের বিপরীতে অতিরিক্ত সুবিধা প্রদান ও গ্রহণের চুক্তি</h2>
             <p className="agreement-intro">
-              <strong>প্রথম পক্ষ কোম্পানী:</strong> ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড ও মহানন্দা এগ্রো ইন্ডাস্ট্রিজ।
+              <strong>প্রথম পক্ষ কোম্পানী:</strong> {companyLegalName}.
             </p>
             <div className="agreement-dealer-details">
               <p className="agreement-party-label"><strong>দ্বিতীয় পক্ষ পরিবেশক:</strong></p>

@@ -52,6 +52,7 @@ import {
 } from '../../shared/roles';
 import { readJsonResponse } from '../utils/api';
 import { sortProductsByCode } from '../../shared/productSorting';
+import { getCompanyBranding } from '../../shared/companyBranding';
 
 const AgroContext = createContext();
 const protectedLocalStorageKeys = new Set();
@@ -295,6 +296,7 @@ export function AgroProvider({ children }) {
     salesAgreements
   });
   const syncQueueRef = useRef({});
+  const activeCompanyIdRef = useRef('');
   const syncErrorsRef = useRef(new Map());
   const updateCloudError = (key, message) => {
     if (message) {
@@ -363,7 +365,10 @@ export function AgroProvider({ children }) {
         return result.user;
       })
       .then((user) => {
-        if (!cancelled) setCurrentUser(user);
+        if (!cancelled) {
+          activeCompanyIdRef.current = user?.companyId || legacyCompanyId;
+          setCurrentUser(user);
+        }
       })
       .catch((error) => {
         if (!cancelled) setAuthError(error.message);
@@ -422,6 +427,7 @@ export function AgroProvider({ children }) {
     if (!result.user || typeof result.user !== 'object') {
       throw new Error('লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
     }
+    activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
     setCurrentUser(result.user);
     setAuthError('');
     return result.user;
@@ -437,6 +443,7 @@ export function AgroProvider({ children }) {
     if (!result.user || typeof result.user !== 'object' || !result.user.companyId) {
       throw new Error('কোম্পানি তৈরির পর ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
     }
+    activeCompanyIdRef.current = result.user.companyId;
     setCurrentUser(result.user);
     setAuthError('');
     return result;
@@ -462,6 +469,7 @@ export function AgroProvider({ children }) {
     if (!result.user || typeof result.user !== 'object') {
       throw new Error('ডিলার লগইন থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
     }
+    activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
     setCurrentUser(result.user);
     setAuthError('');
     return result.user;
@@ -479,6 +487,7 @@ export function AgroProvider({ children }) {
       if (typeof result.user !== 'object') {
         throw new Error('ডিলার নিবন্ধন থেকে ব্যবহারকারীর তথ্য সঠিক নয়।');
       }
+      activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
       setCurrentUser(result.user);
     }
     return result;
@@ -493,7 +502,20 @@ export function AgroProvider({ children }) {
     }).catch(() => {});
     const response = await fetch('/api/auth/me', { method: 'POST' });
     await readJsonResponse(response);
+    activeCompanyIdRef.current = '';
     setCurrentUser(null);
+    setSelectedDepotId(DEFAULT_DEPOT_ID);
+    setProducts([]);
+    setOfficers([]);
+    setDealers([]);
+    setInvoices([]);
+    setStockInLogs([]);
+    setDamageLogs([]);
+    setPayments([]);
+    setSalesAgreements([]);
+    setDataCompanyId('');
+    setCloudReady(false);
+    setPresenceError('');
     setCloudError('');
   };
 
@@ -544,10 +566,30 @@ export function AgroProvider({ children }) {
       salesAgreements: setSalesAgreements
     };
     if (currentUser.role === DEALER_ROLE) {
-      if (!cancelled) {
-        setDataCompanyId(currentUser.companyId || legacyCompanyId);
-        setCloudReady(true);
-      }
+      setProducts([]);
+      setOfficers([]);
+      setDealers([]);
+      setInvoices([]);
+      setStockInLogs([]);
+      setDamageLogs([]);
+      setPayments([]);
+      setSalesAgreements([]);
+      const companyId = currentUser.companyId || legacyCompanyId;
+      const loadDealerProducts = async () => {
+        try {
+          const response = await fetch('/api/products');
+          const records = await readJsonResponse(response);
+          if (!Array.isArray(records)) throw new Error('সার্ভার থেকে পণ্যের ডেটা সঠিকভাবে পাওয়া যায়নি।');
+          if (cancelled) return;
+          setProducts(sortProductsByCode(normalizeProductDisplayNames(records)));
+          updateCloudError('load', '');
+          setDataCompanyId(companyId);
+          setCloudReady(true);
+        } catch (error) {
+          if (!cancelled) updateCloudError('load', error.message);
+        }
+      };
+      loadDealerProducts();
       return () => { cancelled = true; };
     }
     const companyId = currentUser.companyId || legacyCompanyId;
@@ -627,9 +669,11 @@ export function AgroProvider({ children }) {
   useEffect(() => {
     if (!isDataWriterRole(currentUser?.role) || !cloudReady
       || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
+    const companyId = currentUser.companyId || legacyCompanyId;
     const syncRecords = (type, records) => {
       const previousSync = syncQueueRef.current[type] || Promise.resolve();
       const sync = previousSync.catch(() => {}).then(async () => {
+        if (activeCompanyIdRef.current !== companyId) return;
         const response = await fetch(`/api/records?type=${encodeURIComponent(type)}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
@@ -1308,6 +1352,13 @@ export function AgroProvider({ children }) {
   const exportBackup = (format = 'excel') => {
     const exportedAt = new Date().toISOString();
     const dateSuffix = exportedAt.slice(0, 10);
+    const company = getCompanyBranding(currentUser);
+    const companyLabel = company.secondaryName
+      ? `${company.name} / ${company.secondaryName}`
+      : company.name;
+    const filePrefix = company.isDefaultCompany
+      ? 'Valid_Agro_Backup'
+      : `${company.name.replace(/[<>:"/\\|?*\u0000-\u001F]/g, '').trim().replace(/\s+/g, '_') || 'Company'}_Backup`;
     if (format === 'json') {
       const backup = {
         version: 1,
@@ -1329,7 +1380,7 @@ export function AgroProvider({ children }) {
       const backupUrl = URL.createObjectURL(backupBlob);
       const downloadAnchor = document.createElement('a');
       downloadAnchor.href = backupUrl;
-      downloadAnchor.download = `Valid_Agro_Backup_${dateSuffix}.json`;
+      downloadAnchor.download = `${filePrefix}_${dateSuffix}.json`;
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
@@ -1358,12 +1409,12 @@ export function AgroProvider({ children }) {
   xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet"
   xmlns:html="http://www.w3.org/TR/REC-html40">
   ${createExcelWorksheet('Summary', [
-    { Information: 'Valid Agro Products Ltd. / Mahananda Agro Industries' },
+    { Information: companyLabel },
     { Information: `Exported at: ${exportedAt}` }
   ])}
   ${dataSets.map(([name, records]) => createExcelWorksheet(name, records)).join('\n')}
 </Workbook>`;
-      fileName = `Valid_Agro_Backup_${dateSuffix}.xls`;
+      fileName = `${filePrefix}_${dateSuffix}.xls`;
       mimeType = 'application/vnd.ms-excel;charset=utf-8';
       contents = workbook;
     } else {
@@ -1379,13 +1430,13 @@ export function AgroProvider({ children }) {
           }).join('')}</tr>`
         )).join('')}</tbody></table>`;
       }).join('');
-      contents = `<!doctype html><html><head><meta charset="utf-8"><title>Valid Agro Backup</title><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;margin-bottom:24px;width:100%}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#e8f5e9}td{word-break:break-word}</style></head><body><h1>Valid Agro Backup</h1><p>${escapeXml(exportedAt)}</p>${tables}</body></html>`;
+      contents = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeXml(companyLabel)} Backup</title><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;margin-bottom:24px;width:100%}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#e8f5e9}td{word-break:break-word}</style></head><body><h1>${escapeXml(companyLabel)} Backup</h1><p>${escapeXml(exportedAt)}</p>${tables}</body></html>`;
 
       if (format === 'google-docs') {
-        fileName = `Valid_Agro_Backup_${dateSuffix}.html`;
+        fileName = `${filePrefix}_${dateSuffix}.html`;
         mimeType = 'text/html;charset=utf-8';
       } else {
-        fileName = `Valid_Agro_Backup_${dateSuffix}.doc`;
+        fileName = `${filePrefix}_${dateSuffix}.doc`;
         mimeType = 'application/msword;charset=utf-8';
       }
     }

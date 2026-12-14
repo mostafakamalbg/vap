@@ -16,6 +16,13 @@ test('company branding preserves the Valid Agro default and supports tenant fiel
   assert.equal(defaultBranding.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
   assert.equal(defaultBranding.secondaryName, 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ');
 
+  const validTenantBranding = getCompanyBranding({
+    companyId: 'valid-agro',
+    companyName: 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড'
+  });
+  assert.equal(validTenantBranding.isDefaultCompany, true);
+  assert.equal(validTenantBranding.secondaryName, 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ');
+
   const customBranding = getCompanyBranding({
     companyName: 'Example Agro',
     companyAddress: 'Dhaka',
@@ -25,4 +32,14 @@ test('company branding preserves the Valid Agro default and supports tenant fiel
   assert.equal(customBranding.address, 'Dhaka');
   assert.equal(customBranding.hotline, '0123');
   assert.equal(customBranding.secondaryName, '');
+
+  const customWithoutContact = getCompanyBranding({ companyName: 'New Company' });
+  assert.equal(customWithoutContact.address, '');
+  assert.equal(customWithoutContact.hotline, '');
+  assert.equal(customWithoutContact.hotlineAddress, '');
+
+  const unidentifiedTenant = getCompanyBranding({ companyId: 'new-company' });
+  assert.equal(unidentifiedTenant.name, 'Agro ERP Portal');
+  assert.equal(unidentifiedTenant.isDefaultCompany, false);
+  assert.equal(unidentifiedTenant.address, '');
 });

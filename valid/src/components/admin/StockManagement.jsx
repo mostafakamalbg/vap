@@ -30,6 +30,7 @@ import {
 } from '../../../shared/depots';
 import { formatBDNumber, toBn, toBnCurrency, toBnDate } from '../../utils/bengali';
 import { getBangladeshBusinessDate } from '../../../shared/sessions';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 
 const MINIMUM_STOCK_LEVEL = 20;
 
@@ -132,6 +133,7 @@ export default function StockManagement({
     selectDepot,
     officers
   } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const canManageProducts = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canReceiveStock = (canManageProducts || currentUser?.role === LOGISTIC_OFFICER_ROLE)
@@ -527,7 +529,11 @@ export default function StockManagement({
       name: newProdForm.name,
       generic: newProdForm.generic || 'উন্নত কৃষি প্রযুক্তি',
       category: newProdForm.category,
-      description: newProdForm.description || 'ভ্যালিড এগ্রো ও মহানন্দা এগ্রো অনুমোদিত ফসল রক্ষাকারী পণ্য।',
+      description: newProdForm.description || (
+        company.isDefaultCompany
+          ? 'ভ্যালিড এগ্রো ও মহানন্দা এগ্রো অনুমোদিত ফসল রক্ষাকারী পণ্য।'
+          : `${company.name}-এর অনুমোদিত ফসল রক্ষাকারী পণ্য।`
+      ),
       variants: [
         {
           sku,
@@ -911,7 +917,11 @@ export default function StockManagement({
       {activeTab === 'inventory' && (
         <section className="stock-print-sheet" aria-label="স্টক রিপোর্ট প্রিন্ট">
           <header className="stock-print-header">
-            <h1>ভ্যালিড এগ্রো প্রোডাক্টস লিমিটেড</h1>
+            <h1>{company.name}</h1>
+            {company.secondaryName && <p>{company.secondaryName}</p>}
+            {(company.address || company.hotline) && (
+              <p>{[company.address, company.hotline && `হটলাইন: ${toBn(company.hotline)}`].filter(Boolean).join(' • ')}</p>
+            )}
             <h2>বর্তমান স্টক রিপোর্ট</h2>
             <div className="stock-print-meta">
               <span>প্রিন্ট তারিখ: {toBnDate(getBangladeshBusinessDate())}</span>

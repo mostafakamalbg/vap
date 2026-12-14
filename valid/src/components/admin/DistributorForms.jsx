@@ -4,7 +4,8 @@ import SearchableRecordSelect from './SearchableRecordSelect';
 import { formatDealerCode } from '../../../shared/codes';
 import { toBn, toBnDate } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
-import { HEAD_OFFICE_ADDRESS, HOTLINE_ADDRESS, HOTLINE_NUMBER } from '../../../shared/companyContact';
+import { getCompanyBranding } from '../../../shared/companyBranding';
+import { useAgro } from '../../context/AgroContext';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const socialOptions = ['প্রকৃত ব্যবসায়ী', 'ইউপি সদস্য', 'পৌর কাউন্সিলর', 'রাজনীতির সঙ্গে সংশ্লিষ্ট', 'অন্যান্য পেশা'];
@@ -121,11 +122,17 @@ function CompanyHeader({ reference, date }) {
   );
 }
 
-function CompanyFooter() {
+function CompanyFooter({ company }) {
   return (
     <footer className="corporate-document-footer">
-      <p>হেড অফিস: {HEAD_OFFICE_ADDRESS}।</p>
-      <p>হটলাইন: {toBn(HOTLINE_NUMBER)} • ঠিকানা: {HOTLINE_ADDRESS}।</p>
+      {company.address && <p>হেড অফিস: {company.address}।</p>}
+      {(company.hotline || company.hotlineAddress) && (
+        <p>
+          {company.hotline && <>হটলাইন: {toBn(company.hotline)}</>}
+          {company.hotline && company.hotlineAddress && ' • '}
+          {company.hotlineAddress && <>ঠিকানা: {company.hotlineAddress}</>}।
+        </p>
+      )}
     </footer>
   );
 }
@@ -134,20 +141,27 @@ function SignatureLine({ children }) {
   return <div className="corporate-signature"><span>{children}</span></div>;
 }
 
-function AppraisalDocument({ form }) {
+function AppraisalDocument({ form, company }) {
+  const companyNames = company.secondaryName
+    ? `${company.name} ও ${company.secondaryName}`
+    : company.name;
+  const companyBusinessAddress = company.isDefaultCompany
+    ? 'মাটিডালি, বগুড়া সদর, বগুড়া।'
+    : company.address;
+  const primaryCompanyName = company.secondaryName || company.name;
   return (
     <article className="corporate-document appraisal-document">
       <section className="corporate-page">
         <CompanyHeader reference={form.reference} date={form.date} />
         <h2 className="corporate-title">এ্যাপ্রাইজাল ফরম</h2>
         <div className="corporate-first-party">
-          <strong>প্রথম পক্ষ (কোম্পানি): ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড ও মহানন্দা এগ্রো ইন্ডাস্ট্রিজ।</strong>
-          <p>মাটিডালি, বগুড়া সদর, বগুড়া।</p>
+          <strong>প্রথম পক্ষ (কোম্পানি): {companyNames}।</strong>
+          {companyBusinessAddress && <p>{companyBusinessAddress}</p>}
         </div>
-        <p>প্রতি,<br />মহানন্দা এগ্রো ইন্ডাস্ট্রিজ,<br />নিশিন্দারা, বগুড়া সদর, বগুড়া।</p>
+        <p>প্রতি,<br />{primaryCompanyName},<br />{company.address}</p>
         <p><strong>বিষয়: পরিবেশক নিয়োগের জন্য আবেদন।</strong></p>
         <p>জনাব, আসসালামু আলাইকুম ওয়া রাহমাতুল্লাহ।</p>
-        <p className="document-justified">আবেদনকারী একজন সার ও কীটনাশক ব্যবসায়ী এবং মহানন্দা এগ্রো ইন্ডাস্ট্রিজের সঙ্গে ব্যবসা করতে আগ্রহী। তাঁর আবেদনের পরিপ্রেক্ষিতে প্রয়োজনীয় তথ্য সংগ্রহ করে মূল্যায়নের জন্য নিচে উপস্থাপন করা হলো।</p>
+        <p className="document-justified">আবেদনকারী একজন সার ও কীটনাশক ব্যবসায়ী এবং {primaryCompanyName}-এর সঙ্গে ব্যবসা করতে আগ্রহী। তাঁর আবেদনের পরিপ্রেক্ষিতে প্রয়োজনীয় তথ্য সংগ্রহ করে মূল্যায়নের জন্য নিচে উপস্থাপন করা হলো।</p>
         <table className="corporate-table appraisal-table">
           <tbody>
             <tr><th>১. ব্যবসা প্রতিষ্ঠানের নাম</th><td><Blank>{form.establishment}</Blank></td></tr>
@@ -185,7 +199,7 @@ function AppraisalDocument({ form }) {
         {form.recommendation && <p><strong>অতিরিক্ত মন্তব্য:</strong> {form.recommendation}</p>}
         <div className="corporate-signature-row single-signature"><SignatureLine>অফিসারের স্বাক্ষর ও সিল</SignatureLine></div>
         <h3 className="declaration-heading">আবেদনকারীর ঘোষণাঃ</h3>
-        <p className="document-justified">আমি ঘোষণা করছি যে, উপরোক্ত তথ্যাবলি সম্পূর্ণ সত্য। কোনো তথ্য গোপন বা মিথ্যা তথ্য প্রদান করিনি। মহানন্দা এগ্রো ইন্ডাস্ট্রিজের সঙ্গে ব্যবসার ক্ষেত্রে কোম্পানির আরোপিত সব শর্ত ও নিয়মনীতি মেনে চলতে অঙ্গীকারবদ্ধ। কোম্পানির নিয়ম অনুযায়ী প্রতি বছরের ২৮ ডিসেম্বর ও ৩০ জুনের মধ্যে সমুদয় বকেয়া টাকা ডিমান্ড ড্রাফটের (ডিডি) মাধ্যমে পরিশোধ করব। অন্যথায়, জামানত হিসেবে জমা দেওয়া চেক নগদায়ন করে কোম্পানি পাওনা আদায় করতে পারবে এবং বার্ষিক বোনাস থেকে পাওনা কর্তন করতে পারবে। এ বিষয়ে আমার কোনো আপত্তি থাকবে না।</p>
+        <p className="document-justified">আমি ঘোষণা করছি যে, উপরোক্ত তথ্যাবলি সম্পূর্ণ সত্য। কোনো তথ্য গোপন বা মিথ্যা তথ্য প্রদান করিনি। {primaryCompanyName}-এর সঙ্গে ব্যবসার ক্ষেত্রে কোম্পানির আরোপিত সব শর্ত ও নিয়মনীতি মেনে চলতে অঙ্গীকারবদ্ধ। কোম্পানির নিয়ম অনুযায়ী প্রতি বছরের ২৮ ডিসেম্বর ও ৩০ জুনের মধ্যে সমুদয় বকেয়া টাকা ডিমান্ড ড্রাফটের (ডিডি) মাধ্যমে পরিশোধ করব। অন্যথায়, জামানত হিসেবে জমা দেওয়া চেক নগদায়ন করে কোম্পানি পাওনা আদায় করতে পারবে এবং বার্ষিক বোনাস থেকে পাওনা কর্তন করতে পারবে। এ বিষয়ে আমার কোনো আপত্তি থাকবে না।</p>
         <div className="corporate-signature-row single-signature applicant-signature"><SignatureLine>আবেদনকারীর স্বাক্ষর ও সিল</SignatureLine></div>
         <div className="corporate-document-parties"><span>আবেদনকারী: {form.establishment || '________________'}</span><span>স্বত্বাধিকারী: {form.proprietor || '________________'}</span></div>
       </section>
@@ -210,15 +224,21 @@ function AppraisalDocument({ form }) {
   );
 }
 
-function ChequeDocument({ form }) {
+function ChequeDocument({ form, company }) {
+  const companyNames = company.secondaryName
+    ? `${company.name} ও ${company.secondaryName}`
+    : company.name;
+  const companyBusinessAddress = company.isDefaultCompany
+    ? 'মাটিডালি, বগুড়া সদর, বগুড়া।'
+    : company.address;
   return (
     <article className="corporate-document cheque-document">
       <section className="corporate-page">
         <CompanyHeader reference={form.reference} date={form.date} />
         <h2 className="corporate-title">চেক প্রদান ও গ্রহণ সম্পর্কিত বিবরণ</h2>
         <div className="corporate-first-party">
-          <p><strong>প্রথম পক্ষ (কোম্পানি): ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড ও মহানন্দা এগ্রো ইন্ডাস্ট্রিজ।</strong></p>
-          <p>মাটিডালি, বগুড়া সদর, বগুড়া।</p>
+          <p><strong>প্রথম পক্ষ (কোম্পানি): {companyNames}।</strong></p>
+          {companyBusinessAddress && <p>{companyBusinessAddress}</p>}
         </div>
         <div className="cheque-party">
           <p>প্রথম পক্ষের সঙ্গে দ্বিতীয় পক্ষের চেক প্রদান ও গ্রহণের বিবরণ:</p>
@@ -237,7 +257,7 @@ function ChequeDocument({ form }) {
           <SignatureLine>কোম্পানির পক্ষে স্থানীয় প্রতিনিধি</SignatureLine>
           <SignatureLine>দ্বিতীয় পক্ষের স্বাক্ষর ও সিল</SignatureLine>
         </div>
-        <CompanyFooter />
+        <CompanyFooter company={company} />
       </section>
     </article>
   );
@@ -291,6 +311,8 @@ export default function DistributorForms({
   saveDocument,
   deleteDocument
 }) {
+  const { currentUser } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const isAppraisal = type === 'appraisal';
   const [form, setForm] = useState(() => isAppraisal ? emptyAppraisal() : emptyCheque());
   const [error, setError] = useState('');
@@ -370,7 +392,9 @@ export default function DistributorForms({
     if (form.id === document.id) reset();
   };
 
-  const report = isAppraisal ? <AppraisalDocument form={form} /> : <ChequeDocument form={form} />;
+  const report = isAppraisal
+    ? <AppraisalDocument form={form} company={company} />
+    : <ChequeDocument form={form} company={company} />;
 
   return (
     <div className="space-y-5">

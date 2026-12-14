@@ -14,6 +14,7 @@ import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { toBn } from '../../utils/bengali';
 import { sortProductsByCode } from '../../../shared/productSorting';
 import { formatBDNumber } from '../../utils/bengali';
+import { getCompanyBranding } from '../../../shared/companyBranding';
 
 const categoryDefinitions = [
   { value: 'pesticide', label: 'কীটনাশক', aliases: ['কীটনাশক', 'pesticide', 'pesticides', 'insecticide'] },
@@ -56,7 +57,8 @@ export default function ProductCatalog({
   actionLabel = 'চালানে যোগ করুন',
   initialCategory = 'ALL'
 }) {
-  const { products } = useAgro();
+  const { products, currentUser } = useAgro();
+  const company = getCompanyBranding(currentUser);
   const { t, language } = useUiPreferences();
   const localizedActionLabel = language === 'en'
     ? actionLabel === 'অর্ডার করুন' ? 'Place Order' : 'Add to Invoice'
@@ -92,7 +94,7 @@ export default function ProductCatalog({
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-2">
         <span className="text-emerald-700 font-bold text-xs uppercase tracking-wider">
-          {t('catalog.tagline')}
+          {company.isDefaultCompany ? t('catalog.tagline') : company.name}
         </span>
         <h1 className="text-3xl font-black text-slate-800">
           {t('catalog.heading')} ({products.length})
