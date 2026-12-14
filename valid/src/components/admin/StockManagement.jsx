@@ -28,7 +28,8 @@ import {
   HEAD_OFFICE_DEPOT_ID,
   resolveRecordDepotId
 } from '../../../shared/depots';
-import { formatBDNumber } from '../../utils/bengali';
+import { formatBDNumber, toBn, toBnCurrency, toBnDate } from '../../utils/bengali';
+import { getBangladeshBusinessDate } from '../../../shared/sessions';
 
 const MINIMUM_STOCK_LEVEL = 20;
 
@@ -228,6 +229,33 @@ export default function StockManagement({
       prod.generic.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCategory && matchesSearch;
   });
+  const stockPrintRows = filteredProducts.flatMap((product) =>
+    (product.variants || []).map((variant) => {
+      const packPerBox = Number(variant.packPerBox) || 1;
+      const stockPieces = Number(variant.stock) || 0;
+      const quantityUnit = getPackageQuantityUnit({
+        ...variant,
+        productName: product.name,
+        generic: product.generic
+      });
+      const packageStock = quantityUnit === 'কার্টুন'
+        ? Number(variant.stockCartons ?? Math.floor(stockPieces / packPerBox)) || 0
+        : stockPieces;
+      return {
+        productCode: String(product.code || product.id || ''),
+        productName: product.name,
+        packSize: variant.size,
+        packageStock,
+        quantityUnit
+      };
+    })
+  );
+  const stockPrintCartonTotal = stockPrintRows
+    .filter((row) => row.quantityUnit === 'কার্টুন')
+    .reduce((sum, row) => sum + row.packageStock, 0);
+  const stockPrintUnitTotal = stockPrintRows
+    .filter((row) => row.quantityUnit !== 'কার্টুন')
+    .reduce((sum, row) => sum + row.packageStock, 0);
 
   // Calculate total stock value & pieces
   let totalStockValue = 0;
@@ -734,6 +762,13 @@ export default function StockManagement({
                   {cat === 'ALL' ? 'সকল ক্যাটাগরি' : cat}
                 </button>
               ))}
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap bg-slate-800 text-white hover:bg-slate-700 transition"
+              >
+                প্রিন্ট
+              </button>
             </div>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600" aria-label="স্টকের রঙের অর্থ">
@@ -867,6 +902,62 @@ export default function StockManagement({
             </table>
           </div>
         </div>
+      )}
+
+      {activeTab === 'inventory' && (
+        <section className="stock-print-sheet" aria-label="স্টক রিপোর্ট প্রিন্ট">
+          <header className="stock-print-header">
+            <h1>ভ্যালিড এগ্রো প্রোডাক্টস লিমিটেড</h1>
+            <h2>বর্তমান স্টক রিপোর্ট</h2>
+            <div className="stock-print-meta">
+              <span>প্রিন্ট তারিখ: {toBnDate(getBangladeshBusinessDate())}</span>
+              <span>ডিপো: {selectedDepot?.name || 'রংপুর ডিপো'}</span>
+              <span>ফিল্টার: {selectedCategory === 'ALL' ? 'সকল ক্যাটাগরি' : selectedCategory}</span>
+              {searchTerm.trim() && <span>অনুসন্ধান: {searchTerm.trim()}</span>}
+            </div>
+          </header>
+
+          <table className="stock-print-table">
+            <thead>
+              <tr>
+                <th>প্রোডাক্ট কোড</th>
+                <th>পণ্যের নাম</th>
+                <th>প্যাক সাইজ</th>
+                <th>বর্তমান স্টক</th>
+              </tr>
+            </thead>
+            <tbody>
+              {stockPrintRows.map((row, index) => (
+                <tr key={`${row.productCode}-${row.packSize}-${index}`}>
+                  <td>{toBn(row.productCode)}</td>
+                  <td>{row.productName}</td>
+                  <td>{row.packSize}</td>
+                  <td className={row.packageStock <= 0 ? 'stock-print-zero' : ''}>
+                    {toBnCurrency(row.packageStock)} {row.quantityUnit}
+                    {row.packageStock <= 0 ? ' (স্টক নেই)' : ''}
+                  </td>
+                </tr>
+              ))}
+              {stockPrintRows.length === 0 && (
+                <tr>
+                  <td colSpan="4" className="stock-print-empty">নির্বাচিত ফিল্টারে কোনো পণ্য পাওয়া যায়নি।</td>
+                </tr>
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan="3">মোট কার্টুন</td>
+                <td>{toBnCurrency(stockPrintCartonTotal)} কার্টুন</td>
+              </tr>
+              {stockPrintUnitTotal !== 0 && (
+                <tr>
+                  <td colSpan="3">মোট অন্যান্য ইউনিট</td>
+                  <td>{toBnCurrency(stockPrintUnitTotal)} ইউনিট</td>
+                </tr>
+              )}
+            </tfoot>
+          </table>
+        </section>
       )}
 
       {/* TAB 2: Distribution Office Stock-In Form */}

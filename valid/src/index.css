@@ -260,7 +260,9 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
   .corporate-document,
   .corporate-document *,
   .dealer-ledger-print,
-  .dealer-ledger-print * {
+  .dealer-ledger-print *,
+  .stock-print-sheet,
+  .stock-print-sheet * {
     visibility: visible !important;
   }
   .corporate-document {
@@ -2218,5 +2220,113 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
+  }
+}
+
+.stock-print-sheet {
+  display: none;
+}
+
+@media print {
+  @page stock-a4 {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+
+  .stock-print-sheet {
+    page: stock-a4;
+    display: block !important;
+    width: 190mm;
+    margin: 0 auto;
+    color: #000;
+    background: #fff;
+  }
+
+  .stock-print-header {
+    margin-bottom: 5mm;
+    text-align: center;
+  }
+
+  .stock-print-header h1 {
+    margin: 0;
+    font-size: 18pt;
+    font-weight: 900;
+  }
+
+  .stock-print-header h2 {
+    margin: 1mm 0 3mm;
+    font-size: 13pt;
+    font-weight: 800;
+  }
+
+  .stock-print-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 2mm;
+    padding: 2mm 0;
+    border-top: 1px solid #334155;
+    border-bottom: 1px solid #334155;
+    font-size: 9pt;
+  }
+
+  .stock-print-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 9pt;
+  }
+
+  .stock-print-table th,
+  .stock-print-table td {
+    border: 1px solid #334155;
+    padding: 2mm 2.2mm;
+    vertical-align: middle;
+  }
+
+  .stock-print-table th {
+    background: #e2e8f0;
+    font-weight: 900;
+  }
+
+  .stock-print-table th:nth-child(1) {
+    width: 24%;
+  }
+
+  .stock-print-table th:nth-child(2) {
+    width: 38%;
+  }
+
+  .stock-print-table th:nth-child(3) {
+    width: 18%;
+  }
+
+  .stock-print-table th:nth-child(4) {
+    width: 20%;
+  }
+
+  .stock-print-table thead {
+    display: table-header-group;
+  }
+
+  .stock-print-table tr,
+  .stock-print-table tfoot tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .stock-print-table tfoot td {
+    background: #f1f5f9;
+    font-weight: 900;
+  }
+
+  .stock-print-zero {
+    color: #991b1b;
+    font-weight: 900;
+  }
+
+  .stock-print-empty {
+    height: 20mm;
+    text-align: center;
   }
 }
