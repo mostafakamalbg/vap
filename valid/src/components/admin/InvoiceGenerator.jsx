@@ -62,7 +62,7 @@ const emptyReturnAdjustment = () => ({
 const INVOICE_TYPES = [
   { value: 'regular', label: 'রেগুলার ইনভয়েস' },
   { value: 'dealer_return', label: 'ডিলার কর্তৃক ফেরত' },
-  { value: 'depot_factory_return', label: 'ডিপো থেকে ফ্যাক্টরি/ওয়্যারহাউসে ফেরত' }
+  { value: 'depot_factory_return', label: 'ডিপো থেকে ফ্যাক্টরিতে/অফিসে (ড্যামেজ/এক্সপায়ারি) ফেরত' }
 ];
 
 function getDealerOfficerId(dealer, officers) {
@@ -215,6 +215,9 @@ export default function InvoiceGenerator({
     ? roundCurrency(Math.max(0, Number(form.paidAmount) || 0))
     : 0;
   const dueAmount = isRegularInvoice ? roundCurrency(Math.max(0, netPayable - paidAmount)) : 0;
+  const currentInvoiceNumberPreview = invoiceNumberPreview?.invoiceType === invoiceType
+    ? invoiceNumberPreview
+    : null;
   useEffect(() => {
     if (editInvoiceData) {
       setInvoiceNumberLoading(false);
@@ -229,12 +232,13 @@ export default function InvoiceGenerator({
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        depotId: resolveRecordDepotId({ depotId: selectedDepotId })
+        depotId: resolveRecordDepotId({ depotId: selectedDepotId }),
+        invoiceType
       })
     }).then(async (response) => {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'ইনভয়েস নম্বর পাওয়া যায়নি।');
-      if (active) setInvoiceNumberPreview(result);
+      if (active) setInvoiceNumberPreview({ ...result, invoiceType });
     }).catch((requestError) => {
       if (active) setInvoiceNumberError(requestError.message);
     }).finally(() => {
@@ -242,11 +246,11 @@ export default function InvoiceGenerator({
     });
 
     return () => { active = false; };
-  }, [editInvoiceData, selectedDepotId]);
+  }, [editInvoiceData, invoiceType, selectedDepotId]);
 
   const displayedInvoiceNumber = editInvoiceData
-    ? formatInvoiceNumber(editInvoiceData.id)
-    : invoiceNumberPreview?.invoiceNo || (invoiceNumberLoading
+    ? formatInvoiceNumber(editInvoiceData.damageReturnNo || editInvoiceData.invoiceNo || editInvoiceData.id)
+    : currentInvoiceNumberPreview?.damageReturnNo || currentInvoiceNumberPreview?.invoiceNo || (invoiceNumberLoading
       ? 'নম্বর প্রস্তুত হচ্ছে…'
       : 'নম্বর পাওয়া যায়নি');
 
@@ -379,8 +383,8 @@ export default function InvoiceGenerator({
     event.preventDefault();
     setError('');
     if (!editInvoiceData && (
-      !invoiceNumberPreview
-      || invoiceNumberPreview.depotId !== resolveRecordDepotId({ depotId: selectedDepotId })
+      !currentInvoiceNumberPreview
+      || currentInvoiceNumberPreview.depotId !== resolveRecordDepotId({ depotId: selectedDepotId })
     )) {
       setError(invoiceNumberError || 'ইনভয়েস নম্বর প্রস্তুত হওয়ার পর আবার চেষ্টা করুন।');
       return;
@@ -408,15 +412,17 @@ export default function InvoiceGenerator({
     const invalidParties = (isRegularInvoice && (!selectedOfficer || !selectedDealer))
       || (isDealerReturn && !selectedDealer);
     if (!form.session || invalidParties || invalidItem || invalidReturn) {
-      setError('সেশন, প্রয়োজনীয় অফিসার/ডিলার এবং প্রতিটি পণ্যের সঠিক তথ্য পূরণ করুন।');
+      setError(isDepotFactoryReturn
+        ? 'সেশন এবং প্রতিটি ফেরত পণ্যের সঠিক তথ্য পূরণ করুন।'
+        : 'সেশন, প্রয়োজনীয় অফিসার/ডিলার এবং প্রতিটি পণ্যের সঠিক তথ্য পূরণ করুন।');
       return;
     }
 
     const nextInvoice = editInvoiceData
       ? { candidateId: editInvoiceData.id, seqNumber: editInvoiceData.seqNumber || 0 }
       : {
-        candidateId: invoiceNumberPreview.id,
-        seqNumber: invoiceNumberPreview.seqNumber
+        candidateId: currentInvoiceNumberPreview.id,
+        seqNumber: currentInvoiceNumberPreview.seqNumber
       };
     const invoice = {
       ...(editInvoiceData || {}),
@@ -424,24 +430,24 @@ export default function InvoiceGenerator({
       invoiceNo: nextInvoice.candidateId,
       depotId: editInvoiceData
         ? resolveRecordDepotId(editInvoiceData)
-        : invoiceNumberPreview.depotId,
+        : currentInvoiceNumberPreview.depotId,
       challanNo: form.challanNo.trim(),
       seqNumber: editInvoiceData?.seqNumber || nextInvoice.seqNumber,
       invoiceType,
       session: form.session,
       date: form.date,
-      officerId: selectedOfficer?.id || '',
-      officerCode: selectedOfficer
+      officerId: isDepotFactoryReturn ? '' : selectedOfficer?.id || '',
+      officerCode: !isDepotFactoryReturn && selectedOfficer
         ? formatOfficerCode(selectedOfficer.code, selectedOfficer.designation)
         : '',
-      officerName: selectedOfficer?.name || '',
-      officerDesignation: selectedOfficer?.designation || '',
-      dealerId: selectedDealer?.id || '',
-      dealerCode: selectedDealer ? formatDealerCode(selectedDealer.code) : '',
-      dealerName: selectedDealerName,
-      dealerProprietor: selectedDealerProprietor,
-      dealerAddress: selectedDealerAddress,
-      dealerPhone: selectedDealerPhone,
+      officerName: isDepotFactoryReturn ? '' : selectedOfficer?.name || '',
+      officerDesignation: isDepotFactoryReturn ? '' : selectedOfficer?.designation || '',
+      dealerId: isDepotFactoryReturn ? '' : selectedDealer?.id || '',
+      dealerCode: !isDepotFactoryReturn && selectedDealer ? formatDealerCode(selectedDealer.code) : '',
+      dealerName: isDepotFactoryReturn ? '' : selectedDealerName,
+      dealerProprietor: isDepotFactoryReturn ? '' : selectedDealerProprietor,
+      dealerAddress: isDepotFactoryReturn ? '' : selectedDealerAddress,
+      dealerPhone: isDepotFactoryReturn ? '' : selectedDealerPhone,
       items: items.map((item) => ({
         productId: item.productId,
         productName: item.productName,
@@ -491,11 +497,19 @@ export default function InvoiceGenerator({
       currentDue: dueAmount,
       dueAmount,
       paymentMethod,
-      transport: isRegularInvoice ? form.transport : '',
-      transportNumber: isRegularInvoice ? form.transportNumber.trim() : '',
+      transport: isRegularInvoice || isDepotFactoryReturn ? form.transport : '',
+      transportNumber: isRegularInvoice || isDepotFactoryReturn ? form.transportNumber.trim() : '',
       note: form.note.trim(),
       ...(isDealerReturn ? { returnReason: 'ডিলার কর্তৃক পণ্য ফেরত' } : {}),
-      ...(isDepotFactoryReturn ? { returnReason: 'ডিপো থেকে ফ্যাক্টরি/ওয়্যারহাউসে ফেরত' } : {})
+      ...(isDepotFactoryReturn ? {
+        returnReason: 'ডিপো থেকে ফ্যাক্টরিতে/অফিসে (ড্যামেজ/এক্সপায়ারি) ফেরত',
+        damageReturnNo: editInvoiceData?.damageReturnNo
+          || currentInvoiceNumberPreview?.damageReturnNo
+          || currentInvoiceNumberPreview?.invoiceNo,
+        damageReturnSeqNumber: editInvoiceData?.damageReturnSeqNumber
+          || currentInvoiceNumberPreview?.damageReturnSeqNumber
+          || currentInvoiceNumberPreview?.seqNumber
+      } : {})
     };
 
     setPreviewInvoice(invoice);
@@ -607,7 +621,7 @@ export default function InvoiceGenerator({
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="grid gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
           <label className="text-sm font-semibold text-slate-700">
-            ইনভয়েস নং
+            {isDepotFactoryReturn ? 'ড্যামেজ রিটার্ন সিরিয়াল নং' : 'ইনভয়েস নং'}
             <input value={displayedInvoiceNumber} readOnly className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2" />
             {invoiceNumberError && !editInvoiceData && (
               <span role="alert" className="mt-1 block text-xs font-medium text-rose-700">
@@ -642,54 +656,64 @@ export default function InvoiceGenerator({
             )}
           </label>
           <div className="text-sm font-semibold text-slate-700">
-            <label htmlFor="invoice-transport-mode">পরিবহনের মাধ্যম</label>
+            <label htmlFor="invoice-transport-mode">
+              {isDepotFactoryReturn ? 'কভার্ড ভ্যান / যানবাহন' : 'পরিবহনের মাধ্যম'}
+            </label>
             <div className="mt-1 flex gap-2">
               <select
                 id="invoice-transport-mode"
+                aria-label={isDepotFactoryReturn ? 'কভার্ড ভ্যান / যানবাহন' : 'পরিবহনের মাধ্যম'}
                 value={form.transport}
                 onChange={(event) => updateForm('transport', event.target.value)}
                 className="min-w-0 flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2"
               >
-                <option value="">মাধ্যম নির্বাচন করুন</option>
+                <option value="">{isDepotFactoryReturn ? 'যানবাহন নির্বাচন করুন' : 'মাধ্যম নির্বাচন করুন'}</option>
                 {!TRANSPORT_OPTIONS.includes(form.transport) && form.transport && (
                   <option value={form.transport}>{form.transport}</option>
+                )}
+                {isDepotFactoryReturn && !TRANSPORT_OPTIONS.includes('কভার্ড ভ্যান') && (
+                  <option value="কভার্ড ভ্যান">কভার্ড ভ্যান</option>
                 )}
                 {TRANSPORT_OPTIONS.map((transport) => <option key={transport} value={transport}>{transport}</option>)}
               </select>
               <input
-                aria-label="গাড়ির নাম্বার (ঐচ্ছিক)"
+                aria-label={isDepotFactoryReturn ? 'কভার্ড ভ্যান / যানবাহনের নম্বর' : 'গাড়ির নাম্বার (ঐচ্ছিক)'}
                 value={form.transportNumber}
                 onChange={(event) => updateForm('transportNumber', event.target.value)}
-                placeholder="গাড়ির নাম্বার (ঐচ্ছিক)"
+                placeholder={isDepotFactoryReturn ? 'কভার্ড ভ্যান / যানবাহনের নম্বর' : 'গাড়ির নাম্বার (ঐচ্ছিক)'}
                 maxLength={100}
                 className="min-w-0 flex-1 rounded-lg border border-slate-300 px-3 py-2"
               />
             </div>
           </div>
-          <SearchableRecordSelect
-            label={`সেলস অফিসার${isRegularInvoice ? ' *' : ' (ঐচ্ছিক)'}`}
-            items={officers}
-            value={form.officerId}
-            onChange={(value) => updateForm('officerId', value)}
-            placeholder="অফিসার নির্বাচন করুন"
-            searchPlaceholder="কোড, নাম বা পদবী দিয়ে খুঁজুন"
-            optionLabel={(officer) => `${formatOfficerCode(officer.code, officer.designation) || '—'} • ${officer.name} • ${officer.designation || '—'}`}
-            searchText={(officer) => `${formatOfficerCode(officer.code, officer.designation)} ${officer.name || ''} ${officer.designation || ''}`}
-            required={isRegularInvoice}
-          />
-          <SearchableRecordSelect
-            label={`ডিলার${isRegularInvoice || isDealerReturn ? ' *' : ' (ঐচ্ছিক)'}`}
-            items={dealers}
-            value={form.dealerId}
-            onChange={selectDealer}
-            placeholder="ডিলার নির্বাচন করুন"
-            searchPlaceholder="ডিলার কোড বা নাম দিয়ে খুঁজুন"
-            optionLabel={(dealer) => `${formatDealerCode(dealer.code)} • ${dealer.shopName}`}
-            searchText={(dealer) => `${formatDealerCode(dealer.code)} ${dealer.shopName || ''} ${dealer.proprietor || ''}`}
-            required={isRegularInvoice || isDealerReturn}
-            resultsPlacement="top"
-          />
-          {selectedDealer && (
+          {!isDepotFactoryReturn && (
+            <SearchableRecordSelect
+              label={`সেলস অফিসার${isRegularInvoice ? ' *' : ' (ঐচ্ছিক)'}`}
+              items={officers}
+              value={form.officerId}
+              onChange={(value) => updateForm('officerId', value)}
+              placeholder="অফিসার নির্বাচন করুন"
+              searchPlaceholder="কোড, নাম বা পদবী দিয়ে খুঁজুন"
+              optionLabel={(officer) => `${formatOfficerCode(officer.code, officer.designation) || '—'} • ${officer.name} • ${officer.designation || '—'}`}
+              searchText={(officer) => `${formatOfficerCode(officer.code, officer.designation)} ${officer.name || ''} ${officer.designation || ''}`}
+              required={isRegularInvoice}
+            />
+          )}
+          {!isDepotFactoryReturn && (
+            <SearchableRecordSelect
+              label={`ডিলার${isRegularInvoice || isDealerReturn ? ' *' : ' (ঐচ্ছিক)'}`}
+              items={dealers}
+              value={form.dealerId}
+              onChange={selectDealer}
+              placeholder="ডিলার নির্বাচন করুন"
+              searchPlaceholder="ডিলার কোড বা নাম দিয়ে খুঁজুন"
+              optionLabel={(dealer) => `${formatDealerCode(dealer.code)} • ${dealer.shopName}`}
+              searchText={(dealer) => `${formatDealerCode(dealer.code)} ${dealer.shopName || ''} ${dealer.proprietor || ''}`}
+              required={isRegularInvoice || isDealerReturn}
+              resultsPlacement="top"
+            />
+          )}
+          {!isDepotFactoryReturn && selectedDealer && (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 sm:col-span-2 lg:col-span-4">
               <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
                 <p><strong>ডিলার কোড:</strong> {selectedDealerCode || '—'}</p>
@@ -712,11 +736,13 @@ export default function InvoiceGenerator({
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 p-5">
             <div>
-              <h2 className="text-lg font-bold text-slate-800">{isRegularInvoice ? 'পণ্যের তালিকা' : 'ফেরত পণ্যের তালিকা'}</h2>
+              <h2 className="text-lg font-bold text-slate-800">{isRegularInvoice ? 'পণ্যের তালিকা' : isDepotFactoryReturn ? 'ড্যামেজ / এক্সপায়ারি ফেরত পণ্যের তালিকা' : 'ফেরত পণ্যের তালিকা'}</h2>
               <p className="text-xs text-slate-500">
                 {isRegularInvoice
                   ? 'ইউনিট অনুযায়ী কার্টুন বা পিসের পরিমাণ, কমিশন ও নেট মূল্য গণনা হবে।'
-                  : 'ইউনিট অনুযায়ী ফেরত পরিমাণ, কমিশন ও নেট মূল্য গণনা হবে; ভালো/ডেমেজ অবস্থা নির্বাচন করুন।'}
+                  : isDepotFactoryReturn
+                    ? 'ফেরত পণ্যের পরিমাণ, মূল্য ও ভালো/ডেমেজ অবস্থা নির্বাচন করুন।'
+                    : 'ইউনিট অনুযায়ী ফেরত পরিমাণ, কমিশন ও নেট মূল্য গণনা হবে; ভালো/ডেমেজ অবস্থা নির্বাচন করুন।'}
               </p>
             </div>
             <button type="button" onClick={addItem} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">+ পণ্য যোগ করুন</button>
@@ -919,6 +945,18 @@ export default function InvoiceGenerator({
                   ? 'এই নেট পরিমাণটি নির্বাচিত ডিলারের বকেয়া থেকে কমবে।'
                   : 'ডিলার লেজারে কোনো পরিবর্তন হবে না; নির্বাচিত অবস্থান অনুযায়ী ডিপোর ভালো বা ডেমেজ স্টক কমবে।'}
               </p>
+              {isDepotFactoryReturn && (
+                <label className="block font-semibold">
+                  ফেরতের কারণ / মন্তব্য
+                  <textarea
+                    rows="2"
+                    value={form.note}
+                    onChange={(event) => updateForm('note', event.target.value)}
+                    placeholder="ড্যামেজ বা এক্সপায়ারির কারণ লিখুন"
+                    className="mt-1 w-full rounded-lg border border-amber-300 bg-white px-3 py-2"
+                  />
+                </label>
+              )}
             </section>
         )}
 

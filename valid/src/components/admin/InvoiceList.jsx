@@ -66,7 +66,7 @@ function toDamageInvoice(log) {
 }
 
 export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }) {
-  const { invoices, damageLogs, deleteInvoice, currentUser, selectedDepotId } = useAgro();
+  const { invoices, damageLogs, deleteInvoice, currentUser, selectedDepotId, depots } = useAgro();
   const canEditSales = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canDeleteSales = currentUser?.role === SUPER_ADMIN_ROLE || currentUser?.isSuperAdmin;
@@ -316,7 +316,11 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
               const retailPieces = isDamage ? 0 : (invoice.items || [])
                 .reduce((sum, item) => sum + (Number(item.retailPieces) || 0), 0);
               const isReturnInvoice = invoice.invoiceType === 'dealer_return';
+              const isDepotFactoryReturn = invoice.invoiceType === 'depot_factory_return';
               const isRegularInvoice = !invoice.invoiceType || invoice.invoiceType === 'regular';
+              const originatingDepot = isDepotFactoryReturn
+                ? depots.find((depot) => depot.id === resolveRecordDepotId(invoice))?.name || 'ডিপো'
+                : '';
               const invoicePaymentMethod = normalizePaymentMethod(invoice.paymentMethod);
               const invoicePaymentLabel = invoicePaymentMethod === 'cash'
                 ? 'ক্যাশ ইনভয়েস'
@@ -326,11 +330,13 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
               return (
               <React.Fragment key={`${type}-${record.id}`}>
               <tr className="border-t border-slate-100">
-                <td className="p-2"><strong>{toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id))}</strong><p className="text-xs text-slate-500">{toBnDate(invoice.date)}</p>{isDamage && <span className="text-[10px] font-bold text-rose-700">ডেমেজ / ফেরত</span>}</td>
+                <td className="p-2"><strong>{toBn(formatInvoiceNumber(isDepotFactoryReturn
+                  ? invoice.damageReturnNo || invoice.invoiceNo || invoice.id
+                  : invoice.invoiceNo || invoice.id))}</strong><p className="text-xs text-slate-500">{toBnDate(invoice.date)}</p>{isDamage && <span className="text-[10px] font-bold text-rose-700">ডেমেজ / ফেরত</span>}{isDepotFactoryReturn && <span className="block text-[10px] font-bold text-rose-700">ড্যামেজ রিটার্ন সিরিয়াল</span>}</td>
                 <td className="p-2 font-semibold text-emerald-800">{invoice.session || 'সেশন নির্ধারিত নয়'}</td>
-                <td className="p-2">{isDamage ? 'ডেমেজ / ফেরত' : invoicePaymentLabel}</td>
-                <td className="p-2">{invoice.dealerName || invoice.dealerId}</td>
-                <td className="p-2">{invoice.officerName || invoice.officerId}</td>
+                <td className="p-2">{isDamage ? 'ডেমেজ / ফেরত' : isDepotFactoryReturn ? 'ডিপো থেকে ফ্যাক্টরিতে ফেরত' : invoicePaymentLabel}</td>
+                <td className="p-2">{isDepotFactoryReturn ? originatingDepot : invoice.dealerName || invoice.dealerId}</td>
+                <td className="p-2">{isDepotFactoryReturn ? '—' : invoice.officerName || invoice.officerId}</td>
                 <td className="p-2 text-right">{isRegularInvoice ? `৳${toBnCurrency(getInvoiceSalesAmount(invoice))}` : '—'}</td>
                 <td className="p-2 text-right text-rose-700">{isReturnInvoice ? `৳${toBnCurrency(getInvoiceSalesAmount(invoice))}` : '—'}</td>
                 <td className="p-2 text-right font-semibold">{isRegularInvoice

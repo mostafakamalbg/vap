@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Invoice, InvoiceSequence, Order } from './models.js';
-import { getNextInvoiceNumber, reserveNextInvoiceNumber } from './invoiceNumbering.js';
+import {
+  getNextDamageReturnNumber,
+  getNextInvoiceNumber,
+  reserveNextDamageReturnNumber,
+  reserveNextInvoiceNumber
+} from './invoiceNumbering.js';
 
 test('invoice numbers start at 3074 per depot, advance independently, and skip occupied numbers', async () => {
   const originalMethods = {
@@ -93,5 +98,90 @@ test('invoice number preview preserves a saved number prefix and padding', async
     assert.equal(nextNumber.invoiceNo, 'INV-002');
   } finally {
     Invoice.find = originalFind;
+  }
+});
+
+test('regular invoice preview ignores dedicated damage return serials', async () => {
+  const originalFind = Invoice.find;
+  Invoice.find = () => ({
+    select: () => ({
+      lean: async () => [{
+        id: 'DR-RNG-0001',
+        invoiceNo: 'DR-RNG-0001',
+        seqNumber: 1,
+        invoiceType: 'depot_factory_return',
+        damageReturnNo: 'DR-RNG-0001'
+      }]
+    })
+  });
+
+  try {
+    const nextNumber = await getNextInvoiceNumber('rangpur');
+    assert.equal(nextNumber.invoiceNo, 'INV-RNG-3074');
+  } finally {
+    Invoice.find = originalFind;
+  }
+});
+
+test('damage return serials are independent and sequential per depot', async () => {
+  const originalMethods = {
+    invoiceFind: Invoice.find,
+    sequenceUpdateOne: InvoiceSequence.updateOne,
+    sequenceFindOneAndUpdate: InvoiceSequence.findOneAndUpdate,
+    invoiceExists: Invoice.exists,
+    orderExists: Order.exists
+  };
+  const savedInvoices = [
+    { depotId: 'rangpur', invoiceType: 'depot_factory_return', damageReturnNo: 'DR-RNG-0004' },
+    { depotId: 'dhaka', invoiceType: 'depot_factory_return', damageReturnNo: 'DR-DHK-0009' },
+    { depotId: 'head-office', invoiceType: 'depot_factory_return', damageReturnNo: 'DR-HOF-0002' }
+  ];
+  const counters = new Map();
+  Invoice.find = (filter) => ({
+    select: () => ({
+      lean: async () => savedInvoices.filter((invoice) => (
+        invoice.invoiceType === filter.invoiceType
+        && (filter.depotId
+          ? invoice.depotId === filter.depotId
+          : invoice.depotId === 'rangpur')
+      ))
+    })
+  });
+  InvoiceSequence.updateOne = async (filter, update) => {
+    if (update.$setOnInsert && !counters.has(filter._id)) {
+      counters.set(filter._id, update.$setOnInsert.sequence);
+    }
+    if (update.$max) {
+      counters.set(filter._id, Math.max(counters.get(filter._id), update.$max.sequence));
+    }
+  };
+  InvoiceSequence.findOneAndUpdate = async (filter, update) => {
+    const sequence = counters.get(filter._id) + update.$inc.sequence;
+    counters.set(filter._id, sequence);
+    return { sequence };
+  };
+  Invoice.exists = async () => null;
+  Order.exists = async () => null;
+
+  try {
+    const rangpurPreview = await getNextDamageReturnNumber('rangpur');
+    const firstRangpur = await reserveNextDamageReturnNumber('rangpur');
+    const secondRangpur = await reserveNextDamageReturnNumber('rangpur');
+    const firstDhaka = await reserveNextDamageReturnNumber('dhaka');
+    const firstHeadOffice = await reserveNextDamageReturnNumber('head-office');
+
+    assert.equal(rangpurPreview.damageReturnNo, 'DR-RNG-0005');
+    assert.equal(firstRangpur.damageReturnNo, 'DR-RNG-0005');
+    assert.equal(secondRangpur.damageReturnNo, 'DR-RNG-0006');
+    assert.equal(firstDhaka.damageReturnNo, 'DR-DHK-0010');
+    assert.equal(firstHeadOffice.damageReturnNo, 'DR-HOF-0003');
+    assert.equal(firstRangpur.depotId, 'rangpur');
+    assert.equal(firstDhaka.depotId, 'dhaka');
+  } finally {
+    Invoice.find = originalMethods.invoiceFind;
+    InvoiceSequence.updateOne = originalMethods.sequenceUpdateOne;
+    InvoiceSequence.findOneAndUpdate = originalMethods.sequenceFindOneAndUpdate;
+    Invoice.exists = originalMethods.invoiceExists;
+    Order.exists = originalMethods.orderExists;
   }
 });

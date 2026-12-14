@@ -8,6 +8,7 @@ import { getItemCartons } from '../../../shared/invoiceCartons';
 import { getInvoiceItemAmounts, getInvoiceSalesAmount, roundCurrency } from '../../../shared/invoiceTotals';
 import { sortInvoiceItems } from '../../../shared/invoiceSorting';
 import { normalizeHotlineNumber } from '../../../shared/companyContact';
+import { resolveRecordDepotId } from '../../../shared/depots';
 import { useAgro } from '../../context/AgroContext';
 import { formatBDNumber } from '../../utils/bengali';
 import CompanyLetterhead from './CompanyLetterhead';
@@ -67,17 +68,25 @@ function isRecord(value) {
 }
 
 export default function InvoicePrintHeader({ invoice: invoiceValue }) {
-  const { dealers: dealerValues, products: productValues } = useAgro();
+  const { dealers: dealerValues, products: productValues, depots } = useAgro();
   const invoice = isRecord(invoiceValue) ? invoiceValue : null;
   if (!invoice) return null;
+  const isDepotFactoryReturn = invoice.invoiceType === 'depot_factory_return';
   const transport = String(invoice.transport || '').trim();
   const transportNumber = String(invoice.transportNumber || '').trim();
-  const transportLabel = transport && transportNumber
-    ? 'পরিবহনের মাধ্যম / নাম্বার:'
-    : 'পরিবহনের মাধ্যম:';
-  const transportValue = transport
-    ? `${transport}${transportNumber ? ` (গাড়ির নং: ${transportNumber})` : ''}`
-    : '—';
+  const transportLabel = isDepotFactoryReturn
+    ? 'কভার্ড ভ্যান / যানবাহন:'
+    : transport && transportNumber
+      ? 'পরিবহনের মাধ্যম / নাম্বার:'
+      : 'পরিবহনের মাধ্যম:';
+  const transportValue = isDepotFactoryReturn
+    ? [
+      transport,
+      transportNumber ? `গাড়ির নং: ${transportNumber}` : ''
+    ].filter(Boolean).join(' • ') || '—'
+    : transport
+      ? `${transport}${transportNumber ? ` (গাড়ির নং: ${transportNumber})` : ''}`
+      : '—';
 
   const dealers = Array.isArray(dealerValues) ? dealerValues.filter(isRecord) : [];
   const products = Array.isArray(productValues) ? productValues.filter(isRecord) : [];
@@ -85,6 +94,9 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
   const dealer = dealers.find((entry) => (
     entry.id === invoice.dealerId
     || formatDealerCode(entry.code || entry.id) === invoiceDealerCode
+  ));
+  const depot = (Array.isArray(depots) ? depots : []).find((entry) => (
+    entry.id === resolveRecordDepotId(invoice)
   ));
   const items = sortInvoiceItems(
     Array.isArray(invoice.items) ? invoice.items.filter(isRecord) : [],
@@ -119,6 +131,9 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
   const isDealerReturn = invoice.invoiceType === 'dealer_return';
   const isFactoryReturn = ['depot_factory_return', 'factory_damage'].includes(invoice.invoiceType);
   const isReturnInvoice = isDealerReturn || isFactoryReturn;
+  const copyLabels = isDepotFactoryReturn
+    ? ['ডিপো কপি', 'ফ্যাক্টরি/অফিস কপি', 'রেকর্ড কপি']
+    : INVOICE_COPY_LABELS;
   const defaultComment = isDealerReturn
     ? 'ডিলারের ফেরত পণ্য সঠিকভাবে বুঝে গ্রহণ করা হলো।'
     : isFactoryReturn
@@ -132,8 +147,10 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
         <CompanyLetterhead className="invoice-print-letterhead" />
         <div className="invoice-session-badge">সেশন: {toBn(invoice.session || LEGACY_INVOICE_SESSION)}</div>
         <h2 className="invoice-title-bar">
-          {invoice.invoiceType === 'depot_factory_return' || invoice.invoiceType === 'factory_damage'
-            ? 'ডিপো থেকে ফ্যাক্টরি/ওয়্যারহাউসে ফেরত'
+          {isDepotFactoryReturn
+            ? 'ডিপো থেকে ফ্যাক্টরিতে/অফিসে (ড্যামেজ/এক্সপায়ারি) ফেরত'
+            : invoice.invoiceType === 'factory_damage'
+              ? 'ডিপো থেকে ফ্যাক্টরি/ওয়্যারহাউসে ফেরত'
             : invoice.invoiceType === 'dealer_return'
               ? 'ডিলার কর্তৃক পণ্য ফেরত'
               : 'ডিলার ইনভয়েস কপি'}
@@ -141,26 +158,40 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
       </header>
 
       <section className="invoice-parties-grid">
-        <div className="invoice-party">
-          <h2>ডিলার তথ্য</h2>
-          <p><strong>ডিলার কোড:</strong> {toBn(formatDealerCode(invoice.dealerCode || invoice.dealerId || '—'))}</p>
-          <p><strong>প্রতিষ্ঠান:</strong> {toBn(invoice.dealerName || dealer?.shopName || '—')}</p>
-          <p><strong>প্রোপাইটর:</strong> {toBn(invoice.dealerProprietor || dealer?.proprietor || '—')}</p>
-          <p><strong>ঠিকানা:</strong> {toBn(invoice.dealerAddress || dealer?.address || dealer?.businessAddress || '—')}</p>
-          <p><strong>মোবাইল:</strong> {toBn(normalizeHotlineNumber(invoice.dealerPhone || dealer?.phone || dealer?.mobile || dealer?.phoneNumber || '—'))}</p>
-        </div>
+        {isDepotFactoryReturn ? (
+          <div className="invoice-party">
+            <h2>ডিপো তথ্য</h2>
+            <p><strong>ডিপো:</strong> {toBn(depot?.name || invoice.depotId || '—')}</p>
+            <p><strong>ড্যামেজ রিটার্ন সিরিয়াল:</strong> {toBn(invoice.damageReturnNo || invoice.invoiceNo || invoice.id || '—')}</p>
+          </div>
+        ) : (
+          <div className="invoice-party">
+            <h2>ডিলার তথ্য</h2>
+            <p><strong>ডিলার কোড:</strong> {toBn(formatDealerCode(invoice.dealerCode || invoice.dealerId || '—'))}</p>
+            <p><strong>প্রতিষ্ঠান:</strong> {toBn(invoice.dealerName || dealer?.shopName || '—')}</p>
+            <p><strong>প্রোপাইটর:</strong> {toBn(invoice.dealerProprietor || dealer?.proprietor || '—')}</p>
+            <p><strong>ঠিকানা:</strong> {toBn(invoice.dealerAddress || dealer?.address || dealer?.businessAddress || '—')}</p>
+            <p><strong>মোবাইল:</strong> {toBn(normalizeHotlineNumber(invoice.dealerPhone || dealer?.phone || dealer?.mobile || dealer?.phoneNumber || '—'))}</p>
+          </div>
+        )}
         <div className="invoice-party invoice-party-invoice">
-          <h2>চালান তথ্য</h2>
+          <h2>{isDepotFactoryReturn ? 'ফেরত তথ্য' : 'চালান তথ্য'}</h2>
           <p><strong>চালান নং:</strong> {toBn(invoice.challanNo || '—')}</p>
-          <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
+          {!isDepotFactoryReturn && (
+            <p><strong>ইনভয়েস নং:</strong> {toBn(formatInvoiceNumber(invoice.invoiceNo || invoice.id || 'সংরক্ষণের পর নির্ধারিত হবে'))}</p>
+          )}
           <p><strong>তারিখ:</strong> {toBnDate(invoice.date)}</p>
-          <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
+          {!isDepotFactoryReturn && (
+            <p className="invoice-officer-code"><strong>অফিসার কোড:</strong> {toBn(formatOfficerCode(invoice.officerCode, invoice.officerDesignation) || invoice.officerId || '—')}</p>
+          )}
           <p><strong>{transportLabel}</strong> {toBn(transportValue)}</p>
         </div>
       </section>
 
       <section className="invoice-table-section">
-        <h2 className="invoice-section-heading">সরবরাহকৃত পণ্য ও পরিমাণের তালিকা</h2>
+        <h2 className="invoice-section-heading">
+          {isDepotFactoryReturn ? 'ফেরত পণ্য ও পরিমাণের তালিকা' : 'সরবরাহকৃত পণ্য ও পরিমাণের তালিকা'}
+        </h2>
         <div className="invoice-table-scroll">
           <table className="invoice-items-table">
             <colgroup>
@@ -267,7 +298,12 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
       <section className="invoice-summary-grid">
         <div className="invoice-notes">
           <h2 className="invoice-section-heading">বিতরণ ও পরিশোধের বিবরণ</h2>
-          <p><strong>চালান মন্তব্য:</strong> {toBn(invoice.deliveryComment || defaultComment)}</p>
+          <p>
+            <strong>{isDepotFactoryReturn ? 'ফেরতের কারণ / মন্তব্য:' : 'চালান মন্তব্য:'}</strong>{' '}
+            {toBn(isDepotFactoryReturn
+              ? invoice.note || invoice.returnReason || 'ড্যামেজ / এক্সপায়ারি পণ্য ফেরত'
+              : invoice.deliveryComment || defaultComment)}
+          </p>
           <p><strong>পরিশোধের মাধ্যম:</strong> {paymentMethod}</p>
           <p><strong>পরিবেশক ঘোষণা:</strong> {toBn(invoice.note || defaultNote)}</p>
         </div>
@@ -285,16 +321,26 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
       </section>
 
       <footer className="invoice-signatures">
-        <div>{isReturnInvoice ? 'ফেরত প্রদানকারী পরিবেশকের স্বাক্ষর ও সিল' : 'পরিবেশকের স্বাক্ষর ও সীল'}</div>
-        <div>সেলস অফিসারের স্বাক্ষর ও তারিখ</div>
-        <div>কোম্পানির পক্ষে লজিস্টিক অফিসারের স্বাক্ষর ও তারিখ</div>
+        {isDepotFactoryReturn ? (
+          <>
+            <div>ডিপো কর্তৃপক্ষের স্বাক্ষর ও সিল</div>
+            <div>ফ্যাক্টরি / অফিসে গ্রহণকারীর স্বাক্ষর ও তারিখ</div>
+            <div>যাচাইকারীর স্বাক্ষর ও তারিখ</div>
+          </>
+        ) : (
+          <>
+            <div>{isReturnInvoice ? 'ফেরত প্রদানকারী পরিবেশকের স্বাক্ষর ও সিল' : 'পরিবেশকের স্বাক্ষর ও সীল'}</div>
+            <div>সেলস অফিসারের স্বাক্ষর ও তারিখ</div>
+            <div>কোম্পানির পক্ষে লজিস্টিক অফিসারের স্বাক্ষর ও তারিখ</div>
+          </>
+        )}
       </footer>
     </article>
   );
 
   return (
     <div className="invoice-print-copies">
-      {INVOICE_COPY_LABELS.map((copyLabel) => React.cloneElement(invoiceSheet, {
+      {copyLabels.map((copyLabel) => React.cloneElement(invoiceSheet, {
         key: copyLabel,
         children: [
           <div key="copy-label" className="invoice-copy-label">{copyLabel}</div>,

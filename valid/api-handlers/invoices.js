@@ -21,7 +21,10 @@ import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
-import { getNextInvoiceNumber } from '../lib/invoiceNumbering.js';
+import {
+  getNextInvoiceNumber,
+  reserveNextDamageReturnNumber
+} from '../lib/invoiceNumbering.js';
 import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import {
   canAccessHeadOfficeStock,
@@ -115,6 +118,7 @@ export function validateInvoice(body, allowMissingId = false) {
 
 export function invoiceValues(body) {
   const isReturn = ['dealer_return', 'depot_factory_return', 'factory_damage'].includes(body.invoiceType);
+  const isDepotFactoryReturn = body.invoiceType === 'depot_factory_return';
   const totals = calculateInvoiceTotals({
     items: body.items,
     invoiceType: body.invoiceType,
@@ -134,16 +138,16 @@ export function invoiceValues(body) {
     challanNo: String(body.challanNo || '').trim().slice(0, 100),
     date: body.date,
     session: normalizeSessionText(body.session),
-    officerId: String(body.officerId || ''),
-    officerCode: String(body.officerCode || ''),
-    officerName: String(body.officerName || ''),
-    officerDesignation: String(body.officerDesignation || ''),
-    dealerId: String(body.dealerId || ''),
-    dealerCode: String(body.dealerCode || ''),
-    dealerName: String(body.dealerName || ''),
-    dealerProprietor: String(body.dealerProprietor || ''),
-    dealerAddress: String(body.dealerAddress || ''),
-    dealerPhone: String(body.dealerPhone || ''),
+    officerId: isDepotFactoryReturn ? '' : String(body.officerId || ''),
+    officerCode: isDepotFactoryReturn ? '' : String(body.officerCode || ''),
+    officerName: isDepotFactoryReturn ? '' : String(body.officerName || ''),
+    officerDesignation: isDepotFactoryReturn ? '' : String(body.officerDesignation || ''),
+    dealerId: isDepotFactoryReturn ? '' : String(body.dealerId || ''),
+    dealerCode: isDepotFactoryReturn ? '' : String(body.dealerCode || ''),
+    dealerName: isDepotFactoryReturn ? '' : String(body.dealerName || ''),
+    dealerProprietor: isDepotFactoryReturn ? '' : String(body.dealerProprietor || ''),
+    dealerAddress: isDepotFactoryReturn ? '' : String(body.dealerAddress || ''),
+    dealerPhone: isDepotFactoryReturn ? '' : String(body.dealerPhone || ''),
     items,
     totalCartons: roundCurrency(items.reduce((sum, item) => sum + getItemCartons(item), 0)),
     subtotal,
@@ -163,7 +167,12 @@ export function invoiceValues(body) {
     paymentMethod,
     transport: String(body.transport || ''),
     transportNumber: String(body.transportNumber || '').trim().slice(0, 100),
-    note: String(body.note || '').slice(0, 1000)
+    note: String(body.note || '').slice(0, 1000),
+    ...(isDepotFactoryReturn ? {
+      returnReason: String(body.returnReason || '').slice(0, 1000),
+      damageReturnNo: String(body.damageReturnNo || '').trim(),
+      damageReturnSeqNumber: Number(body.damageReturnSeqNumber) || 0
+    } : {})
   };
 }
 
@@ -510,11 +519,19 @@ export default async function handler(req, res) {
     if (req.method === 'POST') {
       let invoice;
       await withTransactionFallback(async (session) => {
-        const number = await getNextInvoiceNumber(values.depotId, session);
+        const number = values.invoiceType === 'depot_factory_return'
+          ? await reserveNextDamageReturnNumber(values.depotId)
+          : await getNextInvoiceNumber(values.depotId, session);
         values.id = number.id;
         values.invoiceNo = number.invoiceNo;
         values.depotCode = number.depotCode;
-        values.seqNumber = number.seqNumber;
+        if (values.invoiceType === 'depot_factory_return') {
+          values.seqNumber = 0;
+          values.damageReturnNo = number.damageReturnNo;
+          values.damageReturnSeqNumber = number.damageReturnSeqNumber;
+        } else {
+          values.seqNumber = number.seqNumber;
+        }
 
         let duplicateQuery = Invoice.findOne({
           $or: [{ id: values.id }, { invoiceNo: values.invoiceNo }]

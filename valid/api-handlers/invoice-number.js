@@ -1,6 +1,9 @@
 import dbConnect from '../lib/mongodb.js';
 import { authorize } from '../lib/auth.js';
-import { getNextInvoiceNumber } from '../lib/invoiceNumbering.js';
+import {
+  getNextDamageReturnNumber,
+  getNextInvoiceNumber
+} from '../lib/invoiceNumbering.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
@@ -27,7 +30,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const number = await getNextInvoiceNumber(depotId);
+    const number = req.body?.invoiceType === 'depot_factory_return'
+      ? await getNextDamageReturnNumber(depotId)
+      : await getNextInvoiceNumber(depotId);
     return res.status(200).json(number);
   } catch (error) {
     console.error('Invoice number preview failed:', error);

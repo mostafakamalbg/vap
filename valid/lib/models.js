@@ -141,6 +141,8 @@ const invoiceSchema = new Schema({
   netPayable: { type: Number, default: 0 },
   paymentMethod: { type: String, default: 'credit' },
   seqNumber: { type: Number, default: 0 },
+  damageReturnNo: { type: String },
+  damageReturnSeqNumber: { type: Number, min: 0 },
   transport: { type: String, default: '' },
   transportNumber: { type: String, default: '', maxlength: 100 },
   note: { type: String, default: '' },

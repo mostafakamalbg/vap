@@ -34,6 +34,8 @@ test('invoice values preserve transport mode and optional vehicle number', () =>
 
   assert.equal(values.transport, 'ট্রাক');
   assert.equal(values.transportNumber, 'ঢাকা-মেট্রো-ট-১১-১২৩৪');
+  assert.equal('damageReturnNo' in values, false);
+  assert.equal('damageReturnSeqNumber' in values, false);
 });
 
 test('invoice values remain compatible with saved invoices without a vehicle number', () => {
@@ -44,4 +46,38 @@ test('invoice values remain compatible with saved invoices without a vehicle num
 
   assert.equal(values.transport, 'অটো');
   assert.equal(values.transportNumber, '');
+});
+
+test('depot factory returns exclude officer and dealer data while preserving vehicle and reason details', () => {
+  const values = invoiceValues({
+    ...invoiceWithoutNumber,
+    invoiceType: 'depot_factory_return',
+    officerId: 'SO-01',
+    officerCode: 'SO-01',
+    officerName: 'অফিসার',
+    dealerId: 'DL-01',
+    dealerCode: 'DL-01',
+    dealerName: 'ডিলার',
+    transport: 'কাভার্ড ভ্যান',
+    transportNumber: 'ঢাকা-মেট্রো-ট-১১-১২৩৪',
+    note: 'মেয়াদ উত্তীর্ণ',
+    returnReason: 'ড্যামেজ / এক্সপায়ারি ফেরত'
+  });
+
+  assert.equal(validateInvoice({
+    ...invoiceWithoutNumber,
+    invoiceType: 'depot_factory_return',
+    officerId: '',
+    dealerId: ''
+  }, true), '');
+  assert.equal(values.officerId, '');
+  assert.equal(values.officerCode, '');
+  assert.equal(values.officerName, '');
+  assert.equal(values.dealerId, '');
+  assert.equal(values.dealerCode, '');
+  assert.equal(values.dealerName, '');
+  assert.equal(values.transport, 'কাভার্ড ভ্যান');
+  assert.equal(values.transportNumber, 'ঢাকা-মেট্রো-ট-১১-১২৩৪');
+  assert.equal(values.note, 'মেয়াদ উত্তীর্ণ');
+  assert.equal(values.returnReason, 'ড্যামেজ / এক্সপায়ারি ফেরত');
 });
