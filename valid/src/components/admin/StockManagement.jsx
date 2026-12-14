@@ -32,6 +32,40 @@ import { formatBDNumber } from '../../utils/bengali';
 
 const MINIMUM_STOCK_LEVEL = 20;
 
+function getOfficerDisplayName(officer) {
+  return String(
+    officer?.name
+    || officer?.officerName
+    || officer?.fullName
+    || ''
+  ).trim();
+}
+
+function getOfficerDepotIds(officer) {
+  const depotValues = [
+    officer?.depotId,
+    officer?.assignedDepotId,
+    officer?.primaryDepotId,
+    officer?.logisticDepotId,
+    ...(Array.isArray(officer?.depotIds) ? officer.depotIds : [])
+  ];
+  if (officer?.depot && typeof officer.depot === 'object') {
+    depotValues.push(officer.depot.id, officer.depot.depotId);
+  } else if (typeof officer?.depot === 'string') {
+    depotValues.push(officer.depot);
+  }
+  return [...new Set(depotValues
+    .flatMap((value) => typeof value === 'string' ? value.split(',') : [value])
+    .map((value) => String(value || '').trim())
+    .filter(Boolean))];
+}
+
+function isLogisticOfficer(officer) {
+  const role = String(officer?.role || officer?.designation || '').trim();
+  return role === LOGISTIC_OFFICER_ROLE
+    || /logistic|logistics|লজিস্টিক|লজিষ্টিক/i.test(role);
+}
+
 function getStockInRows(products, previousRows = []) {
   return sortProductsByCode(products).flatMap((product) => (product.variants || []).map((variant) => {
     const previous = previousRows.find((row) => row.productId === product.id && row.sku === variant.sku);
@@ -57,12 +91,12 @@ const createStockInForm = () => {
   const today = new Date().toISOString().slice(0, 10);
   return {
     date: today,
-    source: 'কারখানা হতে প্রাপ্ত (বগুড়া কেন্দ্রীয় প্ল্যান্ট)',
+    source: 'বগুড়া কারখানা হতে',
     batchNo: `BAT-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`,
     challanNo: '',
     mfgDate: today,
     expDate: '',
-    receivedBy: 'গোডাউন ইনচার্জ, নিশিন্দারা বগুড়া',
+    receivedBy: '',
     note: ''
   };
 };
@@ -94,7 +128,8 @@ export default function StockManagement({
     currentUser,
     selectedDepotId,
     depots,
-    selectDepot
+    selectDepot,
+    officers
   } = useAgro();
   const canManageProducts = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
@@ -124,6 +159,42 @@ export default function StockManagement({
 
   // Stock In Form State
   const [stockInForm, setStockInForm] = useState(createStockInForm);
+
+  const logisticOfficers = (Array.isArray(officers) ? officers : [])
+    .filter(isLogisticOfficer);
+  const depotLogisticOfficers = logisticOfficers.filter((officer) => (
+    getOfficerDepotIds(officer).includes(String(selectedDepotId || '').trim())
+  ));
+  const receiverSuggestions = depotLogisticOfficers.length > 0
+    ? depotLogisticOfficers
+    : logisticOfficers;
+  const receiverNames = [...new Set(receiverSuggestions
+    .map(getOfficerDisplayName)
+    .filter(Boolean))];
+  if (
+    isLogisticOfficer(currentUser)
+    && getOfficerDisplayName({
+      name: currentUser.name,
+      ...currentUser
+    })
+  ) {
+    receiverNames.push(getOfficerDisplayName({
+      name: currentUser.name,
+      ...currentUser
+    }));
+  }
+  const uniqueReceiverNames = [...new Set(receiverNames)];
+
+  useEffect(() => {
+    if (depotLogisticOfficers.length !== 1) return;
+    const receiverName = getOfficerDisplayName(depotLogisticOfficers[0]);
+    if (!receiverName) return;
+    setStockInForm((previous) => (
+      previous.receivedBy === receiverName
+        ? previous
+        : { ...previous, receivedBy: receiverName }
+    ));
+  }, [selectedDepotId, officers]);
 
   // Brand New Product Form State
   const [newProdForm, setNewProdForm] = useState({
@@ -847,14 +918,21 @@ export default function StockManagement({
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">রিসিভ করেছেন (গোডাউন ইনচার্জ)</label>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">রিসিভ কারক (লজিস্টিক অফিসার)</label>
                 <input
                   type="text"
+                  list="stock-in-logistic-officers"
                   value={stockInForm.receivedBy}
                   onChange={(e) => setStockInForm({ ...stockInForm, receivedBy: e.target.value })}
+                  placeholder="লজিস্টিক অফিসারের নাম নির্বাচন/লিখুন"
                   className="w-full bg-slate-50 border border-slate-300 rounded-lg px-3 py-2 text-sm"
                   required
                 />
+                <datalist id="stock-in-logistic-officers">
+                  {uniqueReceiverNames.map((receiverName) => (
+                    <option key={receiverName} value={receiverName} />
+                  ))}
+                </datalist>
               </div>
             </div>
 

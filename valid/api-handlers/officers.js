@@ -34,10 +34,9 @@ export default async function handler(req, res) {
       getOfficerDirectoryRecords(),
       SalesOfficer.find({}).sort({ slNo: 1 }).lean(),
       User.find({
-        role: { $regex: HIERARCHY_ROLE_REGEX },
         status: { $regex: ACTIVE_USER_STATUS_REGEX }
       })
-        .select('name role officerId officerCode phone territory asmId rsmId')
+        .select('name role officerId officerCode phone territory depotId assignedDepotId primaryDepotId logisticDepotId depotIds depot asmId rsmId')
         .lean()
     ]);
 
@@ -53,7 +52,10 @@ export default async function handler(req, res) {
         phone: record.mobileNo,
         mobileNo: record.mobileNo
       })),
-      ...users.filter((record) => !isRemovedOfficerRosterEntry({
+      ...users.filter((record) => (
+        normalizeRole(record.role) === LOGISTIC_OFFICER_ROLE
+        || HIERARCHY_ROLE_REGEX.test(normalizeRole(record.role))
+      )).filter((record) => !isRemovedOfficerRosterEntry({
         ...record,
         designation: normalizeRole(record.role)
       })).map((record) => ({
@@ -68,6 +70,12 @@ export default async function handler(req, res) {
         role: normalizeRole(record.role),
         asmId: record.asmId ? String(record.asmId) : '',
         rsmId: record.rsmId ? String(record.rsmId) : '',
+        depotId: record.depotId || '',
+        assignedDepotId: record.assignedDepotId || '',
+        primaryDepotId: record.primaryDepotId || '',
+        logisticDepotId: record.logisticDepotId || '',
+        depotIds: Array.isArray(record.depotIds) ? record.depotIds : [],
+        depot: record.depot || '',
         userId: String(record._id),
         hierarchyUserId: String(record._id)
       }))
