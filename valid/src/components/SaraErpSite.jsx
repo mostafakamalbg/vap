@@ -23,7 +23,7 @@ function Logo({ src, className = "h-8 w-auto", alt = "SARA ERP" }) {
     <img
       src={src}
       alt={alt}
-      className={className}
+      className={`${className} object-contain`}
       onError={(event) => {
         if (event.currentTarget.src.endsWith("/logos/sara-erp-logo.jpg")) {
           event.currentTarget.src = "/logos/sara-erp-logo.png";
@@ -92,12 +92,12 @@ export default function SaraErpSite({
   const textPageHeading = (bn, en) => isBn ? bn : en;
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans text-slate-900">
+    <div className="sara-public-site min-h-screen bg-slate-50 font-sans text-slate-900">
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex min-h-14 max-w-7xl items-center gap-2 px-3 py-2 sm:px-4">
-          <button type="button" onClick={() => navigate("home")} className="mr-1 flex shrink-0 items-center gap-2 rounded-lg text-left">
-            <span className="grid h-9 w-24 place-items-center rounded-lg border border-slate-200 bg-slate-50 px-1.5">
-              <Logo src={logoSrc} className="h-8 w-auto max-w-22 object-contain" />
+          <button type="button" onClick={() => navigate("home")} className="mr-1 flex shrink-0 items-center gap-2.5 rounded-lg text-left">
+            <span className="grid h-10 w-28 place-items-center rounded-xl border border-slate-200 bg-white px-2 shadow-sm">
+              <Logo src={logoSrc} className="h-9 w-auto max-w-24" />
             </span>
             <span className="hidden text-sm font-black leading-tight text-slate-900 lg:block">
               SARA ERP
@@ -122,19 +122,19 @@ export default function SaraErpSite({
 
           <div className="ml-auto flex items-center gap-1.5">
             {typeof onOpenTenantLogin === "function" && (
-              <button type="button" onClick={onOpenTenantLogin} className="hidden rounded-md border border-slate-300 px-2.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 sm:block">
+              <button type="button" onClick={onOpenTenantLogin} className="sara-secondary-button hidden rounded-lg px-3 py-2 text-xs font-black sm:block">
                 {isBn ? "বিজনেস লগইন" : "Business Login"}
               </button>
             )}
             {typeof onOpenPortalLogin === "function" && (
-              <button type="button" onClick={onOpenPortalLogin} className="hidden rounded-md bg-emerald-700 px-2.5 py-2 text-xs font-bold text-white hover:bg-emerald-800 sm:block">
+              <button type="button" onClick={onOpenPortalLogin} className="sara-primary-button hidden rounded-lg px-3 py-2 text-xs font-black sm:block">
                 {isBn ? "পোর্টাল" : "Portal"}
               </button>
             )}
             <button
               type="button"
               onClick={() => setLang(isBn ? "en" : "bn")}
-              className="ml-auto shrink-0 rounded-md border border-slate-300 px-2.5 py-2 text-xs font-black text-slate-800 hover:bg-slate-100"
+              className="ml-auto shrink-0 rounded-full border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-800 shadow-sm hover:border-emerald-500 hover:text-emerald-700"
             >
               {isBn ? "English" : "বাংলা"}
             </button>
@@ -147,7 +147,7 @@ export default function SaraErpSite({
               key={id}
               type="button"
               onClick={() => navigate(id)}
-              className={`shrink-0 rounded-md px-2.5 py-1.5 text-xs font-bold ${
+              className={`shrink-0 rounded-lg px-3 py-2 text-xs font-black ${
                 page === id ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-700"
               }`}
             >
@@ -157,16 +157,16 @@ export default function SaraErpSite({
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-3 py-6 sm:px-4 md:space-y-8 md:py-8">
+      <main className="mx-auto max-w-7xl px-3 py-5 sm:px-4 md:py-7">
         {page === "home" && (
           <div className="space-y-6 md:space-y-8">
-            <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
+            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
               <div className="grid items-center gap-4 md:grid-cols-12 md:gap-6">
                 <div className="space-y-3 md:col-span-8">
-                  <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-black text-emerald-800">
+                  <span className="inline-block rounded-full border border-emerald-100 bg-gradient-to-r from-emerald-50 via-blue-50 to-violet-50 px-3 py-1 text-xs font-black text-emerald-800">
                     {isBn ? "৭টি মূল খাত • ৩৫টি ইন্ডাস্ট্রি মডিউল" : "7 Core Sectors • 35 Industry Modules"}
                   </span>
-                  <h1 className="text-2xl font-black leading-tight md:text-3xl">
+                  <h1 className="sara-accent-heading text-3xl font-black leading-tight md:text-4xl">
                     {textPageHeading("সব ব্যবসার হিসাব, স্টক ও অপারেশন এক প্ল্যাটফর্মে", "Accounting, stock and operations in one platform")}
                   </h1>
                   <p className="max-w-3xl text-sm leading-6 text-slate-600">
@@ -175,10 +175,10 @@ export default function SaraErpSite({
                       : "Secure tenant isolation, transactions, cashbook, bank, ledger, P&L, balance sheet and industry dashboards."}
                   </p>
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => navigate("solutions")} className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-black text-white hover:bg-slate-800">
+                    <button type="button" onClick={() => navigate("solutions")} className="sara-primary-button rounded-lg px-4 py-2.5 text-sm font-black">
                       {isBn ? "সমাধান দেখুন" : "Explore Solutions"}
                     </button>
-                    <button type="button" onClick={() => navigate("demo-pricing")} className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-black text-slate-800 hover:bg-slate-50">
+                    <button type="button" onClick={() => navigate("demo-pricing")} className="sara-secondary-button rounded-lg px-4 py-2.5 text-sm font-black">
                       {isBn ? "ডেমো ও প্যাকেজ" : "Demo & Pricing"}
                     </button>
                   </div>
@@ -202,7 +202,7 @@ export default function SaraErpSite({
                     key={category.id}
                     type="button"
                     onClick={() => { setSelectedCategory(category.id); navigate("solutions"); }}
-                    className="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:border-emerald-400 hover:shadow-sm"
+                    className="sara-card rounded-xl border border-slate-200 bg-white p-4 text-left"
                   >
                     <span className="text-[11px] font-black text-emerald-700">
                       {isBn ? `ক্যাটাগরি ০${category.order}` : `CATEGORY 0${category.order}`}
@@ -239,7 +239,7 @@ export default function SaraErpSite({
 
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {filteredModules.map((module) => (
-                <button key={module.slug} type="button" onClick={() => navigate("category", module.slug)} className="rounded-xl border border-slate-200 bg-white p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-sm">
+                <button key={module.slug} type="button" onClick={() => navigate("category", module.slug)} className="sara-card rounded-xl border border-slate-200 bg-white p-4 text-left">
                   <div className="flex items-start justify-between gap-3">
                     <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-black text-slate-600">#{module.number}</span>
                     <span className="text-right text-[10px] font-bold text-emerald-700">{module.demoLabel}</span>
@@ -321,8 +321,8 @@ export default function SaraErpSite({
 
                 {section === "login" && (
                   <div className="mt-3 flex flex-wrap gap-2">
-                    {typeof onOpenTenantLogin === "function" && <button type="button" onClick={onOpenTenantLogin} className="rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-black text-white">{isBn ? "ডেমো বিজনেস লগইন" : "Demo Business Login"}</button>}
-                    {typeof onOpenPortalLogin === "function" && <button type="button" onClick={onOpenPortalLogin} className="rounded-lg border border-slate-300 px-4 py-2.5 text-xs font-black text-slate-800">{isBn ? "প্ল্যাটফর্ম পোর্টাল" : "Platform Portal"}</button>}
+                    {typeof onOpenTenantLogin === "function" && <button type="button" onClick={onOpenTenantLogin} className="sara-primary-button rounded-lg px-4 py-2.5 text-xs font-black">{isBn ? "ডেমো বিজনেস লগইন" : "Demo Business Login"}</button>}
+                    {typeof onOpenPortalLogin === "function" && <button type="button" onClick={onOpenPortalLogin} className="sara-secondary-button rounded-lg px-4 py-2.5 text-xs font-black">{isBn ? "প্ল্যাটফর্ম পোর্টাল" : "Platform Portal"}</button>}
                   </div>
                 )}
 
@@ -369,7 +369,7 @@ export default function SaraErpSite({
                   <p className="text-sm font-black">{isBn ? plan.tierBn : plan.tierEn}</p>
                   <p className="mt-2 text-xl font-black text-emerald-700">{isBn ? plan.priceBn : plan.priceEn}</p>
                   <p className="mt-2 text-xs leading-5 text-slate-600">{isBn ? plan.noteBn : plan.noteEn}</p>
-                  <button type="button" onClick={() => navigate("contact")} className="mt-4 w-full rounded-lg bg-slate-900 px-3 py-2.5 text-xs font-black text-white">{isBn ? "যোগাযোগ করুন" : "Contact Us"}</button>
+                  <button type="button" onClick={() => navigate("contact")} className="sara-primary-button mt-4 w-full rounded-lg px-3 py-2.5 text-xs font-black">{isBn ? "যোগাযোগ করুন" : "Contact Us"}</button>
                 </article>
               ))}
             </section>
@@ -412,7 +412,7 @@ export default function SaraErpSite({
                   <input required type="tel" value={lead.phone} onChange={(event) => setLead({ ...lead, phone: event.target.value })} placeholder={isBn ? "মোবাইল নম্বর *" : "Phone number *"} className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
                   <input type="email" value={lead.email} onChange={(event) => setLead({ ...lead, email: event.target.value })} placeholder={isBn ? "ইমেইল" : "Email"} className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm" />
                   <textarea rows="4" value={lead.message} onChange={(event) => setLead({ ...lead, message: event.target.value })} placeholder={isBn ? "প্রয়োজন লিখুন..." : "Describe your requirements..."} className="rounded-lg border border-slate-300 px-3 py-2.5 text-sm sm:col-span-2" />
-                  <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-black text-white sm:col-span-2">{isBn ? "বার্তা পাঠান" : "Send Message"}</button>
+                  <button type="submit" className="sara-primary-button rounded-lg px-4 py-2.5 text-sm font-black sm:col-span-2">{isBn ? "বার্তা পাঠান" : "Send Message"}</button>
                 </form>
               )}
             </section>

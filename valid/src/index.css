@@ -37,14 +37,14 @@
 
 html,
 body {
-  font-family: 'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', sans-serif;
 }
 
 button,
 input,
 select,
 textarea {
-  font-family: 'Nirmala UI', 'Noto Sans Bengali', sans-serif;
+  font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Nirmala UI', sans-serif;
 }
 
 body {
@@ -53,6 +53,78 @@ body {
   min-height: 100vh;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+.sara-primary-button {
+  border: 1px solid transparent;
+  background: linear-gradient(135deg, #0f766e 0%, #059669 52%, #2563eb 100%);
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(5, 150, 105, 0.18), inset 0 1px rgba(255, 255, 255, 0.2);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+
+.sara-primary-button:hover {
+  filter: brightness(1.04) saturate(1.05);
+  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22), inset 0 1px rgba(255, 255, 255, 0.26);
+  transform: translateY(-1px);
+}
+
+.sara-primary-button:active {
+  transform: translateY(0);
+  box-shadow: 0 4px 10px rgba(5, 150, 105, 0.16);
+}
+
+.sara-secondary-button {
+  border: 1px solid #cbd5e1;
+  background: linear-gradient(180deg, #fff 0%, #f8fafc 100%);
+  color: #0f172a;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.sara-secondary-button:hover {
+  border-color: #10b981;
+  box-shadow: 0 7px 16px rgba(16, 185, 129, 0.12);
+  transform: translateY(-1px);
+}
+
+.sara-card {
+  box-shadow: 0 5px 16px rgba(15, 23, 42, 0.055);
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.sara-card:hover {
+  border-color: #86efac;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+  transform: translateY(-2px);
+}
+
+.sara-accent-heading {
+  background: linear-gradient(90deg, #0f766e 0%, #2563eb 55%, #7c3aed 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+.sara-public-site {
+  overflow-x: hidden;
+}
+
+.sara-public-site p,
+.sara-public-site li,
+.sara-public-site input,
+.sara-public-site textarea {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.sara-public-site h1 {
+  letter-spacing: -0.02em;
+}
+
+.sara-public-site h2,
+.sara-public-site h3 {
+  letter-spacing: -0.01em;
 }
 
 @media (max-width: 640px) {
