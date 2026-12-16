@@ -84,6 +84,13 @@ export function getApiErrorResponse(error) {
   return { statusCode: 500, message: 'A server error occurred.' };
 }
 
+export function isAuthRouteAvailableOnHost(authRoute, isPlatformHost) {
+  const isPlatformAuthRoute = ['portal-login', 'portal-me'].includes(authRoute);
+  return isPlatformHost
+    ? isPlatformAuthRoute || authRoute === 'me'
+    : !isPlatformAuthRoute;
+}
+
 function requestPath(value) {
   if (typeof value !== 'string' || !value) return '';
   const absolutePath = value.match(/^https?:\/\/[^/]+([^?#]*)/i);
@@ -149,11 +156,7 @@ export default async function handler(req, res) {
     }
     if (route === 'auth' || route.startsWith('auth/')) {
       const authRoute = route.slice('auth/'.length);
-      const portalAuthRoute = ['portal-login', 'portal-me'].includes(authRoute);
-      if (isMainAppHost(requestHost) && !portalAuthRoute) {
-        return res.status(404).json({ error: 'Not Found' });
-      }
-      if (!isMainAppHost(requestHost) && portalAuthRoute) {
+      if (!isAuthRouteAvailableOnHost(authRoute, isMainAppHost(requestHost))) {
         return res.status(404).json({ error: 'Not Found' });
       }
       if (authRoute) req.query = { ...req.query, route: authRoute };

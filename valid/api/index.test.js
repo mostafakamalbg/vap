@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import handler, { getApiErrorResponse } from './index.js';
+import handler, { getApiErrorResponse, isAuthRouteAvailableOnHost } from './index.js';
 import { isMongoUnavailableError, MongoConnectionError } from '../lib/mongodb.js';
 
 test('API route errors always include a JSON error message', async () => {
@@ -65,6 +65,14 @@ test('database load handlers can recognize query-time Mongo network failures', (
   assert.equal(isMongoUnavailableError(new MongoConnectionError(new Error('offline'))), true);
   assert.equal(isMongoUnavailableError({ name: 'MongoNetworkTimeoutError' }), true);
   assert.equal(isMongoUnavailableError({ name: 'ValidationError' }), false);
+});
+
+test('session check is available on platform host without enabling tenant login there', () => {
+  assert.equal(isAuthRouteAvailableOnHost('me', true), true);
+  assert.equal(isAuthRouteAvailableOnHost('portal-me', true), true);
+  assert.equal(isAuthRouteAvailableOnHost('login', true), false);
+  assert.equal(isAuthRouteAvailableOnHost('me', false), true);
+  assert.equal(isAuthRouteAvailableOnHost('portal-me', false), false);
 });
 
 test('API handler maps invalid Mongo identifiers to a client error', () => {
