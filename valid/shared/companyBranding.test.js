@@ -5,7 +5,7 @@ import { getCompanyBranding } from './companyBranding.js';
 test('company branding safely falls back for null or missing company state', () => {
   for (const company of [null, undefined]) {
     const branding = getCompanyBranding(company);
-    assert.equal(branding.name, 'Agro ERP Portal');
+    assert.equal(branding.name, 'Sara ERP Business Management');
     assert.equal(branding.secondaryName, '');
     assert.equal(branding.isDefaultCompany, false);
   }
@@ -39,7 +39,7 @@ test('company branding preserves the Valid Agro default and supports tenant fiel
   assert.equal(customWithoutContact.hotlineAddress, '');
 
   const unidentifiedTenant = getCompanyBranding({ companyId: 'new-company' });
-  assert.equal(unidentifiedTenant.name, 'Agro ERP Portal');
+  assert.equal(unidentifiedTenant.name, 'Sara ERP Business Management');
   assert.equal(unidentifiedTenant.isDefaultCompany, false);
   assert.equal(unidentifiedTenant.address, '');
 });

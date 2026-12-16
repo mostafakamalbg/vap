@@ -6,6 +6,7 @@ import {
 
 export const DEFAULT_COMPANY_NAME = 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড';
 export const DEFAULT_COMPANY_SECONDARY_NAME = 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ';
+export const PORTAL_NAME = import.meta.env?.VITE_PORTAL_NAME?.trim() || 'Sara ERP Business Management';
 
 export function getCompanyBranding(company) {
   const companyData = company && typeof company === 'object' ? company : null;
@@ -13,7 +14,7 @@ export function getCompanyBranding(company) {
   const isDefaultCompany = Boolean(companyData)
     && (companyId ? companyId === 'valid-agro' : !String(companyData?.companyName || '').trim());
   const name = String(
-    companyData?.companyName || (isDefaultCompany ? DEFAULT_COMPANY_NAME : 'Agro ERP Portal')
+    companyData?.companyName || (isDefaultCompany ? DEFAULT_COMPANY_NAME : PORTAL_NAME)
   ).trim();
   return {
     name,

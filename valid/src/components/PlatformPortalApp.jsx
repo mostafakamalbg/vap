@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Building2, LoaderCircle, LogIn, LogOut, ShieldCheck } from 'lucide-react';
 import PortalCompanyManagement from './admin/PortalCompanyManagement';
 import { readJsonResponse } from '../utils/api';
+import { PORTAL_NAME } from '../../shared/companyBranding';
 
 export default function PlatformPortalApp() {
   const [user, setUser] = useState(null);
@@ -88,7 +89,9 @@ export default function PlatformPortalApp() {
   };
 
   useEffect(() => {
-    document.title = user ? 'Company & Domain Management | Platform Admin' : 'Developer Portal Login';
+    document.title = user
+      ? `Company & Domain Management | ${PORTAL_NAME}`
+      : `Developer Portal Login | ${PORTAL_NAME}`;
   }, [user]);
 
   if (!authResolved && !user) {
@@ -120,7 +123,8 @@ export default function PlatformPortalApp() {
             </span>
             <div>
               <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Developer / Platform</p>
-              <h1 className="text-xl font-black text-slate-900">Platform Admin Login</h1>
+              <h1 className="text-xl font-black text-slate-900">{PORTAL_NAME}</h1>
+              <p className="text-xs text-slate-600">Platform Admin Login</p>
               <p className="text-xs text-slate-500">Valid Agro tenant data থেকে পৃথক প্ল্যাটফর্ম অ্যাক্সেস</p>
             </div>
           </div>
@@ -163,7 +167,8 @@ export default function PlatformPortalApp() {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800"><Building2 className="h-5 w-5" /></span>
             <div className="min-w-0">
               <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Developer / Platform</p>
-              <h1 className="truncate font-black text-slate-900">Company & Domain Management</h1>
+              <h1 className="truncate font-black text-slate-900">{PORTAL_NAME}</h1>
+              <p className="truncate text-xs font-semibold text-slate-600">Company & Domain Management</p>
               <p className="truncate text-xs text-slate-500">{user.email}</p>
             </div>
           </div>

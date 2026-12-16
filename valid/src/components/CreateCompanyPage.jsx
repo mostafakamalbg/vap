@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Building2 } from 'lucide-react';
 import { useAgro } from '../context/AgroContext';
+import { PORTAL_NAME } from '../../shared/companyBranding';
 
 export default function CreateCompanyPage({ onNavigate, onLoginSuccess }) {
   const { createCompany } = useAgro();
@@ -48,7 +49,7 @@ export default function CreateCompanyPage({ onNavigate, onLoginSuccess }) {
             <Building2 className="h-6 w-6" />
           </span>
           <div>
-            <h1 className="text-xl font-black text-slate-900">Agro ERP Portal</h1>
+            <h1 className="text-xl font-black text-slate-900">{PORTAL_NAME}</h1>
             <p className="text-xs text-slate-500">নতুন কোম্পানি তৈরি করুন</p>
           </div>
         </div>
