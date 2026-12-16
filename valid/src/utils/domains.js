@@ -1,4 +1,4 @@
-const configuredPortalHost = String(import.meta.env.VITE_MAIN_APP_DOMAIN || 'agro-erp-portal.vercel.app')
+const configuredPortalHost = String(import.meta.env?.VITE_MAIN_APP_DOMAIN || 'agro-erp-portal.vercel.app')
   .trim()
   .toLowerCase()
   .replace(/^https?:\/\//, '')
@@ -6,5 +6,6 @@ const configuredPortalHost = String(import.meta.env.VITE_MAIN_APP_DOMAIN || 'agr
   .split(':')[0];
 
 export function isPlatformPortalHost(hostname = window.location.hostname) {
-  return String(hostname || '').trim().toLowerCase().replace(/\.$/, '') === configuredPortalHost;
+  const normalizedHost = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  return normalizedHost === configuredPortalHost || normalizedHost === 'saraerp.vercel.app';
 }
