@@ -36,7 +36,7 @@ function Logo({ src, className = "h-8 w-auto", alt = "SARA ERP" }) {
 }
 
 export default function SaraErpSite({
-  logoSrc = "/logos/sara-erp-logo.jpg",
+  logoSrc = "/logos/sara-erp-logo.png",
   onOpenPortalLogin,
   onOpenTenantLogin,
 }) {
@@ -159,43 +159,128 @@ export default function SaraErpSite({
 
       <main className="mx-auto max-w-7xl px-3 py-5 sm:px-4 md:py-7">
         {page === "home" && (
-          <div className="space-y-6 md:space-y-8">
-            <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:p-6">
-              <div className="grid items-center gap-4 md:grid-cols-12 md:gap-6">
-                <div className="space-y-3 md:col-span-8">
-                  <span className="inline-block rounded-full border border-emerald-100 bg-gradient-to-r from-emerald-50 via-blue-50 to-violet-50 px-3 py-1 text-xs font-black text-emerald-800">
-                    {isBn ? "৭টি মূল খাত • ৩৫টি ইন্ডাস্ট্রি মডিউল" : "7 Core Sectors • 35 Industry Modules"}
-                  </span>
-                  <h1 className="sara-accent-heading text-3xl font-black leading-tight md:text-4xl">
-                    {textPageHeading("সব ব্যবসার হিসাব, স্টক ও অপারেশন এক প্ল্যাটফর্মে", "Accounting, stock and operations in one platform")}
+          <div className="space-y-7 md:space-y-9">
+            <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-emerald-950 to-blue-950 px-5 py-8 text-white shadow-xl md:px-8 md:py-10">
+              <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
+              <div className="pointer-events-none absolute -bottom-28 left-1/3 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl" />
+              <div className="relative grid items-center gap-7 lg:grid-cols-[1.05fr_.95fr]">
+                <div>
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-bold text-emerald-100">
+                    <span className="h-2 w-2 rounded-full bg-lime-300" />
+                    {isBn ? "বাংলাদেশের ব্যবসার জন্য SARA ERP" : "SARA ERP for businesses in Bangladesh"}
+                  </div>
+                  <h1 className="mt-4 max-w-2xl text-3xl font-black leading-tight tracking-tight md:text-5xl">
+                    {textPageHeading("হিসাব থেকে অপারেশন — সব এক ERP প্ল্যাটফর্মে", "One ERP platform for finance and operations")}
                   </h1>
-                  <p className="max-w-3xl text-sm leading-6 text-slate-600">
+                  <p className="mt-4 max-w-xl text-sm leading-7 text-slate-200 md:text-base">
                     {isBn
-                      ? "নিরাপদ ডেটা আইসোলেশন, লেনদেন, ক্যাশবুক, ব্যাংক, লেজার, লাভ-ক্ষতি, ব্যালেন্স শিট এবং খাতভিত্তিক ড্যাশবোর্ড।"
-                      : "Secure tenant isolation, transactions, cashbook, bank, ledger, P&L, balance sheet and industry dashboards."}
+                      ? "অ্যাকাউন্টিং, ইনভেন্টরি, বিক্রয়, ক্রয়, কর্মী ও রিপোর্ট পরিচালনা করুন একই নির্ভরযোগ্য ব্যবস্থায়। ৭টি ক্যাটাগরি এবং ৩৫টি খাতভিত্তিক মডিউল থেকে আপনার ব্যবসার উপযোগী সমাধান বেছে নিন।"
+                      : "Manage accounting, inventory, sales, purchasing, staff and reporting in one dependable workspace. Choose from 7 categories and 35 industry-focused modules."}
                   </p>
-                  <div className="flex flex-wrap gap-2">
-                    <button type="button" onClick={() => navigate("solutions")} className="sara-primary-button rounded-lg px-4 py-2.5 text-sm font-black">
-                      {isBn ? "সমাধান দেখুন" : "Explore Solutions"}
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <button type="button" onClick={() => navigate("solutions")} className="sara-primary-button rounded-lg px-5 py-3 text-sm font-black">
+                      {isBn ? "ERP মডিউল দেখুন" : "Explore ERP Modules"}
                     </button>
-                    <button type="button" onClick={() => navigate("demo-pricing")} className="sara-secondary-button rounded-lg px-4 py-2.5 text-sm font-black">
-                      {isBn ? "ডেমো ও প্যাকেজ" : "Demo & Pricing"}
+                    <button type="button" onClick={() => navigate("demo-pricing")} className="rounded-lg border border-white/30 bg-white/10 px-5 py-3 text-sm font-black text-white shadow-sm transition hover:border-white/60 hover:bg-white/15">
+                      {isBn ? "ডেমো ও মূল্য জানুন" : "Request Demo & Pricing"}
                     </button>
                   </div>
+                  <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-200">
+                    <span>{isBn ? "✓ ৭টি ব্যবসা ক্যাটাগরি" : "✓ 7 business categories"}</span>
+                    <span>{isBn ? "✓ ৩৫টি ইন্ডাস্ট্রি মডিউল" : "✓ 35 industry modules"}</span>
+                    <span>{isBn ? "✓ পৃথক টেন্যান্ট ডেটা" : "✓ Isolated tenant data"}</span>
+                  </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-center md:col-span-4">
-                  <span className="mx-auto grid h-16 w-28 place-items-center rounded-lg border border-slate-200 bg-white">
-                    <Logo src={logoSrc} className="h-14 w-auto max-w-24 object-contain" />
-                  </span>
-                  <p className="mt-3 text-xs font-bold text-slate-500">{isBn ? "ডেভেলপার ও সাপোর্ট" : "Developer & Support"}</p>
-                  <p className="mt-1 text-sm font-black">{dev.name}</p>
-                  <p className="mt-1 text-xs text-slate-600">{dev.phone}</p>
+
+                <div className="rounded-2xl border border-white/15 bg-white/10 p-3 shadow-2xl backdrop-blur-md md:p-4">
+                  <div className="overflow-hidden rounded-xl bg-white text-slate-900">
+                    <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="grid h-9 w-24 place-items-center rounded-md border border-slate-200 bg-white px-1">
+                          <Logo src={logoSrc} className="h-8 w-auto max-w-20" />
+                        </span>
+                        <span className="text-xs font-black">{isBn ? "ব্যবসার সারাংশ" : "Business Overview"}</span>
+                      </div>
+                      <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">{isBn ? "লাইভ প্রিভিউ" : "Live Preview"}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3">
+                      {[
+                        [isBn ? "মোট বিক্রয়" : "Total Sales", "৳ ২,৪৮,৫০০", "from-emerald-500 to-teal-600"],
+                        [isBn ? "মোট কালেকশন" : "Collections", "৳ ১,৮৬,২০০", "from-blue-500 to-indigo-600"],
+                        [isBn ? "স্টক আইটেম" : "Stock Items", "১,২৪৮", "from-violet-500 to-fuchsia-600"],
+                      ].map(([label, amount, color]) => (
+                        <div key={label} className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                          <span className={`mb-2 block h-1 w-8 rounded-full bg-gradient-to-r ${color}`} />
+                          <p className="text-[11px] font-semibold text-slate-500">{label}</p>
+                          <p className="mt-1 text-sm font-black text-slate-900">{amount}</p>
+                        </div>
+                      ))}
+                      <div className="col-span-2 rounded-lg border border-slate-100 bg-slate-50 p-3 sm:col-span-3">
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-black">{isBn ? "আর্থিক কার্যক্রম" : "Financial Activity"}</p>
+                          <p className="text-[10px] font-semibold text-slate-500">{isBn ? "সাপ্তাহিক" : "This week"}</p>
+                        </div>
+                        <div className="mt-3 flex h-16 items-end gap-2">
+                          {[38, 58, 45, 76, 52, 88, 68, 96, 61, 80, 56, 90].map((height, index) => (
+                            <span
+                              key={`${height}-${index}`}
+                              style={{ height: `${height}%` }}
+                              className={`flex-1 rounded-t-sm ${index > 8 ? "bg-gradient-to-t from-blue-600 to-cyan-400" : "bg-gradient-to-t from-emerald-600 to-lime-400"}`}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                      <div className="col-span-2 flex items-center justify-between rounded-lg bg-gradient-to-r from-emerald-50 to-blue-50 px-3 py-2 sm:col-span-3">
+                        <span className="text-[11px] font-bold text-slate-700">{isBn ? "লেনদেন, স্টক ও রিপোর্ট একই জায়গায়" : "Transactions, stock & reports in one place"}</span>
+                        <span className="text-sm font-black text-emerald-700">↗</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>
 
             <section className="space-y-3">
-              <h2 className="text-xl font-black">{isBn ? "৭টি প্রধান ক্যাটাগরি" : "7 Main Categories"}</h2>
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <p className="text-xs font-black uppercase tracking-wider text-emerald-700">{isBn ? "এক প্ল্যাটফর্মে" : "ONE CONNECTED PLATFORM"}</p>
+                  <h2 className="mt-1 text-2xl font-black">{isBn ? "প্রয়োজনীয় ERP মডিউল" : "Core ERP Modules"}</h2>
+                </div>
+                <button type="button" onClick={() => navigate("solutions")} className="sara-secondary-button rounded-lg px-4 py-2 text-xs font-black">
+                  {isBn ? "সব ৩৫টি মডিউল" : "View all 35 modules"} →
+                </button>
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {INDUSTRY_MODULES.slice(0, 6).map((module, index) => {
+                  const accents = [
+                    "from-emerald-500 to-teal-600",
+                    "from-blue-500 to-indigo-600",
+                    "from-violet-500 to-fuchsia-600",
+                    "from-amber-500 to-orange-600",
+                    "from-cyan-500 to-blue-600",
+                    "from-rose-500 to-pink-600",
+                  ];
+                  return (
+                    <button key={module.slug} type="button" onClick={() => navigate("category", module.slug)} className="sara-card group rounded-xl border border-slate-200 bg-white p-4 text-left">
+                      <span className={`grid h-10 w-10 place-items-center rounded-lg bg-gradient-to-br ${accents[index]} text-xs font-black text-white shadow-sm`}>
+                        {String(module.number).padStart(2, "0")}
+                      </span>
+                      <h3 className="mt-3 text-base font-black">{isBn ? module.titleBn : module.titleEn}</h3>
+                      <p className="mt-1.5 text-sm leading-6 text-slate-600">{isBn ? module.summaryBn : module.summaryEn}</p>
+                      <span className="mt-3 inline-flex items-center gap-1 text-xs font-black text-emerald-700">
+                        {isBn ? "মডিউল বিস্তারিত" : "Module details"} <span className="transition group-hover:translate-x-1">→</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="space-y-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wider text-blue-700">{isBn ? "খাতভিত্তিক সমাধান" : "INDUSTRY SOLUTIONS"}</p>
+                <h2 className="mt-1 text-2xl font-black">{isBn ? "আপনার ব্যবসার ক্যাটাগরি বেছে নিন" : "Choose your business category"}</h2>
+              </div>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {MAIN_CATEGORIES.map((category) => (
                   <button
@@ -204,13 +289,37 @@ export default function SaraErpSite({
                     onClick={() => { setSelectedCategory(category.id); navigate("solutions"); }}
                     className="sara-card rounded-xl border border-slate-200 bg-white p-4 text-left"
                   >
-                    <span className="text-[11px] font-black text-emerald-700">
-                      {isBn ? `ক্যাটাগরি ০${category.order}` : `CATEGORY 0${category.order}`}
-                    </span>
-                    <h3 className="mt-1.5 text-sm font-black">{isBn ? category.titleBn : category.titleEn}</h3>
-                    <p className="mt-1.5 text-xs leading-5 text-slate-600">{isBn ? category.descBn : category.descEn}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-emerald-100 via-cyan-100 to-blue-100 text-xs font-black text-emerald-900">
+                        0{category.order}
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-600">
+                        {INDUSTRY_MODULES.filter((module) => module.mainCategoryId === category.id).length} {isBn ? "মডিউল" : "modules"}
+                      </span>
+                    </div>
+                    <h3 className="mt-3 text-sm font-black">{isBn ? category.titleBn : category.titleEn}</h3>
+                    <p className="mt-1.5 text-sm leading-6 text-slate-600">{isBn ? category.descBn : category.descEn}</p>
                   </button>
                 ))}
+              </div>
+            </section>
+
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 via-indigo-700 to-violet-700 px-5 py-6 text-white shadow-lg md:flex md:items-center md:justify-between md:gap-6 md:px-7">
+              <div className="pointer-events-none absolute -right-8 -top-20 h-48 w-48 rounded-full bg-white/10 blur-2xl" />
+              <div className="relative">
+                <p className="text-xs font-black uppercase tracking-wider text-blue-100">{isBn ? "আপনার পরবর্তী পদক্ষেপ" : "YOUR NEXT STEP"}</p>
+                <h2 className="mt-1 text-xl font-black md:text-2xl">{isBn ? "আপনার ব্যবসার জন্য সঠিক ERP সেটআপ খুঁজুন" : "Find the right ERP setup for your business"}</h2>
+                <p className="mt-1 text-sm text-blue-100">{isBn ? "ডেমো, মডিউল নির্বাচন ও কাস্টম মূল্য জানতে আমাদের সাথে কথা বলুন।" : "Talk with us about a demo, module selection and a tailored quote."}</p>
+              </div>
+              <div className="relative mt-4 flex shrink-0 flex-wrap gap-2 md:mt-0">
+                <button type="button" onClick={() => navigate("contact")} className="rounded-lg bg-white px-4 py-2.5 text-sm font-black text-indigo-800 shadow-md transition hover:-translate-y-0.5 hover:bg-blue-50">
+                  {isBn ? "পরামর্শ নিন" : "Get a Consultation"}
+                </button>
+                {typeof onOpenTenantLogin === "function" && (
+                  <button type="button" onClick={onOpenTenantLogin} className="rounded-lg border border-white/50 bg-white/10 px-4 py-2.5 text-sm font-black text-white transition hover:bg-white/20">
+                    {isBn ? "বিজনেস লগইন" : "Business Login"}
+                  </button>
+                )}
               </div>
             </section>
           </div>
