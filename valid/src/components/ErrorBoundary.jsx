@@ -1,5 +1,5 @@
 import React from 'react';
-import { isPlatformPortalHost } from '../utils/domains.js';
+import { isPlatformPortalHost, isSaraErpLandingHost } from '../utils/domains.js';
 
 export default class ErrorBoundary extends React.Component {
   state = { hasError: false, resetting: false };
@@ -18,7 +18,10 @@ export default class ErrorBoundary extends React.Component {
     this.resetInProgress = true;
     this.setState({ resetting: true });
     try {
-      const sessionEndpoint = isPlatformPortalHost()
+      const isPlatformRoute = isPlatformPortalHost()
+        && (!isSaraErpLandingHost()
+          || ['/portal-admin', '/create-company'].includes(window.location.pathname));
+      const sessionEndpoint = isPlatformRoute
         ? '/api/auth/portal-me'
         : '/api/auth/me';
       const response = await fetch(sessionEndpoint, { method: 'POST' });

@@ -90,7 +90,7 @@ function AppContent() {
   const showSaraLanding = !currentUser
     && authResolved
     && window.location.pathname === '/'
-    && (isSaraErpLandingHost() || tenantBranding?.isDefaultCompany);
+    && isSaraErpLandingHost();
 
   useEffect(() => {
     const handlePopState = () => {
@@ -371,7 +371,14 @@ function AppContent() {
             </div>
           </main>
         ) : showSaraLanding ? (
-          <SaraErpSite />
+          <SaraErpSite
+            onOpenTenantLogin={() => {
+              window.location.assign('/login');
+            }}
+            onOpenPortalLogin={() => {
+              window.location.assign('/portal-admin');
+            }}
+          />
         ) : !currentUser && tenantBrandingLoading ? (
           <main className="flex min-h-screen items-center justify-center text-sm font-semibold text-slate-500">কোম্পানির পরিচিতি লোড হচ্ছে...</main>
           ) : currentUser && dataCompanyId !== (currentUser.companyId || 'valid-agro') && cloudError ? (
@@ -419,7 +426,23 @@ function AppContent() {
 
 export default function App() {
   if (isSaraErpLandingHost() && window.location.pathname === '/') {
-    return <SaraErpSite />;
+    return (
+      <SaraErpSite
+        onOpenTenantLogin={() => window.location.assign('/login')}
+        onOpenPortalLogin={() => window.location.assign('/portal-admin')}
+      />
+    );
+  }
+  if (isSaraErpLandingHost()
+    && ['/portal-admin', '/create-company'].includes(window.location.pathname)) {
+    return <PlatformPortalApp />;
+  }
+  if (isSaraErpLandingHost()) {
+    return (
+      <AgroProvider>
+        <AppContent />
+      </AgroProvider>
+    );
   }
   if (isPlatformPortalHost()) return <PlatformPortalApp />;
   return (

@@ -1,286 +1,482 @@
-import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  CheckCircle2,
-  ChevronRight,
-  Mail,
-  MapPin,
-  Menu,
-  Phone,
-  ShieldCheck,
-  X,
-} from 'lucide-react';
-import { DEVELOPER_INFO, INDUSTRY_MODULES, MAIN_CATEGORIES } from '../config/saraErpCatalog';
+import React, { useMemo, useState } from "react";
+import { DEVELOPER_INFO, INDUSTRY_MODULES, MAIN_CATEGORIES } from "../config/saraErpCatalog";
 
-export default function SaraErpSite() {
-  const [language, setLanguage] = useState('bn');
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activeCategory, setActiveCategory] = useState(MAIN_CATEGORIES[0].id);
-  const [selectedModule, setSelectedModule] = useState(null);
-  const [logoFailed, setLogoFailed] = useState(false);
-  const isBn = language === 'bn';
+export default function SaraErpSite({
+  logoSrc = "/logos/sara-erp-logo.jpg",
+  onOpenPortalLogin,
+  onOpenTenantLogin,
+}) {
+  const [lang, setLang] = useState("bn");
+  const [route, setRoute] = useState({ page: "home", slug: null });
+  const [selectedMainCat, setSelectedMainCat] = useState("all");
+  const [demoQty, setDemoQty] = useState(10);
+  const [demoRate, setDemoRate] = useState(1250);
+  const [demoDiscount, setDemoDiscount] = useState(0);
+  const [leadForm, setLeadForm] = useState({
+    name: "",
+    company: "",
+    phone: "",
+    email: "",
+    message: "",
+  });
+  const [leadSubmitted, setLeadSubmitted] = useState(false);
 
-  const modulesByCategory = useMemo(
-    () => Object.fromEntries(MAIN_CATEGORIES.map((category) => [
-      category.id,
-      INDUSTRY_MODULES.filter((module) => module.mainCategoryId === category.id),
-    ])),
-    [],
+  const dev = DEVELOPER_INFO[lang];
+
+  const activeCategory = useMemo(() => {
+    if (route.page !== "category" || !route.slug) return null;
+    return INDUSTRY_MODULES.find((item) => item.slug === route.slug) || null;
+  }, [route]);
+
+  const filteredModules = useMemo(() => {
+    if (selectedMainCat === "all") return INDUSTRY_MODULES;
+    return INDUSTRY_MODULES.filter((module) => module.mainCategoryId === selectedMainCat);
+  }, [selectedMainCat]);
+
+  const demoTotal = Math.max(
+    0,
+    Number(demoQty || 0) * Number(demoRate || 0) - Number(demoDiscount || 0),
   );
 
-  const goToCategory = (categoryId) => {
-    setActiveCategory(categoryId);
-    setMenuOpen(false);
-    document.getElementById(categoryId)?.scrollIntoView({ behavior: 'smooth' });
+  const handleLogoError = (event) => {
+    if (event.currentTarget.src.endsWith("/logos/sara-erp-logo.jpg")) {
+      event.currentTarget.src = "/logos/sara-erp-logo.png";
+      return;
+    }
+    event.currentTarget.style.display = "none";
   };
 
-  const submitContact = (event) => {
+  const goHome = () => setRoute({ page: "home", slug: null });
+  const goCategory = (slug) => {
+    setLeadSubmitted(false);
+    setRoute({ page: "category", slug });
+  };
+  const goContact = () => {
+    setLeadSubmitted(false);
+    setRoute({ page: "contact", slug: null });
+  };
+
+  const handleLeadSubmit = (event) => {
     event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    const subject = encodeURIComponent(`SARA ERP inquiry: ${data.get('business') || ''}`);
-    const body = encodeURIComponent(
-      `Name: ${data.get('name') || ''}\nPhone: ${data.get('phone') || ''}\nBusiness: ${data.get('business') || ''}\nMessage: ${data.get('message') || ''}`,
-    );
-    window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    if (!leadForm.name.trim() || !leadForm.phone.trim()) return;
+    setLeadSubmitted(true);
   };
-
-  const developer = isBn ? DEVELOPER_INFO.bn : DEVELOPER_INFO.en;
-  const activeCategoryData = MAIN_CATEGORIES.find((category) => category.id === activeCategory);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
-          <button type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-3 text-left">
-            {!logoFailed ? (
-              <img
-                src="/logos/sara-erp-logo.jpg"
-                alt="SARA ERP"
-                className="h-10 w-auto max-w-32 object-contain"
-                onError={(event) => {
-                  setLogoFailed(true);
-                  event.currentTarget.style.display = 'none';
-                }}
-              />
-            ) : (
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-emerald-700 text-sm font-black text-white">SARA</span>
-            )}
-            <span>
-              <span className="block text-sm font-black text-emerald-900">SARA ERP</span>
-              <span className="block text-[10px] font-bold text-slate-500">{isBn ? 'বহু-খাত ব্যবস্থাপনা' : 'Multi-industry management'}</span>
-            </span>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3">
+          <button type="button" onClick={goHome} className="flex items-center gap-3 text-left">
+            <img
+              src={logoSrc}
+              alt="SARA ERP Business Management"
+              className="h-11 w-auto rounded object-contain"
+              onError={handleLogoError}
+            />
+            <div>
+              <div className="text-sm font-bold tracking-tight text-slate-900">
+                SARA ERP BUSINESS MANAGEMENT
+              </div>
+              <div className="text-xs text-slate-500">
+                {lang === "bn"
+                  ? "মাল্টি-ইন্ডাস্ট্রি বিজনেস ম্যানেজমেন্ট প্ল্যাটফর্ম"
+                  : "Multi-Industry Business Management Platform"}
+              </div>
+            </div>
           </button>
 
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Main navigation">
-            <button type="button" onClick={() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' })} className="text-sm font-bold text-slate-600 hover:text-emerald-700">{isBn ? 'খাতসমূহ' : 'Industries'}</button>
-            <button type="button" onClick={() => document.getElementById('modules')?.scrollIntoView({ behavior: 'smooth' })} className="text-sm font-bold text-slate-600 hover:text-emerald-700">{isBn ? 'মডিউল' : 'Modules'}</button>
-            <button type="button" onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })} className="text-sm font-bold text-slate-600 hover:text-emerald-700">{isBn ? 'প্যাকেজ' : 'Pricing'}</button>
-            <button type="button" onClick={() => document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' })} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-black text-white hover:bg-emerald-800">{isBn ? 'যোগাযোগ' : 'Contact'}</button>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <button type="button" onClick={() => setLanguage(isBn ? 'en' : 'bn')} className="rounded-full border border-slate-300 px-3 py-1.5 text-xs font-black text-slate-700 hover:border-emerald-600">
-              {isBn ? 'EN' : 'বাং'}
+          <nav className="flex flex-wrap items-center gap-2 text-sm">
+            <button
+              type="button"
+              onClick={goHome}
+              className={`rounded-lg px-3 py-1.5 font-medium ${
+                route.page === "home" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {lang === "bn" ? "হোম পেজ" : "Home"}
             </button>
-            <button type="button" onClick={() => setMenuOpen((open) => !open)} className="grid h-9 w-9 place-items-center rounded-lg border border-slate-300 md:hidden" aria-label="Menu">
-              {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            <button
+              type="button"
+              onClick={goContact}
+              className={`rounded-lg px-3 py-1.5 font-medium ${
+                route.page === "contact" ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-100"
+              }`}
+            >
+              {lang === "bn" ? "যোগাযোগ" : "Contact"}
             </button>
-          </div>
-        </div>
-        {menuOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-3 md:hidden">
-            {MAIN_CATEGORIES.map((category) => (
-              <button key={category.id} type="button" onClick={() => goToCategory(category.id)} className="block w-full border-b border-slate-100 py-3 text-left text-sm font-bold text-slate-700">
-                {isBn ? category.titleBn : category.titleEn}
+            <button
+              type="button"
+              onClick={() => setLang(lang === "bn" ? "en" : "bn")}
+              className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+            >
+              {lang === "bn" ? "English" : "বাংলা"}
+            </button>
+            {typeof onOpenTenantLogin === "function" && (
+              <button
+                type="button"
+                onClick={onOpenTenantLogin}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+              >
+                {lang === "bn" ? "বিজনেস লগইন" : "Business Login"}
               </button>
-            ))}
-          </div>
-        )}
+            )}
+            {typeof onOpenPortalLogin === "function" && (
+              <button
+                type="button"
+                onClick={onOpenPortalLogin}
+                className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800"
+              >
+                {lang === "bn" ? "পোর্টাল লগইন" : "Portal Login"}
+              </button>
+            )}
+          </nav>
+        </div>
       </header>
 
-      <main>
-        <section className="relative overflow-hidden bg-slate-950 text-white">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(16,185,129,.24),_transparent_38%),radial-gradient(circle_at_bottom_left,_rgba(34,197,94,.12),_transparent_30%)]" />
-          <div className="relative mx-auto grid min-h-[520px] max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1.15fr_.85fr]">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-4 py-2 text-xs font-bold text-emerald-300">
-                <ShieldCheck className="h-4 w-4" />
-                {isBn ? 'নিরাপদ, ক্লাউডভিত্তিক ও মাল্টি-টেন্যান্ট ERP' : 'Secure, cloud-ready & multi-tenant ERP'}
-              </span>
-              <h1 className="mt-6 max-w-3xl text-4xl font-black leading-tight sm:text-6xl">
-                {isBn ? 'আপনার ব্যবসার জন্য ৩৫টি ERP সলিউশন' : '35 ERP solutions for every growing business'}
-              </h1>
-              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                {isBn
-                  ? 'এক প্ল্যাটফর্মে হিসাব, ইনভেন্টরি, বিক্রয়, কালেকশন, কর্মী ও রিপোর্ট — প্রতিটি খাতের প্রয়োজন অনুযায়ী সাজানো।'
-                  : 'Accounting, inventory, sales, collections, staff and reports—configured for the way each industry operates.'}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <button type="button" onClick={() => document.getElementById('categories')?.scrollIntoView({ behavior: 'smooth' })} className="flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-black text-slate-950 hover:bg-emerald-400">
-                  {isBn ? 'সমাধান দেখুন' : 'Explore solutions'} <ArrowRight className="h-4 w-4" />
-                </button>
-                <a href={`tel:${DEVELOPER_INFO.bn.phone.split(',')[0].trim()}`} className="flex items-center gap-2 rounded-xl border border-slate-600 px-5 py-3 text-sm font-black text-white hover:border-emerald-400">
-                  <Phone className="h-4 w-4" /> {DEVELOPER_INFO.bn.phone.split(',')[0].trim()}
-                </a>
-              </div>
-            </div>
-            <div className="rounded-3xl border border-white/10 bg-white/5 p-5 backdrop-blur sm:p-8">
-              <p className="text-xs font-black uppercase tracking-[0.2em] text-emerald-300">{isBn ? 'কভারেজ' : 'Coverage'}</p>
-              <div className="mt-6 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl bg-white p-5 text-slate-900"><strong className="text-3xl font-black text-emerald-700">35</strong><p className="mt-1 text-xs font-bold text-slate-500">{isBn ? 'ইন্ডাস্ট্রি মডিউল' : 'Industry modules'}</p></div>
-                <div className="rounded-2xl bg-white p-5 text-slate-900"><strong className="text-3xl font-black text-emerald-700">7</strong><p className="mt-1 text-xs font-bold text-slate-500">{isBn ? 'মূল ক্যাটাগরি' : 'Main categories'}</p></div>
-                <div className="col-span-2 rounded-2xl border border-emerald-400/20 bg-emerald-950/60 p-5">
-                  <p className="text-sm font-bold">{isBn ? 'এখনও কাস্টমায়েজ করুন' : 'Still customizable'}</p>
-                  <p className="mt-2 text-xs leading-6 text-slate-300">{isBn ? 'বিজনেস ওয়ার্কফ্লো, রোল এবং রিপোর্ট অনুযায়ী সেটআপ।' : 'Set up by business workflow, roles and reporting needs.'}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section id="categories" className="mx-auto max-w-7xl px-4 py-16 sm:px-6">
-          <div className="max-w-2xl">
-            <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">{isBn ? 'ক্যাটাগরি' : 'Categories'}</p>
-            <h2 className="mt-2 text-3xl font-black text-slate-900">{isBn ? '৭টি মূল খাতে সমাধান' : 'Solutions across 7 core sectors'}</h2>
-          </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {MAIN_CATEGORIES.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                onClick={() => goToCategory(category.id)}
-                className={`rounded-2xl border p-5 text-left transition ${activeCategory === category.id ? 'border-emerald-600 bg-emerald-50 shadow-lg' : 'border-slate-200 bg-white hover:border-emerald-300 hover:shadow-md'}`}
-              >
-                <span className="text-xs font-black text-emerald-700">{String(category.order).padStart(2, '0')}</span>
-                <h3 className="mt-3 text-base font-black">{isBn ? category.titleBn : category.titleEn}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-500">{isBn ? category.descBn : category.descEn}</p>
-              </button>
-            ))}
-          </div>
-        </section>
-
-        <section id="modules" className="border-y border-slate-200 bg-white py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-700">{isBn ? '৩৫টি মডিউল' : '35 Modules'}</p>
-                <h2 className="mt-2 text-3xl font-black">{isBn ? 'আপনার খাত বেছে নিন' : 'Choose your industry'}</h2>
-              </div>
-              {activeCategoryData && <span className="rounded-full bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-800">{isBn ? activeCategoryData.titleBn : activeCategoryData.titleEn}</span>}
-            </div>
-
-            <div className="mt-8 flex gap-2 overflow-x-auto pb-2">
-              {MAIN_CATEGORIES.map((category) => (
-                <button key={category.id} type="button" onClick={() => setActiveCategory(category.id)} className={`shrink-0 rounded-full px-4 py-2 text-xs font-black ${activeCategory === category.id ? 'bg-emerald-700 text-white' : 'border border-slate-200 bg-slate-50 text-slate-600'}`}>
-                  {isBn ? category.titleBn : category.titleEn}
-                </button>
-              ))}
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              {modulesByCategory[activeCategory]?.map((module) => (
-                <button key={module.slug} type="button" onClick={() => setSelectedModule(module)} className="group rounded-2xl border border-slate-200 p-5 text-left transition hover:-translate-y-1 hover:border-emerald-400 hover:shadow-xl">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-emerald-100 text-xs font-black text-emerald-800">{String(module.number).padStart(2, '0')}</span>
-                    <ChevronRight className="h-5 w-5 text-slate-300 transition group-hover:text-emerald-700" />
-                  </div>
-                  <h3 className="mt-4 text-lg font-black">{isBn ? module.titleBn : module.titleEn}</h3>
-                  <p className="mt-2 text-sm leading-6 text-slate-500">{isBn ? module.summaryBn : module.summaryEn}</p>
-                  <p className="mt-4 text-xs font-bold text-emerald-700">{module.demoLabel}</p>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {MAIN_CATEGORIES.map((category) => (
-          <section key={category.id} id={category.id} className="border-b border-slate-100 py-14">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6">
-              <div className="grid gap-8 lg:grid-cols-[.38fr_.62fr]">
-                <div>
-                  <span className="text-xs font-black text-emerald-700">{String(category.order).padStart(2, '0')} / 07</span>
-                  <h2 className="mt-3 text-2xl font-black">{isBn ? category.titleBn : category.titleEn}</h2>
-                  <p className="mt-3 text-sm leading-7 text-slate-500">{isBn ? category.descBn : category.descEn}</p>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  {modulesByCategory[category.id].map((module) => (
-                    <button key={module.slug} type="button" onClick={() => setSelectedModule(module)} className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-bold text-slate-700 hover:border-emerald-400">
-                      <span>{isBn ? module.titleBn : module.titleEn}</span><ChevronRight className="h-4 w-4 text-emerald-600" />
+      <main className="mx-auto max-w-7xl px-4 py-8">
+        {route.page === "home" && (
+          <div className="space-y-12">
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-10">
+              <div className="grid items-center gap-8 md:grid-cols-12">
+                <div className="space-y-4 md:col-span-8">
+                  <span className="inline-block rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
+                    {lang === "bn"
+                      ? "৭টি মেইন ক্যাটাগরি • ৩৫টি খাতভিত্তিক সমাধান"
+                      : "7 Core Categories • 35 Industry Modules"}
+                  </span>
+                  <h1 className="text-2xl font-bold leading-snug text-slate-900 md:text-4xl">
+                    {lang === "bn"
+                      ? "সব ব্যবসার হিসাব, স্টক ও অপারেশন এক প্ল্যাটফর্মে"
+                      : "All-in-One Business Accounting, Stock & Operations"}
+                  </h1>
+                  <p className="text-sm leading-relaxed text-slate-600 md:text-base">
+                    {lang === "bn"
+                      ? "SARA ERP Business Management প্রতিটি প্রতিষ্ঠানের নিরাপদ ডেটা আইসোলেশনসহ লেনদেন, ক্যাশবুক, ব্যাংক, লেজার, লাভ-ক্ষতি, ব্যালেন্স শিট এবং খাতভিত্তিক ড্যাশবোর্ড ও ডেমো সুবিধা দেয়।"
+                      : "SARA ERP Business Management delivers isolated company data, journals, cashbook, bank, ledger, P&L, balance sheet, and industry-ready workflows."}
+                  </p>
+                  <div className="flex flex-wrap gap-3 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => goCategory(INDUSTRY_MODULES[0].slug)}
+                      className="rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+                    >
+                      {lang === "bn" ? "ক্যাটাগরি ও ডেমো দেখুন" : "Explore Categories & Demo"}
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={goContact}
+                      className="rounded-xl border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      {lang === "bn" ? "যোগাযোগ করুন" : "Contact Us"}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex flex-col items-center justify-center rounded-xl border border-slate-100 bg-slate-50 p-6 text-center md:col-span-4">
+                  <img
+                    src={logoSrc}
+                    alt="SARA ERP Logo"
+                    className="mb-3 h-20 w-auto object-contain"
+                    onError={handleLogoError}
+                  />
+                  <div className="text-xs font-medium text-slate-600">
+                    {lang === "bn" ? "ডেভেলপার ও সাপোর্ট" : "Developer & Support"}
+                  </div>
+                  <div className="mt-1 text-sm font-bold text-slate-900">{dev.name}</div>
+                  <div className="mt-1 text-xs text-slate-600">{dev.phone}</div>
+                  <div className="mt-1 text-xs text-slate-500">{dev.address}</div>
                 </div>
               </div>
-            </div>
-          </section>
-        ))}
+            </section>
 
-        <section id="pricing" className="bg-slate-100 py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <h2 className="text-center text-3xl font-black">{isBn ? 'প্যাকেজ ও সেটআপ' : 'Packages & setup'}</h2>
-            <div className="mt-8 grid gap-4 md:grid-cols-3">
-              {INDUSTRY_MODULES[0].pricing.map((tier, index) => (
-                <article key={tier.tierEn} className={`rounded-2xl border p-6 ${index === 1 ? 'border-emerald-600 bg-emerald-950 text-white shadow-xl' : 'border-slate-200 bg-white'}`}>
-                  <p className="text-sm font-black">{isBn ? tier.tierBn : tier.tierEn}</p>
-                  <p className={`mt-4 text-2xl font-black ${index === 1 ? 'text-emerald-300' : 'text-emerald-700'}`}>{isBn ? tier.priceBn : tier.priceEn}</p>
-                  <p className={`mt-3 text-sm ${index === 1 ? 'text-slate-300' : 'text-slate-500'}`}>{isBn ? tier.noteBn : tier.noteEn}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <section id="contact" className="bg-emerald-950 py-16 text-white">
-          <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[.45fr_.55fr]">
-            <div>
-              <p className="text-xs font-black uppercase tracking-[0.18em] text-emerald-300">{isBn ? 'ডেমো ও কাস্টম সেটআপ' : 'Demo & custom setup'}</p>
-              <h2 className="mt-3 text-3xl font-black">{isBn ? 'আপনার ব্যবসার জন্য কথা বলুন' : 'Talk about your business'}</h2>
-              <div className="mt-7 space-y-4 text-sm text-slate-200">
-                <p className="flex items-center gap-3"><Phone className="h-5 w-5 text-emerald-300" /> {developer.phone}</p>
-                <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" /> {developer.address}</p>
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h2 className="text-xl font-bold text-slate-900">
+                    {lang === "bn" ? "৭টি প্রধান ক্যাটাগরি" : "7 Main Categories"}
+                  </h2>
+                  <p className="text-sm text-slate-600">
+                    {lang === "bn"
+                      ? "যেকোনো ক্যাটাগরি নির্বাচন করে সংশ্লিষ্ট ৩৫টি খাতের পেজ দেখুন"
+                      : "Select a main category to filter the 35 industry solutions"}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMainCat("all")}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                    selectedMainCat === "all"
+                      ? "bg-emerald-700 text-white"
+                      : "border border-slate-300 bg-white text-slate-700"
+                  }`}
+                >
+                  {lang === "bn" ? "সব ৩৫টি ক্যাটাগরি" : "All 35 Categories"}
+                </button>
               </div>
-            </div>
-            <form onSubmit={submitContact} className="grid gap-3 rounded-2xl bg-white p-5 text-slate-900 sm:grid-cols-2">
-              <input name="name" required placeholder={isBn ? 'আপনার নাম' : 'Your name'} className="rounded-lg border border-slate-300 px-4 py-3 text-sm" />
-              <input name="phone" required placeholder={isBn ? 'ফোন নম্বর' : 'Phone number'} className="rounded-lg border border-slate-300 px-4 py-3 text-sm" />
-              <input name="business" placeholder={isBn ? 'ব্যবসা/প্রতিষ্ঠান' : 'Business / organization'} className="rounded-lg border border-slate-300 px-4 py-3 text-sm sm:col-span-2" />
-              <textarea name="message" rows="4" placeholder={isBn ? 'আপনার প্রয়োজন লিখুন' : 'Describe your requirements'} className="rounded-lg border border-slate-300 px-4 py-3 text-sm sm:col-span-2" />
-              <button type="submit" className="flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-black text-white hover:bg-emerald-800 sm:col-span-2">
-                <Mail className="h-4 w-4" /> {isBn ? 'অনুসন্ধান পাঠান' : 'Send inquiry'}
-              </button>
-            </form>
+
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                {MAIN_CATEGORIES.map((category) => {
+                  const active = selectedMainCat === category.id;
+                  return (
+                    <button
+                      key={category.id}
+                      type="button"
+                      onClick={() => setSelectedMainCat(category.id)}
+                      className={`rounded-xl border p-4 text-left transition ${
+                        active
+                          ? "border-emerald-700 bg-emerald-50/40 ring-1 ring-emerald-700"
+                          : "border-slate-200 bg-white hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="text-xs font-bold text-emerald-700">
+                        {lang === "bn" ? `ক্যাটাগরি ০${category.order}` : `CATEGORY 0${category.order}`}
+                      </div>
+                      <div className="mt-1 text-sm font-bold text-slate-900">
+                        {lang === "bn" ? category.titleBn : category.titleEn}
+                      </div>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        {lang === "bn" ? category.descBn : category.descEn}
+                      </p>
+                      <div className="mt-3 text-[11px] font-medium text-slate-500">
+                        Demo: {category.demoLabel}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section className="space-y-4">
+              <h2 className="text-xl font-bold text-slate-900">
+                {lang === "bn"
+                  ? `খাতভিত্তিক পেজসমূহ (${filteredModules.length}টি)`
+                  : `Industry Pages (${filteredModules.length})`}
+              </h2>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filteredModules.map((module) => (
+                  <div
+                    key={module.slug}
+                    className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between text-xs text-slate-500">
+                        <span>#{module.number}</span>
+                        <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                          {module.demoLabel}
+                        </span>
+                      </div>
+                      <h3 className="mt-2 text-base font-bold text-slate-900">
+                        {lang === "bn" ? module.titleBn : module.titleEn}
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-slate-600">
+                        {lang === "bn" ? module.summaryBn : module.summaryEn}
+                      </p>
+                    </div>
+                    <div className="mt-4 border-t border-slate-100 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => goCategory(module.slug)}
+                        className="w-full rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
+                      >
+                        {lang === "bn" ? "ক্যাটাগরি পেজ ও ডেমো খুলুন" : "Open Category & Demo"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
           </div>
-        </section>
+        )}
+
+        {route.page === "category" && activeCategory && (
+          <div className="space-y-6">
+            <button
+              type="button"
+              onClick={goHome}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              ← {lang === "bn" ? "হোম পেজে ফিরুন" : "Back to Home"}
+            </button>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="grid gap-6 md:grid-cols-12">
+                <div className="flex items-center justify-center rounded-xl bg-slate-100 p-6 md:col-span-5">
+                  <img
+                    src={logoSrc}
+                    alt={lang === "bn" ? activeCategory.imageAltBn : activeCategory.imageAltEn}
+                    className="h-28 w-auto object-contain"
+                    onError={handleLogoError}
+                  />
+                </div>
+                <div className="space-y-2 md:col-span-7">
+                  <div className="text-xs font-bold text-emerald-700">
+                    {lang === "bn" ? "১. পরিচিতি ও প্রিভিউ" : "1. Overview & Preview"}
+                  </div>
+                  <h1 className="text-2xl font-bold text-slate-900">
+                    {lang === "bn" ? activeCategory.titleBn : activeCategory.titleEn}
+                  </h1>
+                  <p className="text-sm leading-relaxed text-slate-600">
+                    {lang === "bn" ? activeCategory.summaryBn : activeCategory.summaryEn}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "২. বিস্তারিত ফিচার" : "2. Key Features"}
+              </h2>
+              <ul className="mt-3 grid gap-2 text-sm text-slate-700 sm:grid-cols-2">
+                {(lang === "bn" ? activeCategory.featuresBn : activeCategory.featuresEn).map((feature) => (
+                  <li key={feature} className="rounded-lg bg-slate-50 px-3 py-2">• {feature}</li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "৩. Software Dashboard Preview" : "3. Software Dashboard Preview"}
+              </h2>
+              <div className="mt-3 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="text-xs text-slate-500">{lang === "bn" ? "আজকের লেনদেন" : "Today's Activity"}</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900">{activeCategory.demoLabel}</div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="text-xs text-slate-500">{lang === "bn" ? "স্টক ও লেজার স্ট্যাটাস" : "Stock & Ledger"}</div>
+                  <div className="mt-1 text-lg font-bold text-emerald-700">
+                    {lang === "bn" ? "সক্রিয় ও সিঙ্কড" : "Active & Synced"}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <div className="text-xs text-slate-500">{lang === "bn" ? "ডেটা আইসোলেশন" : "Tenant Isolation"}</div>
+                  <div className="mt-1 text-lg font-bold text-slate-900">100% Isolated</div>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "৪. Live Interactive Demo" : "4. Live Interactive Demo"}
+              </h2>
+              <p className="mt-1 text-xs text-slate-500">
+                {lang === "bn"
+                  ? "ডামি হিসাব ক্যালকুলেটর (কোনো লাইভ ডাটাবেস পরিবর্তন হয় না)"
+                  : "Sample calculation preview (no live database mutation)"}
+              </p>
+              <div className="mt-4 grid gap-4 sm:grid-cols-4">
+                <label className="text-xs font-medium text-slate-700">
+                  {lang === "bn" ? "পরিমাণ / ইউনিট" : "Quantity"}
+                  <input type="number" value={demoQty} onChange={(event) => setDemoQty(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-slate-700">
+                  {lang === "bn" ? "হার (টাকা)" : "Rate"}
+                  <input type="number" value={demoRate} onChange={(event) => setDemoRate(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+                <label className="text-xs font-medium text-slate-700">
+                  {lang === "bn" ? "ডিসকাউন্ট" : "Discount"}
+                  <input type="number" value={demoDiscount} onChange={(event) => setDemoDiscount(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                </label>
+                <div className="flex flex-col justify-center rounded-xl bg-emerald-50 p-3">
+                  <span className="text-xs text-emerald-800">{lang === "bn" ? "মোট হিসাব" : "Calculated Total"}</span>
+                  <span className="text-lg font-bold text-emerald-900">৳ {demoTotal.toLocaleString()}</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "৫. Demo Login" : "5. Demo Login"}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {lang === "bn" ? "ডেমো পরিবেশে লগইন করে ওয়ার্কফ্লো যাচাই করুন।" : "Access the demo environment to inspect sample workflows."}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                <button type="button" onClick={() => (typeof onOpenTenantLogin === "function" ? onOpenTenantLogin() : goContact())} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+                  {lang === "bn" ? "ডেমো বিজনেস লগইন" : "Demo Business Login"}
+                </button>
+                <button type="button" onClick={() => (typeof onOpenPortalLogin === "function" ? onOpenPortalLogin() : goContact())} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">
+                  {lang === "bn" ? "প্ল্যাটফর্ম পোর্টাল লগইন" : "Platform Portal Login"}
+                </button>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "৬. Pricing & Subscription" : "6. Pricing & Subscription"}
+              </h2>
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {activeCategory.pricing.map((plan) => (
+                  <div key={plan.tierEn} className="rounded-xl border border-slate-200 p-4">
+                    <div className="text-sm font-bold text-slate-900">{lang === "bn" ? plan.tierBn : plan.tierEn}</div>
+                    <div className="mt-1 text-base font-bold text-emerald-700">{lang === "bn" ? plan.priceBn : plan.priceEn}</div>
+                    <p className="mt-2 text-xs text-slate-600">{lang === "bn" ? plan.noteBn : plan.noteEn}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <h2 className="text-lg font-bold text-slate-900">
+                {lang === "bn" ? "৭. Contact / Get Started" : "7. Contact / Get Started"}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600">
+                {lang === "bn"
+                  ? `${activeCategory.titleBn} চালু করতে নিচে তথ্য দিন বা সরাসরি কল করুন (${dev.phone})।`
+                  : `Submit your details to get started with ${activeCategory.titleEn} or call ${dev.phone}.`}
+              </p>
+              <div className="mt-4">
+                <button type="button" onClick={goContact} className="rounded-lg bg-emerald-700 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                  {lang === "bn" ? "Get Started / যোগাযোগ ফর্ম খুলুন" : "Open Get Started / Contact Form"}
+                </button>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {route.page === "contact" && (
+          <div className="grid gap-6 md:grid-cols-12">
+            <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-7">
+              <h1 className="text-xl font-bold text-slate-900">
+                {lang === "bn" ? "যোগাযোগ ও ডেমো অনুরোধ" : "Contact & Demo Request"}
+              </h1>
+              {leadSubmitted ? (
+                <div className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-900">
+                  {lang === "bn"
+                    ? "ধন্যবাদ! আপনার বার্তাটি নোট করা হয়েছে। দ্রুত যোগাযোগ করা হবে।"
+                    : "Thank you! Your inquiry has been noted for follow-up."}
+                </div>
+              ) : (
+                <form onSubmit={handleLeadSubmit} className="space-y-3">
+                  <input type="text" required placeholder={lang === "bn" ? "আপনার নাম *" : "Your Name *"} value={leadForm.name} onChange={(event) => setLeadForm({ ...leadForm, name: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <input type="text" placeholder={lang === "bn" ? "প্রতিষ্ঠানের নাম" : "Company Name"} value={leadForm.company} onChange={(event) => setLeadForm({ ...leadForm, company: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <input type="tel" required placeholder={lang === "bn" ? "মোবাইল নম্বর *" : "Phone Number *"} value={leadForm.phone} onChange={(event) => setLeadForm({ ...leadForm, phone: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <input type="email" placeholder={lang === "bn" ? "ইমেইল (ঐচ্ছিক)" : "Email (Optional)"} value={leadForm.email} onChange={(event) => setLeadForm({ ...leadForm, email: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <textarea rows={3} placeholder={lang === "bn" ? "কোন ক্যাটাগরি বা কী প্রয়োজন তা লিখুন..." : "Write your category or requirement..."} value={leadForm.message} onChange={(event) => setLeadForm({ ...leadForm, message: event.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+                  <button type="submit" className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                    {lang === "bn" ? "বার্তা পাঠান" : "Send Message"}
+                  </button>
+                </form>
+              )}
+            </div>
+
+            <div className="space-y-3 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:col-span-5">
+              <img src={logoSrc} alt="SARA ERP" className="h-14 w-auto object-contain" onError={handleLogoError} />
+              <h2 className="text-lg font-bold text-slate-900">{lang === "bn" ? "ডেভেলপার পরিচিতি" : "Developer Profile"}</h2>
+              <div className="text-sm text-slate-800"><strong>{lang === "bn" ? "নাম:" : "Name:"}</strong> {dev.name}</div>
+              <div className="text-sm text-slate-800"><strong>{lang === "bn" ? "মোবাইল:" : "Phone:"}</strong> {dev.phone}</div>
+              <div className="text-sm text-slate-800"><strong>{lang === "bn" ? "ঠিকানা:" : "Address:"}</strong> {dev.address}</div>
+            </div>
+          </div>
+        )}
       </main>
 
-      <footer className="border-t border-slate-800 bg-slate-950 py-6 text-slate-400">
-        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">
-          <span>© {new Date().getFullYear()} SARA ERP · {developer.name}</span>
-          <span>{DEVELOPER_INFO.bn.phone}</span>
+      <footer className="mt-12 border-t border-slate-200 bg-white py-6 text-xs text-slate-600">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-2 px-4 sm:flex-row sm:items-center">
+          <div><strong>{DEVELOPER_INFO.bn.name}</strong> ({DEVELOPER_INFO.en.name}) — {DEVELOPER_INFO.bn.address}</div>
+          <div>{DEVELOPER_INFO.bn.phone} | SARA ERP Business Management</div>
         </div>
       </footer>
-
-      {selectedModule && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="module-title">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-t-3xl bg-white p-6 shadow-2xl sm:rounded-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs font-black text-emerald-700">{String(selectedModule.number).padStart(2, '0')} · SARA ERP</p>
-                <h2 id="module-title" className="mt-2 text-2xl font-black">{isBn ? selectedModule.titleBn : selectedModule.titleEn}</h2>
-              </div>
-              <button type="button" onClick={() => setSelectedModule(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-slate-200" aria-label="Close"><X className="h-5 w-5" /></button>
-            </div>
-            <p className="mt-4 text-sm leading-7 text-slate-600">{isBn ? selectedModule.summaryBn : selectedModule.summaryEn}</p>
-            <div className="mt-5 space-y-2">
-              {(isBn ? selectedModule.featuresBn : selectedModule.featuresEn).map((feature) => (
-                <p key={feature} className="flex gap-2 text-sm font-semibold text-slate-700"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" /> {feature}</p>
-              ))}
-            </div>
-            <button type="button" onClick={() => { setSelectedModule(null); document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' }); }} className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-5 py-3 text-sm font-black text-white">
-              {isBn ? 'ডেমো চাই' : 'Request demo'} <ArrowRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
