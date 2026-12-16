@@ -1,4 +1,4 @@
-import { isPlatformPortalHost } from './domains.js';
+import { isFosolSurokkhaHost, isPlatformPortalHost } from './domains.js';
 
 export const NEUTRAL_FAVICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230f766e%22%2F%3E%3Cpath%20d%3D%22M32%2010c-1%2016-8%2022-18%2025%2012%201%2017%207%2018%2019%202-12%208-18%2019-19-11-3-17-9-19-25Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E';
 
@@ -11,6 +11,7 @@ function isSaraFavicon(source) {
 
 export function resolveFavicon(hostname, branding) {
   const host = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  if (isFosolSurokkhaHost(host)) return '/favicon.svg';
   if (isPlatformPortalHost(host)) return '/Sara-erp-favicon.png';
 
   const name = String(branding?.name || branding?.companyName || '').toLowerCase();
@@ -69,6 +70,12 @@ export function applyDocumentBranding({ title, favicon }) {
 }
 
 export function getInitialDocumentBranding(hostname) {
+  if (isFosolSurokkhaHost(hostname)) {
+    return {
+      title: 'ফসল সুরক্ষা | কৃষি জ্ঞান ও নিরাপদ পরামর্শ',
+      favicon: '/favicon.svg'
+    };
+  }
   if (isPlatformPortalHost(hostname)) {
     return { title: 'Sara ERP Business Management', favicon: '/Sara-erp-favicon.png' };
   }

@@ -2,15 +2,32 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   applyDocumentBranding,
+  getInitialDocumentBranding,
   NEUTRAL_FAVICON,
   resolveFavicon
 } from './documentBranding.js';
+import { isFosolSurokkhaHost } from './domains.js';
+import { resolveSessionCookiePath } from '../../api-handlers/fosol-surokkha.js';
 
 test('Sara ERP always uses its own favicon on the platform host', () => {
   assert.equal(
     resolveFavicon('saraerp.vercel.app', { logoUrl: '/logos/valid-logo.png' }),
     '/Sara-erp-favicon.png'
   );
+});
+
+test('Fosol Surokkha hosts resolve to the standalone brand and favicon', () => {
+  for (const host of ['fosolsurokkha.vercel.app', 'www.fosolsurokkha.vercel.app']) {
+    assert.equal(isFosolSurokkhaHost(host), true);
+    assert.equal(resolveFavicon(host, { logoUrl: '/logos/valid-logo.png' }), '/favicon.svg');
+    assert.deepEqual(getInitialDocumentBranding(host), {
+      title: 'ফসল সুরক্ষা | কৃষি জ্ঞান ও নিরাপদ পরামর্শ',
+      favicon: '/favicon.svg'
+    });
+    assert.equal(resolveSessionCookiePath(host), '/');
+  }
+  assert.equal(isFosolSurokkhaHost('valid-agro.example.com'), false);
+  assert.equal(resolveSessionCookiePath('saraerp.vercel.app'), '/fosol-surokkha');
 });
 
 test('Valid Agro and Mohananda use brand-specific fallback icons', () => {

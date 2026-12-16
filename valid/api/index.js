@@ -30,6 +30,7 @@ import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
 import domains from '../api-handlers/domains.js';
 import { getRequestHost, isMainAppHost, resolveDomain } from '../lib/domains.js';
 import portalCompanies from '../api-handlers/portal-companies.js';
+import fosolSurokkha from '../api-handlers/fosol-surokkha.js';
 import { Company } from '../lib/models.js';
 
 const handlers = {
@@ -129,6 +130,14 @@ export default async function handler(req, res) {
     candidate && candidate !== '/api/index.js' && candidate !== '/api/index'
   ));
   const route = path?.slice('/api/'.length).replace(/\/+$/, '') || '';
+
+  if (route === 'fosol-surokkha' || route.startsWith('fosol-surokkha/')) {
+    req.query = {
+      ...(req.query || {}),
+      __path: route.slice('fosol-surokkha'.length).replace(/^\/+/, '')
+    };
+    return await fosolSurokkha(req, res);
+  }
 
   try {
     const requestHost = getRequestHost(req);
