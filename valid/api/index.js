@@ -28,7 +28,9 @@ import dbConnect, { MongoConnectionError } from '../lib/mongodb.js';
 import { getSessionUser } from '../lib/auth.js';
 import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
 import domains from '../api-handlers/domains.js';
-import { getRequestHost, resolveDomain } from '../lib/domains.js';
+import { getRequestHost, isMainAppHost, resolveDomain } from '../lib/domains.js';
+import portalCompanies from '../api-handlers/portal-companies.js';
+import { Company } from '../lib/models.js';
 
 const handlers = {
   backup,
@@ -56,6 +58,7 @@ const handlers = {
   'officer-payments': officerPayments,
   'cash-dashboard': cashDashboard,
   'company-settings': companySettings,
+  'portal-companies': portalCompanies,
   domains
 };
 
@@ -122,7 +125,18 @@ export default async function handler(req, res) {
 
   try {
     const requestHost = getRequestHost(req);
-    const domainResolution = await resolveDomain(requestHost);
+    const databaseReady = await dbConnect();
+    const domainResolution = isMainAppHost(requestHost)
+      ? await resolveDomain(requestHost)
+      : databaseReady
+        ? await resolveDomain(requestHost)
+        : { kind: 'unknown', host: requestHost, companyId: null };
+    if (['primary', 'secondary'].includes(domainResolution.kind)) {
+      const company = await Company.findById(domainResolution.companyId).select('status').lean();
+      if (!company || company.status === 'inactive') {
+        return res.status(423).json({ error: 'This company is currently inactive.' });
+      }
+    }
     if (
       String(process.env.DOMAIN_ENFORCEMENT || '').toLowerCase() === 'true'
       && requestHost

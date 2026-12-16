@@ -22,6 +22,8 @@ export function getCompanyBranding(company) {
       companyData?.companySecondaryName
         || (isDefaultCompany ? DEFAULT_COMPANY_SECONDARY_NAME : '')
     ).trim(),
+    tagline: String(companyData?.companyTagline || '').trim(),
+    logoUrl: String(companyData?.companyLogoUrl || '').trim(),
     address: String(companyData?.companyAddress || (isDefaultCompany ? HEAD_OFFICE_ADDRESS : '')).trim(),
     hotline: String(companyData?.companyHotline || (isDefaultCompany ? HOTLINE_NUMBER : '')).trim(),
     hotlineAddress: String(

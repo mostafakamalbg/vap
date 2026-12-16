@@ -13,6 +13,7 @@ const userSchema = new Schema({
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true, select: false },
   role: { type: String, enum: USER_ROLE_VALUES, required: true },
+  companyRole: { type: String, default: '' },
   status: {
     type: String,
     enum: USER_STATUS_VALUES,
@@ -323,9 +324,14 @@ tenantSchemas.push(presenceSessionSchema);
 
 const companySchema = new Schema({
   _id: { type: String, required: true },
+  slug: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
   name: { type: String, required: true, trim: true },
+  secondaryName: { type: String, default: '' },
+  tagline: { type: String, default: '' },
+  logoUrl: { type: String, default: '' },
   address: { type: String, default: '' },
   hotline: { type: String, default: '' },
+  status: { type: String, enum: ['active', 'inactive'], default: 'active', index: true },
   ownerUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true }
 }, { timestamps: true });
 

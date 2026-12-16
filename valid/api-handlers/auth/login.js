@@ -1,5 +1,5 @@
 import dbConnect, { MongoConnectionError } from '../../lib/mongodb.js';
-import { User } from '../../lib/models.js';
+import { Company, User } from '../../lib/models.js';
 import { normalizeUser, publicUser, setSessionCookie, verifyPassword } from '../../lib/auth.js';
 import { isActiveUserStatus, matchesExpectedRole } from '../../shared/roles.js';
 import { getRequestHost, resolveDomain } from '../../lib/domains.js';
@@ -24,6 +24,13 @@ export default async function handler(req, res) {
     }
     if (!isActiveUserStatus(user.status)) {
       return res.status(403).json({ error: 'এই অ্যাকাউন্টটি অনুমোদিত নয়।' });
+    }
+    const companyId = user.companyId || 'valid-agro';
+    if (companyId !== 'valid-agro') {
+      const company = await Company.findById(companyId).lean();
+      if (!company || company.status === 'inactive') {
+        return res.status(403).json({ error: 'এই কোম্পানি বর্তমানে নিষ্ক্রিয়।' });
+      }
     }
     await normalizeUser(user);
     const domain = await resolveDomain(getRequestHost(req));

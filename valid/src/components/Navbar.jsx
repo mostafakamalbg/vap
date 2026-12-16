@@ -14,6 +14,7 @@ import {
   RotateCw,
   Building2,
   Wallet,
+  ShieldCheck,
   LogIn,
   LogOut
 } from 'lucide-react';
@@ -51,6 +52,9 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
       ];
 
   const adminItems = [
+    ...(isSuperAdminRole(currentUser?.role) && currentUser?.isSuperAdmin
+      ? [{ id: 'portal-admin', label: 'কোম্পানি ও ডোমেইন', icon: ShieldCheck }]
+      : []),
     ...(isSuperAdminRole(currentUser?.role)
       ? [{ id: 'company-settings', label: 'কাস্টম ফিল্ড ও সেটিংস', icon: Building2 }]
       : []),

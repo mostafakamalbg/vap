@@ -105,6 +105,11 @@ export async function getSessionUser(req) {
   if (!session?.sub) return null;
   const user = await User.findById(session.sub).setOptions({ skipTenantIsolation: true }).lean();
   if (!user || !isActiveUserStatus(user.status)) return null;
+  const companyId = user.companyId || VALID_COMPANY_ID;
+  if (companyId !== VALID_COMPANY_ID) {
+    const company = await Company.findById(companyId).lean();
+    if (!company || company.status === 'inactive') return null;
+  }
   return normalizeUser(user);
 }
 
@@ -186,6 +191,7 @@ export async function publicUser(user, isSuperAdmin = false) {
     email: user.email,
     role: user.role,
     status: normalizeUserStatus(user.status),
+    companyRole: user.companyRole || '',
     officerId: user.officerId || '',
     officerCode: normalizeOfficerCode(user.officerCode),
     dealerId: user.dealerId || '',
@@ -193,7 +199,9 @@ export async function publicUser(user, isSuperAdmin = false) {
     territory: user.territory || '',
     companyId,
     companyName: company?.name || user?.companyName || '',
-    companySecondaryName: user?.companySecondaryName || '',
+    companySecondaryName: company?.secondaryName || user?.companySecondaryName || '',
+    companyTagline: company?.tagline || '',
+    companyLogoUrl: company?.logoUrl || '',
     companyAddress: company?.address || user?.companyAddress || '',
     companyHotline: company?.hotline || user?.companyHotline || '',
     companyHotlineAddress: user?.companyHotlineAddress || '',

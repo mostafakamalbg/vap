@@ -54,7 +54,8 @@ export async function resolveDomain(host) {
   const domain = await TenantDomain.findOne({
     host: normalized,
     active: true,
-    ownershipVerified: true
+    ownershipVerified: true,
+    removedAt: null
   }).lean();
   if (!domain) return { kind: 'unknown', host: normalized, companyId: null };
   return {

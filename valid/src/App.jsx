@@ -28,6 +28,7 @@ import MonthlyTargetReports from './components/admin/MonthlyTargetReports';
 import AdminDataManagement from './components/admin/AdminDataManagement';
 import FactoryDataReset from './components/admin/FactoryDataReset';
 import CompanySettingsPage from './components/admin/CompanySettingsPage';
+import PortalCompanyManagement from './components/admin/PortalCompanyManagement';
 import {
   ASM_ROLE,
   DEALER_ROLE,
@@ -62,8 +63,13 @@ function AppContent() {
     cloudReady,
     dataCompanyId
   } = useAgro();
+  const canManagePortal = isSuperAdminRole(currentUser?.role) && Boolean(currentUser?.isSuperAdmin);
   const [activeTab, setActiveTab] = useState(() => (
-    window.location.pathname === '/create-company' ? 'create-company' : 'admin-login'
+    window.location.pathname === '/create-company'
+      ? 'create-company'
+      : window.location.pathname === '/portal-admin'
+        ? 'portal-admin'
+        : 'admin-login'
   ));
   const [invoiceToPrintId, setInvoiceToPrintId] = useState('');
   const [invoiceFormKey, setInvoiceFormKey] = useState(0);
@@ -74,7 +80,14 @@ function AppContent() {
 
   useEffect(() => {
     const handlePopState = () => {
-      if (window.location.pathname === '/create-company' && !currentUser) {
+      if (window.location.pathname === '/portal-admin') {
+        if (canManagePortal) {
+          setActiveTab('portal-admin');
+        } else {
+          window.history.replaceState({}, '', currentUser ? '/' : '/login');
+          setActiveTab(currentUser ? getLandingTab(currentUser) : 'admin-login');
+        }
+      } else if (window.location.pathname === '/create-company' && !currentUser) {
         setActiveTab('create-company');
       } else if (!currentUser || window.location.pathname === '/login') {
         if (window.location.pathname !== '/login' && window.location.pathname !== '/create-company') {
@@ -90,11 +103,18 @@ function AppContent() {
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [currentUser]);
+  }, [currentUser, canManagePortal]);
 
   useEffect(() => {
     if (authLoading) return;
-    if (currentUser && (window.location.pathname === '/login'
+    if (window.location.pathname === '/portal-admin') {
+      if (canManagePortal) {
+        setActiveTab('portal-admin');
+      } else {
+        window.history.replaceState({}, '', currentUser ? '/' : '/login');
+        setActiveTab(currentUser ? getLandingTab(currentUser) : 'admin-login');
+      }
+    } else if (currentUser && (window.location.pathname === '/login'
       || window.location.pathname === '/create-company')) {
       window.history.replaceState({}, '', '/');
       setActiveTab(getLandingTab(currentUser));
@@ -103,7 +123,7 @@ function AppContent() {
       window.history.replaceState({}, '', '/login');
       setActiveTab('admin-login');
     }
-  }, [authLoading, currentUser]);
+  }, [authLoading, currentUser, canManagePortal]);
 
   useLayoutEffect(() => {
     document.title = currentUser
@@ -112,6 +132,14 @@ function AppContent() {
   }, [currentUser]);
 
   const handleNavigate = (tab, category = 'ALL') => {
+    if (tab === 'portal-admin') {
+      if (!canManagePortal) return;
+      if (window.location.pathname !== '/portal-admin') {
+        window.history.pushState({}, '', '/portal-admin');
+      }
+      setActiveTab('portal-admin');
+      return;
+    }
     if (tab === 'create-company') {
       window.history.pushState({}, '', '/create-company');
       setActiveTab(tab);
@@ -270,6 +298,11 @@ function AppContent() {
     if (activeTab === 'company-settings') {
       return isSuperAdminRole(currentUser?.role)
         ? <CompanySettingsPage />
+        : <Home onNavigate={handleNavigate} />;
+    }
+    if (activeTab === 'portal-admin') {
+      return canManagePortal
+        ? <PortalCompanyManagement />
         : <Home onNavigate={handleNavigate} />;
     }
     if (activeTab === 'new-invoice') {

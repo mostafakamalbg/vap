@@ -1,7 +1,12 @@
 import { promises as dns } from 'node:dns';
 import dbConnect from '../lib/mongodb.js';
 import { Company, DomainExchangeCode, TenantDomain, User } from '../lib/models.js';
-import { authorize, publicUser, setSessionCookie } from '../lib/auth.js';
+import {
+  authorize,
+  hasSuperAdminAccess,
+  publicUser,
+  setSessionCookie
+} from '../lib/auth.js';
 import {
   createExchangeCode,
   getRequestHost,
@@ -112,7 +117,7 @@ export default async function handler(req, res) {
       return res.status(201).json({ code, expiresInSeconds: 120, destinationHost });
     }
 
-    if (!isSuperAdminRole(user.role)) {
+    if (!isSuperAdminRole(user.role) || !await hasSuperAdminAccess(user)) {
       return res.status(403).json({ error: 'This domain action requires super-admin access.' });
     }
 
@@ -195,7 +200,7 @@ export default async function handler(req, res) {
 
     if (['mark-vercel-connected', 'mark-dns-configured', 'activate', 'deactivate', 'remove'].includes(action)) {
       const domainHost = normalizeHost(req.body?.host);
-      const domain = await TenantDomain.findOne({ host: domainHost });
+      const domain = await TenantDomain.findOne({ host: domainHost, removedAt: null });
       if (!domain) return res.status(404).json({ error: 'Domain not found.' });
       if (action === 'mark-vercel-connected') {
         domain.connectedToVercel = true;
