@@ -46,6 +46,10 @@ test('portal session cookie is valid only on the configured platform hostname', 
       'owner@example.test'
     );
     assert.equal(
+      getPortalAdmin({ headers: { host: 'saraerp.vercel.app', cookie } })?.email,
+      'owner@example.test'
+    );
+    assert.equal(
       getPortalAdmin({ headers: { host: 'valid-agro.vercel.app', cookie } }),
       null
     );

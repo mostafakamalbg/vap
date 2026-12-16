@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import handler, { getApiErrorResponse, isAuthRouteAvailableOnHost } from './index.js';
+import authDispatcher from '../api-handlers/auth.js';
 import { isMongoUnavailableError, MongoConnectionError } from '../lib/mongodb.js';
 
 test('API route errors always include a JSON error message', async () => {
@@ -73,6 +74,29 @@ test('session check is available on platform host without enabling tenant login 
   assert.equal(isAuthRouteAvailableOnHost('login', true), false);
   assert.equal(isAuthRouteAvailableOnHost('me', false), true);
   assert.equal(isAuthRouteAvailableOnHost('portal-me', false), false);
+});
+
+test('portal auth dispatcher returns JSON session status on Sara ERP host', async () => {
+  const res = {
+    statusCode: 200,
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return body;
+    }
+  };
+
+  authDispatcher({
+    method: 'GET',
+    query: { route: 'portal-me' },
+    headers: { host: 'saraerp.vercel.app' }
+  }, res);
+
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.error, 'Platform administrator sign-in is required.');
 });
 
 test('API handler maps invalid Mongo identifiers to a client error', () => {

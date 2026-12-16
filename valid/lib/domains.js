@@ -40,9 +40,9 @@ export function isMainAppHost(host) {
     process.env.MAIN_APP_DOMAIN,
     ...(process.env.MAIN_APP_DOMAINS || '').split(',')
   ].map(normalizeHost).filter(Boolean);
-  return configured.length
-    ? configured.includes(normalized)
-    : normalized === 'agro-erp-portal.vercel.app';
+  return normalized === 'saraerp.vercel.app'
+    || configured.includes(normalized)
+    || (!configured.length && normalized === 'agro-erp-portal.vercel.app');
 }
 
 export async function resolveDomain(host) {
