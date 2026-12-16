@@ -11,6 +11,23 @@ export const DEVELOPER_INFO = {
   },
 };
 
+export const SITE_NAV_LABELS = {
+  bn: {
+    home: "হোম",
+    solutions: "সমাধান",
+    demoPricing: "ডেমো ও প্যাকেজ",
+    about: "ডেভেলপার",
+    contact: "যোগাযোগ",
+  },
+  en: {
+    home: "Home",
+    solutions: "Solutions",
+    demoPricing: "Demo & Pricing",
+    about: "About / Developer",
+    contact: "Contact",
+  },
+};
+
 export const MAIN_CATEGORIES = [
   { id: "accounting-finance", order: 1, titleBn: "হিসাবরক্ষণ ও আর্থিক ব্যবস্থাপনা", titleEn: "Accounting, Finance & Administration", descBn: "দৈনিক লেনদেন, ক্যাশবুক, ব্যাংক, লেজার, লাভ-ক্ষতি, ব্যালেন্স শিট ও নির্ভুল আর্থিক রিপোর্টিং।", descEn: "Daily journals, cashbook, bank, ledger, P&L, balance sheet, and financial reports.", demoLabel: "Journal, Ledger & Financial Reports" },
   { id: "healthcare-diagnostic", order: 2, titleBn: "স্বাস্থ্যসেবা, ক্লিনিক ও ডায়াগনস্টিক", titleEn: "Healthcare, Clinic & Diagnostic", descBn: "হাসপাতাল, ক্লিনিক, ডায়াগনস্টিক সেন্টার ও ডেন্টাল সেবার রোগী, টেস্ট ও বিলিং ব্যবস্থাপনা।", descEn: "Patient records, appointments, diagnostic tests, doctors, and billing for care centers.", demoLabel: "Patient, Test & Billing Workflow" },
