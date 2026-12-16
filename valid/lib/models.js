@@ -336,6 +336,32 @@ const companySettingsSchema = new Schema({
   invoiceHeaderFields: { type: [Schema.Types.Mixed], default: [] }
 }, { timestamps: true, minimize: false });
 
+const tenantDomainSchema = new Schema({
+  host: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+  companyId: { type: String, required: true, index: true },
+  isPrimary: { type: Boolean, default: false },
+  registeredInDb: { type: Boolean, default: true },
+  connectedToVercel: { type: Boolean, default: false },
+  dnsConfigured: { type: Boolean, default: false },
+  ownershipVerified: { type: Boolean, default: false },
+  active: { type: Boolean, default: false },
+  removedAt: { type: Date, default: null },
+  verificationToken: { type: String, default: '' },
+  verificationExpiresAt: { type: Date, default: null },
+  verifiedAt: { type: Date, default: null },
+  connectedAt: { type: Date, default: null }
+}, { timestamps: true });
+
+const domainExchangeCodeSchema = new Schema({
+  codeHash: { type: String, required: true, unique: true, index: true },
+  userId: { type: String, required: true, index: true },
+  companyId: { type: String, required: true, index: true },
+  sourceHost: { type: String, required: true },
+  destinationHost: { type: String, required: true },
+  expiresAt: { type: Date, required: true, index: true },
+  usedAt: { type: Date, default: null }
+}, { timestamps: true });
+
 tenantSchemas.forEach((schema) => schema.plugin(tenantIsolationPlugin));
 companySettingsSchema.plugin(tenantIsolationPlugin);
 
@@ -343,6 +369,10 @@ export const User = mongoose.models.User || mongoose.model('User', userSchema);
 export const Company = mongoose.models.Company || mongoose.model('Company', companySchema);
 export const CompanySettings = mongoose.models.CompanySettings
   || mongoose.model('CompanySettings', companySettingsSchema);
+export const TenantDomain = mongoose.models.TenantDomain
+  || mongoose.model('TenantDomain', tenantDomainSchema);
+export const DomainExchangeCode = mongoose.models.DomainExchangeCode
+  || mongoose.model('DomainExchangeCode', domainExchangeCodeSchema);
 export const AdminSeat = mongoose.models.AdminSeat || mongoose.model('AdminSeat', adminSeatSchema);
 export const BusinessRecord = mongoose.models.BusinessRecord
   || mongoose.model('BusinessRecord', businessRecordSchema);

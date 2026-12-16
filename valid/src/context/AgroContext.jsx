@@ -519,6 +519,31 @@ export function AgroProvider({ children }) {
     setCloudError('');
   };
 
+  const createDomainHandoff = async (destinationHost) => {
+    const response = await fetch('/api/domains?action=create-code', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'create-code', destinationHost })
+    });
+    return readJsonResponse(response);
+  };
+
+  const redeemDomainHandoff = async (code) => {
+    const response = await fetch('/api/domains?action=redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'redeem', code })
+    });
+    const result = await readJsonResponse(response);
+    if (!result.user || typeof result.user !== 'object') {
+      throw new Error('ডোমেইন হ্যান্ডঅফ থেকে ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+    }
+    activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
+    setCurrentUser(result.user);
+    setAuthError('');
+    return result.user;
+  };
+
   const refreshSharedRecords = async (type) => {
     const response = await fetch(type === 'officers'
       ? '/api/officers'
@@ -1554,6 +1579,8 @@ export function AgroProvider({ children }) {
         registerDealer,
         registerOfficer,
         logout,
+        createDomainHandoff,
+        redeemDomainHandoff,
         refreshSharedRecords
       }}
     >

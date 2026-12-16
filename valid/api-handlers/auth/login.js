@@ -2,6 +2,7 @@ import dbConnect, { MongoConnectionError } from '../../lib/mongodb.js';
 import { User } from '../../lib/models.js';
 import { normalizeUser, publicUser, setSessionCookie, verifyPassword } from '../../lib/auth.js';
 import { isActiveUserStatus, matchesExpectedRole } from '../../shared/roles.js';
+import { getRequestHost, resolveDomain } from '../../lib/domains.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -25,6 +26,11 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'এই অ্যাকাউন্টটি অনুমোদিত নয়।' });
     }
     await normalizeUser(user);
+    const domain = await resolveDomain(getRequestHost(req));
+    if (domain.kind !== 'main' && domain.kind !== 'unknown'
+      && String(domain.companyId) !== String(user.companyId || 'valid-agro')) {
+      return res.status(403).json({ error: 'এই অ্যাকাউন্টটি এই ডোমেইনের জন্য অনুমোদিত নয়।' });
+    }
     if (!matchesExpectedRole(req.body?.expectedRole, user.role)) {
       return res.status(403).json({ error: 'নির্বাচিত লগইন ধরনের সঙ্গে এই অ্যাকাউন্টের ভূমিকা মিলছে না।' });
     }

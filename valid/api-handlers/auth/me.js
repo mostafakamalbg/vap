@@ -2,7 +2,8 @@ import dbConnect, { MongoConnectionError } from '../../lib/mongodb.js';
 import {
   clearSessionCookie,
   getSessionUser,
-  publicUser
+  publicUser,
+  setSessionCookie
 } from '../../lib/auth.js';
 
 export default async function handler(req, res) {
@@ -15,6 +16,7 @@ export default async function handler(req, res) {
     if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
     const user = await getSessionUser(req);
     if (!user) return res.status(401).json({ error: 'লগইন করা নেই।' });
+    setSessionCookie(res, user._id);
     return res.status(200).json({
       user: await publicUser(user)
     });

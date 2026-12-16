@@ -27,6 +27,8 @@ import companySettings from '../api-handlers/company-settings.js';
 import dbConnect, { MongoConnectionError } from '../lib/mongodb.js';
 import { getSessionUser } from '../lib/auth.js';
 import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
+import domains from '../api-handlers/domains.js';
+import { getRequestHost, resolveDomain } from '../lib/domains.js';
 
 const handlers = {
   backup,
@@ -53,7 +55,8 @@ const handlers = {
   presence,
   'officer-payments': officerPayments,
   'cash-dashboard': cashDashboard,
-  'company-settings': companySettings
+  'company-settings': companySettings,
+  domains
 };
 
 export function getApiErrorResponse(error) {
@@ -118,6 +121,15 @@ export default async function handler(req, res) {
   const route = path?.slice('/api/'.length).replace(/\/+$/, '') || '';
 
   try {
+    const requestHost = getRequestHost(req);
+    const domainResolution = await resolveDomain(requestHost);
+    if (
+      String(process.env.DOMAIN_ENFORCEMENT || '').toLowerCase() === 'true'
+      && requestHost
+      && domainResolution.kind === 'unknown'
+    ) {
+      return res.status(421).json({ error: 'This domain is not registered or active.' });
+    }
     if (route === 'auth' || route.startsWith('auth/')) {
       const authRoute = route.slice('auth/'.length);
       if (authRoute) req.query = { ...req.query, route: authRoute };
@@ -125,6 +137,10 @@ export default async function handler(req, res) {
       if (String(req.headers?.cookie || '').includes('vap_session=') && await dbConnect()) {
         const user = await getSessionUser(req);
         companyId = user?.companyId || VALID_COMPANY_ID;
+        if (domainResolution.kind !== 'main' && domainResolution.kind !== 'unknown'
+          && user && String(domainResolution.companyId) !== String(user.companyId || VALID_COMPANY_ID)) {
+          return res.status(403).json({ error: 'Current session is not authorized for this domain.' });
+        }
       } else if (['dealer-login', 'dealer-register'].includes(authRoute)) {
         const requestedCompanyId = String(req.body?.companyId || req.query?.companyId || '');
         if (/^c_[a-f0-9]{32}$/i.test(requestedCompanyId)) companyId = requestedCompanyId;
@@ -139,6 +155,10 @@ export default async function handler(req, res) {
       if (await dbConnect()) {
         const user = await getSessionUser(req);
         companyId = user?.companyId || VALID_COMPANY_ID;
+        if (domainResolution.kind !== 'main' && domainResolution.kind !== 'unknown'
+          && user && String(domainResolution.companyId) !== String(user.companyId || VALID_COMPANY_ID)) {
+          return res.status(403).json({ error: 'Current session is not authorized for this domain.' });
+        }
       }
     }
     return await runWithCompanyId(companyId, () => selectedHandler(req, res));
