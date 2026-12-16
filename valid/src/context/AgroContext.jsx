@@ -214,6 +214,7 @@ export function AgroProvider({ children }) {
     getCompanyBranding({ companyId: legacyCompanyId })
   ));
   const [tenantBrandingLoading, setTenantBrandingLoading] = useState(true);
+  const [tenantBrandingResolved, setTenantBrandingResolved] = useState(false);
   const [presenceError, setPresenceError] = useState('');
   const [cloudError, setCloudError] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
@@ -403,6 +404,7 @@ export function AgroProvider({ children }) {
       .then((result) => {
         if (!cancelled && result.company) {
           setTenantBranding(getCompanyBranding(result.company));
+          setTenantBrandingResolved(true);
         }
       })
       .catch((error) => {
@@ -1622,6 +1624,7 @@ export function AgroProvider({ children }) {
         retrySessionInitialization,
         tenantBranding,
         tenantBrandingLoading,
+        tenantBrandingResolved,
         presenceError,
         cloudError,
         cloudReady,

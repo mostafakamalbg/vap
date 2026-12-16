@@ -3,6 +3,7 @@ import { Building2, Eye, EyeOff, LoaderCircle, LogIn, LogOut, ShieldCheck } from
 import PortalCompanyManagement from './admin/PortalCompanyManagement';
 import { readJsonResponse } from '../utils/api';
 import { PORTAL_NAME } from '../../shared/companyBranding';
+import { applyDocumentBranding, resolveFavicon } from '../utils/documentBranding';
 
 export default function PlatformPortalApp() {
   const [user, setUser] = useState(null);
@@ -96,9 +97,12 @@ export default function PlatformPortalApp() {
   };
 
   useEffect(() => {
-    document.title = user
-      ? `Company & Domain Management | ${PORTAL_NAME}`
-      : `Developer Portal Login | ${PORTAL_NAME}`;
+    applyDocumentBranding({
+      title: user
+        ? `Company & Domain Management | ${PORTAL_NAME}`
+        : `Developer Portal Login | ${PORTAL_NAME}`,
+      favicon: resolveFavicon(window.location.hostname)
+    });
   }, [user]);
 
   if (!authResolved && !user) {

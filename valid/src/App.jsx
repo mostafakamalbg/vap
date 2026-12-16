@@ -41,6 +41,11 @@ import {
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
 import { isPlatformPortalHost, isSaraErpLandingHost } from './utils/domains';
+import {
+  applyDocumentBranding,
+  getInitialDocumentBranding,
+  resolveFavicon
+} from './utils/documentBranding';
 
 function getStoredActiveTab(user) {
   try {
@@ -75,6 +80,7 @@ function AppContent() {
     retrySessionInitialization,
     tenantBranding,
     tenantBrandingLoading,
+    tenantBrandingResolved,
     presenceError,
     cloudError,
     cloudReady,
@@ -141,10 +147,20 @@ function AppContent() {
   }, [activeTab, authResolved, currentUser, isAuthPage]);
 
   useLayoutEffect(() => {
-    document.title = currentUser
-      ? getCompanyBranding(currentUser).name
-      : tenantBranding.name;
-  }, [currentUser, tenantBranding]);
+    if (!currentUser && tenantBrandingLoading) return;
+    const company = currentUser
+      ? getCompanyBranding(currentUser)
+      : tenantBrandingResolved
+        ? tenantBranding
+        : null;
+    const initialBranding = getInitialDocumentBranding(window.location.hostname);
+    applyDocumentBranding({
+      title: company?.name || initialBranding.title,
+      favicon: company
+        ? resolveFavicon(window.location.hostname, company)
+        : initialBranding.favicon
+    });
+  }, [currentUser, tenantBranding, tenantBrandingLoading, tenantBrandingResolved]);
 
   const handleNavigate = (tab, category = 'ALL') => {
     if (tab === 'portal-admin' || tab === 'create-company') return;
