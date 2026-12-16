@@ -23,9 +23,9 @@ export function normalizeHost(value) {
 
 export function getRequestHost(req) {
   const candidates = [
+    req.headers?.host,
     req.headers?.['x-vercel-forwarded-host'],
-    req.headers?.['x-forwarded-host'],
-    req.headers?.host
+    req.headers?.['x-forwarded-host']
   ];
   for (const candidate of candidates) {
     const host = normalizeHost(candidate);
@@ -51,13 +51,13 @@ export async function resolveDomain(host) {
   if (isMainAppHost(normalized)) {
     return { kind: 'main', host: normalized, companyId: VALID_COMPANY_ID };
   }
-  const domain = await TenantDomain.findOne({
-    host: normalized,
-    active: true,
-    ownershipVerified: true,
-    removedAt: null
-  }).lean();
+  const domain = await TenantDomain.findOne({ host: normalized }).lean();
   if (!domain) return { kind: 'unknown', host: normalized, companyId: null };
+  if (domain.removedAt) return { kind: 'removed', host: normalized, companyId: domain.companyId };
+  if (!domain.ownershipVerified) {
+    return { kind: 'unverified', host: normalized, companyId: domain.companyId };
+  }
+  if (!domain.active) return { kind: 'inactive', host: normalized, companyId: domain.companyId };
   return {
     kind: domain.isPrimary ? 'primary' : 'secondary',
     host: normalized,

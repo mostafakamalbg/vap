@@ -6,7 +6,7 @@ import ProductCatalog from './components/public/ProductCatalog';
 import AboutCompany from './components/public/AboutCompany';
 import Footer from './components/public/Footer';
 import AuthPage from './components/AuthPage';
-import CreateCompanyPage from './components/CreateCompanyPage';
+import PlatformPortalApp from './components/PlatformPortalApp';
 import OfficerDashboard from './components/OfficerDashboard';
 import LogisticDashboard from './components/LogisticDashboard';
 import DealerAccess from './components/DealerAccess';
@@ -28,7 +28,6 @@ import MonthlyTargetReports from './components/admin/MonthlyTargetReports';
 import AdminDataManagement from './components/admin/AdminDataManagement';
 import FactoryDataReset from './components/admin/FactoryDataReset';
 import CompanySettingsPage from './components/admin/CompanySettingsPage';
-import PortalCompanyManagement from './components/admin/PortalCompanyManagement';
 import {
   ASM_ROLE,
   DEALER_ROLE,
@@ -40,6 +39,19 @@ import {
   isSuperAdminRole
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
+import { isPlatformPortalHost } from './utils/domains';
+
+function getStoredActiveTab(user) {
+  try {
+    const key = `vap_active_tab_${window.location.hostname}_${user?.id || ''}`;
+    const stored = window.sessionStorage.getItem(key);
+    return stored && !['admin-login', 'officer-login', 'officer-register', 'create-company', 'portal-admin'].includes(stored)
+      ? stored
+      : getLandingTab(user);
+  } catch {
+    return getLandingTab(user);
+  }
+}
 
 function getLandingTab(user) {
   return isAdminRole(user?.role)
@@ -57,94 +69,76 @@ function AppContent() {
   const {
     currentUser,
     authLoading,
+    authResolved,
     authError,
+    retrySessionInitialization,
+    tenantBranding,
+    tenantBrandingLoading,
     presenceError,
     cloudError,
     cloudReady,
     dataCompanyId
   } = useAgro();
-  const canManagePortal = isSuperAdminRole(currentUser?.role) && Boolean(currentUser?.isSuperAdmin);
-  const [activeTab, setActiveTab] = useState(() => (
-    window.location.pathname === '/create-company'
-      ? 'create-company'
-      : window.location.pathname === '/portal-admin'
-        ? 'portal-admin'
-        : 'admin-login'
-  ));
+  const [activeTab, setActiveTab] = useState('admin-login');
   const [invoiceToPrintId, setInvoiceToPrintId] = useState('');
   const [invoiceFormKey, setInvoiceFormKey] = useState(0);
   const [initialProductCategory, setInitialProductCategory] = useState('ALL');
   const [stockInHistoryOnOpen, setStockInHistoryOnOpen] = useState(false);
   const [stockInHistoryRefreshError, setStockInHistoryRefreshError] = useState('');
-  const isAuthPage = ['admin-login', 'officer-login', 'officer-register', 'create-company'].includes(activeTab);
+  const isAuthPage = ['admin-login', 'officer-login', 'officer-register'].includes(activeTab);
 
   useEffect(() => {
     const handlePopState = () => {
-      if (window.location.pathname === '/portal-admin') {
-        if (canManagePortal) {
-          setActiveTab('portal-admin');
-        } else {
-          window.history.replaceState({}, '', currentUser ? '/' : '/login');
-          setActiveTab(currentUser ? getLandingTab(currentUser) : 'admin-login');
-        }
-      } else if (window.location.pathname === '/create-company' && !currentUser) {
-        setActiveTab('create-company');
+      if (window.location.pathname === '/portal-admin'
+        || window.location.pathname === '/create-company') {
+        window.history.replaceState({}, '', currentUser ? '/' : '/login');
+        setActiveTab(currentUser ? getStoredActiveTab(currentUser) : 'admin-login');
       } else if (!currentUser || window.location.pathname === '/login') {
-        if (window.location.pathname !== '/login' && window.location.pathname !== '/create-company') {
-          window.history.replaceState({}, '', '/login');
-        }
+        if (window.location.pathname !== '/login') window.history.replaceState({}, '', '/login');
         setActiveTab('admin-login');
-      } else {
-        if (window.location.pathname === '/create-company' || window.location.pathname === '/login') {
-          window.history.replaceState({}, '', '/');
-        }
-        setActiveTab(getLandingTab(currentUser));
+      } else if (isAuthPage) {
+        setActiveTab(getStoredActiveTab(currentUser));
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [currentUser, canManagePortal]);
+  }, [currentUser, isAuthPage]);
 
   useEffect(() => {
-    if (authLoading) return;
-    if (window.location.pathname === '/portal-admin') {
-      if (canManagePortal) {
-        setActiveTab('portal-admin');
-      } else {
-        window.history.replaceState({}, '', currentUser ? '/' : '/login');
-        setActiveTab(currentUser ? getLandingTab(currentUser) : 'admin-login');
+    if (!authResolved) return;
+    if (window.location.pathname === '/portal-admin'
+      || window.location.pathname === '/create-company') {
+      window.history.replaceState({}, '', currentUser ? '/' : '/login');
+      setActiveTab(currentUser ? getStoredActiveTab(currentUser) : 'admin-login');
+    } else if (currentUser) {
+      if (window.location.pathname === '/login') window.history.replaceState({}, '', '/');
+      if (isAuthPage || activeTab === 'admin-login') {
+        setActiveTab(getStoredActiveTab(currentUser));
       }
-    } else if (currentUser && (window.location.pathname === '/login'
-      || window.location.pathname === '/create-company')) {
-      window.history.replaceState({}, '', '/');
-      setActiveTab(getLandingTab(currentUser));
-    } else if (!currentUser && window.location.pathname !== '/login'
-      && window.location.pathname !== '/create-company') {
+    } else if (window.location.pathname !== '/login') {
       window.history.replaceState({}, '', '/login');
       setActiveTab('admin-login');
     }
-  }, [authLoading, currentUser, canManagePortal]);
+  }, [authResolved, activeTab, currentUser, isAuthPage]);
+
+  useEffect(() => {
+    if (!authResolved || !currentUser || isAuthPage) return;
+    try {
+      const key = `vap_active_tab_${window.location.hostname}_${currentUser.id}`;
+      window.sessionStorage.setItem(key, activeTab);
+    } catch (error) {
+      console.warn('Current page could not be saved:', error instanceof Error ? error.name : 'UnknownError');
+    }
+  }, [activeTab, authResolved, currentUser, isAuthPage]);
 
   useLayoutEffect(() => {
     document.title = currentUser
       ? getCompanyBranding(currentUser).name
-      : 'Agro ERP Portal';
-  }, [currentUser]);
+      : tenantBranding.name;
+  }, [currentUser, tenantBranding]);
 
   const handleNavigate = (tab, category = 'ALL') => {
-    if (tab === 'portal-admin') {
-      if (!canManagePortal) return;
-      if (window.location.pathname !== '/portal-admin') {
-        window.history.pushState({}, '', '/portal-admin');
-      }
-      setActiveTab('portal-admin');
-      return;
-    }
-    if (tab === 'create-company') {
-      window.history.pushState({}, '', '/create-company');
-      setActiveTab(tab);
-      return;
-    }
+    if (tab === 'portal-admin' || tab === 'create-company') return;
     if (['admin-login', 'officer-login', 'officer-register'].includes(tab) && !currentUser) {
       if (window.location.pathname !== '/login') window.history.pushState({}, '', '/login');
       setActiveTab(tab);
@@ -231,9 +225,6 @@ function AppContent() {
 
   const renderActivePage = () => {
     if (!currentUser) {
-      if (activeTab === 'create-company') {
-        return <CreateCompanyPage onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />;
-      }
       if (activeTab === 'dealer-access') {
         return <DealerAccess onNavigate={handleNavigate} onLoginSuccess={handleLoginSuccess} />;
       }
@@ -300,11 +291,6 @@ function AppContent() {
         ? <CompanySettingsPage />
         : <Home onNavigate={handleNavigate} />;
     }
-    if (activeTab === 'portal-admin') {
-      return canManagePortal
-        ? <PortalCompanyManagement />
-        : <Home onNavigate={handleNavigate} />;
-    }
     if (activeTab === 'new-invoice') {
       return (
         <InvoiceGenerator
@@ -361,23 +347,41 @@ function AppContent() {
   return (
     <UiPreferencesProvider>
       <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-        <Navbar
-          activeTab={activeTab}
-          setActiveTab={handleNavigate}
-          portalMode={!currentUser || isAuthPage}
-        />
-
-        <main className="flex-grow">
-          {authLoading && !currentUser ? (
-            <div className="flex min-h-[50vh] items-center justify-center text-sm font-semibold text-slate-500">সেশন যাচাই হচ্ছে...</div>
+        {!authResolved && !currentUser ? (
+          <main className="flex flex-grow items-center justify-center px-4">
+            <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
+              <p className="text-sm font-bold text-slate-700">
+                {authLoading ? 'সেশন যাচাই হচ্ছে...' : 'সেশন যাচাই করা যায়নি।'}
+              </p>
+              {authError && <p role="alert" className="mt-2 text-sm text-rose-700">{authError}</p>}
+              {!authLoading && (
+                <button type="button" onClick={retrySessionInitialization} className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+                  আবার চেষ্টা করুন
+                </button>
+              )}
+            </div>
+          </main>
+        ) : !currentUser && tenantBrandingLoading ? (
+          <main className="flex min-h-screen items-center justify-center text-sm font-semibold text-slate-500">কোম্পানির পরিচিতি লোড হচ্ছে...</main>
           ) : currentUser && dataCompanyId !== (currentUser.companyId || 'valid-agro') && cloudError ? (
+          <>
+            <Navbar activeTab={activeTab} setActiveTab={handleNavigate} />
+            <main className="flex-grow">
             <div role="alert" className="mx-auto mt-8 max-w-2xl rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
               কোম্পানির ডেটা লোড করা যায়নি: {cloudError}
             </div>
+            </main>
+          </>
           ) : currentUser && (!cloudReady || dataCompanyId !== (currentUser.companyId || 'valid-agro')) ? (
+          <>
+            <Navbar activeTab={activeTab} setActiveTab={handleNavigate} />
+            <main className="flex-grow">
             <div className="flex min-h-[50vh] items-center justify-center text-sm font-semibold text-slate-500">কোম্পানির ডেটা লোড হচ্ছে...</div>
+            </main>
+          </>
           ) : (
             <>
+              <Navbar activeTab={activeTab} setActiveTab={handleNavigate} />
               {cloudError && currentUser && (
                 <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
                   অনলাইন ডেটা সিঙ্ক হয়নি: {cloudError}
@@ -393,18 +397,17 @@ function AppContent() {
                   সক্রিয় সেশন আপডেট হয়নি: {presenceError}
                 </div>
               )}
-              {renderActivePage()}
+              <main className="flex-grow">{renderActivePage()}</main>
+              {currentUser && !isAuthPage && <Footer onNavigate={handleNavigate} />}
             </>
           )}
-        </main>
-
-        {currentUser && !isAuthPage && <Footer onNavigate={handleNavigate} />}
       </div>
     </UiPreferencesProvider>
   );
 }
 
 export default function App() {
+  if (isPlatformPortalHost()) return <PlatformPortalApp />;
   return (
     <AgroProvider>
       <AppContent />

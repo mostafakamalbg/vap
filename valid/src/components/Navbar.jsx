@@ -14,7 +14,6 @@ import {
   RotateCw,
   Building2,
   Wallet,
-  ShieldCheck,
   LogIn,
   LogOut
 } from 'lucide-react';
@@ -32,12 +31,12 @@ import {
   isSuperAdminRole
 } from '../../shared/roles';
 
-export default function Navbar({ activeTab, setActiveTab, portalMode = false }) {
+export default function Navbar({ activeTab, setActiveTab }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [backupMenuOpen, setBackupMenuOpen] = useState(false);
-  const { currentUser, logout, exportBackup } = useAgro();
+  const { currentUser, logout, exportBackup, tenantBranding } = useAgro();
   const { theme, setTheme, language, setLanguage, t } = useUiPreferences();
-  const company = getCompanyBranding(currentUser);
+  const company = getCompanyBranding(currentUser || tenantBranding);
 
   const publicItems = !currentUser
     ? []
@@ -52,9 +51,6 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
       ];
 
   const adminItems = [
-    ...(isSuperAdminRole(currentUser?.role) && currentUser?.isSuperAdmin
-      ? [{ id: 'portal-admin', label: 'কোম্পানি ও ডোমেইন', icon: ShieldCheck }]
-      : []),
     ...(isSuperAdminRole(currentUser?.role)
       ? [{ id: 'company-settings', label: 'কাস্টম ফিল্ড ও সেটিংস', icon: Building2 }]
       : []),
@@ -137,15 +133,13 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
       <div className="bg-emerald-900 text-emerald-100 text-xs sm:text-sm py-1.5 px-4">
         <div className="container mx-auto flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center space-x-4">
-            {!portalMode && <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5">
               <MapPin className="w-3.5 h-3.5 text-emerald-300" />
               <span>হেড অফিস: {company.address}</span>
-            </span>}
-            {portalMode && <span>এগ্রো বিজনেস ও ইনভয়েস ম্যানেজমেন্ট পোর্টাল</span>}
+            </span>
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
-            {!portalMode && <>
             <a
               href={`tel:${company.hotline}`}
               className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"
@@ -154,7 +148,6 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
               <span>হটলাইন: {company.hotline}</span>
             </a>
             <span className="text-[10px] text-emerald-200">{t('brand.slogan')}</span>
-            </>}
             <label className="flex items-center gap-1">
               <span className="sr-only">{t('settings.theme')}</span>
               <select
@@ -210,23 +203,20 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
         <button
           type="button"
           onClick={() => handleNavClick('website-home')}
-          aria-label={portalMode
-            ? 'Agro ERP Portal'
-            : `${company.name} ${company.secondaryName} ${t('nav.home')}`}
+          aria-label={`${company.name} ${company.secondaryName} ${t('nav.home')}`}
           className="min-w-0 flex flex-col items-start gap-0.5 text-left group"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            {portalMode && <span className="whitespace-nowrap text-xs font-black text-slate-800 sm:text-sm">Agro ERP Portal</span>}
-            {!portalMode && company.isDefaultCompany && <img
+            {company.isDefaultCompany && <img
               src="/logos/valid-logo.png"
               alt=""
               className="h-7 w-8 sm:h-8 sm:w-9 shrink-0 object-contain"
             />}
-            {!portalMode && <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] sm:text-xs font-black text-slate-800 tracking-tight leading-tight">
+            <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] sm:text-xs font-black text-slate-800 tracking-tight leading-tight">
               {company.name}
-            </span>}
+            </span>
           </span>
-          {!portalMode && company.secondaryName && <span className="flex min-w-0 items-center gap-1.5">
+          {company.secondaryName && <span className="flex min-w-0 items-center gap-1.5">
             {company.isDefaultCompany && <img
               src="/logos/mahananda-logo-transparent.png"
               alt=""
@@ -248,12 +238,6 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
                 className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 sm:px-3"
               >
                 <LogIn className="h-4 w-4" /><span>{t('nav.login')}</span>
-              </button>
-              <button
-                onClick={() => handleNavClick('create-company')}
-                className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-700 px-2 py-2 text-[11px] font-bold text-white hover:bg-emerald-800 sm:px-3"
-              >
-                <Building2 className="h-4 w-4" /><span>নতুন কোম্পানি</span>
               </button>
             </>
           )}
@@ -317,7 +301,6 @@ export default function Navbar({ activeTab, setActiveTab, portalMode = false }) 
           {!currentUser && (
             <div className="mt-2 grid grid-cols-1 gap-1 border-t border-slate-100 pt-2 sm:grid-cols-2">
               <button onClick={() => handleNavClick('admin-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><LogIn className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.adminLogin')}</button>
-              <button onClick={() => handleNavClick('create-company')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Building2 className="mr-3 inline h-4 w-4 text-emerald-600" />নতুন কোম্পানি তৈরি করুন</button>
               <button onClick={() => handleNavClick('officer-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><UserCheck className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerLogin')}</button>
               <button onClick={() => handleNavClick('officer-register')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerRegister')}</button>
               <button onClick={() => handleNavClick('dealer-access')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-slate-600" />ডিলার লগইন / নিবন্ধন</button>

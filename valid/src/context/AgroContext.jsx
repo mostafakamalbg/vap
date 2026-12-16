@@ -207,7 +207,13 @@ export function AgroProvider({ children }) {
   const [currentUser, setCurrentUser] = useState(null);
   const [selectedDepotId, setSelectedDepotId] = useState(DEFAULT_DEPOT_ID);
   const [authLoading, setAuthLoading] = useState(true);
+  const [authResolved, setAuthResolved] = useState(false);
+  const [authAttempt, setAuthAttempt] = useState(0);
   const [authError, setAuthError] = useState('');
+  const [tenantBranding, setTenantBranding] = useState(() => (
+    getCompanyBranding({ companyId: legacyCompanyId })
+  ));
+  const [tenantBrandingLoading, setTenantBrandingLoading] = useState(true);
   const [presenceError, setPresenceError] = useState('');
   const [cloudError, setCloudError] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
@@ -358,23 +364,54 @@ export function AgroProvider({ children }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/auth/me')
-      .then(async (response) => {
-        if (response.status === 401) return null;
+    const initializeSession = async () => {
+      try {
+        const response = await fetch('/api/auth/me');
+        if (response.status === 401) {
+          if (!cancelled) {
+            activeCompanyIdRef.current = legacyCompanyId;
+            setCurrentUser(null);
+            setAuthResolved(true);
+            setAuthError('');
+          }
+          return;
+        }
         const result = await readJsonResponse(response);
-        return result.user;
-      })
-      .then((user) => {
+        if (!result.user || typeof result.user !== 'object') {
+          throw new Error('সার্ভার থেকে সেশন ব্যবহারকারীর তথ্য পাওয়া যায়নি।');
+        }
         if (!cancelled) {
-          activeCompanyIdRef.current = user?.companyId || legacyCompanyId;
-          setCurrentUser(user);
+          activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
+          setCurrentUser(result.user);
+          setAuthResolved(true);
+          setAuthError('');
+        }
+      } catch (error) {
+        if (!cancelled) setAuthError(error.message);
+      } finally {
+        if (!cancelled) setAuthLoading(false);
+      }
+    };
+    initializeSession();
+    return () => { cancelled = true; };
+  }, [authAttempt]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/domains?action=context')
+      .then(readJsonResponse)
+      .then((result) => {
+        if (!cancelled && result.company) {
+          setTenantBranding(getCompanyBranding(result.company));
         }
       })
       .catch((error) => {
-        if (!cancelled) setAuthError(error.message);
+        if (!cancelled) {
+          console.error('Tenant branding lookup failed:', error instanceof Error ? error.message : 'UnknownError');
+        }
       })
       .finally(() => {
-        if (!cancelled) setAuthLoading(false);
+        if (!cancelled) setTenantBrandingLoading(false);
       });
     return () => { cancelled = true; };
   }, []);
@@ -429,6 +466,7 @@ export function AgroProvider({ children }) {
     }
     activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
     setCurrentUser(result.user);
+    setAuthResolved(true);
     setAuthError('');
     return result.user;
   };
@@ -445,6 +483,7 @@ export function AgroProvider({ children }) {
     }
     activeCompanyIdRef.current = result.user.companyId;
     setCurrentUser(result.user);
+    setAuthResolved(true);
     setAuthError('');
     return result;
   };
@@ -471,6 +510,7 @@ export function AgroProvider({ children }) {
     }
     activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
     setCurrentUser(result.user);
+    setAuthResolved(true);
     setAuthError('');
     return result.user;
   };
@@ -489,6 +529,7 @@ export function AgroProvider({ children }) {
       }
       activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
       setCurrentUser(result.user);
+      setAuthResolved(true);
     }
     return result;
   };
@@ -504,6 +545,7 @@ export function AgroProvider({ children }) {
     await readJsonResponse(response);
     activeCompanyIdRef.current = '';
     setCurrentUser(null);
+    setAuthResolved(true);
     setSelectedDepotId(DEFAULT_DEPOT_ID);
     setProducts([]);
     setOfficers([]);
@@ -517,6 +559,12 @@ export function AgroProvider({ children }) {
     setCloudReady(false);
     setPresenceError('');
     setCloudError('');
+  };
+
+  const retrySessionInitialization = () => {
+    setAuthError('');
+    setAuthLoading(true);
+    setAuthAttempt((attempt) => attempt + 1);
   };
 
   const createDomainHandoff = async (destinationHost) => {
@@ -540,6 +588,7 @@ export function AgroProvider({ children }) {
     }
     activeCompanyIdRef.current = result.user.companyId || legacyCompanyId;
     setCurrentUser(result.user);
+    setAuthResolved(true);
     setAuthError('');
     return result.user;
   };
@@ -1568,7 +1617,11 @@ export function AgroProvider({ children }) {
         depots: DEPOTS,
         selectDepot,
         authLoading,
+        authResolved,
         authError,
+        retrySessionInitialization,
+        tenantBranding,
+        tenantBrandingLoading,
         presenceError,
         cloudError,
         cloudReady,

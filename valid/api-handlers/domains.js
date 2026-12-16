@@ -3,7 +3,7 @@ import dbConnect from '../lib/mongodb.js';
 import { Company, DomainExchangeCode, TenantDomain, User } from '../lib/models.js';
 import {
   authorize,
-  hasSuperAdminAccess,
+  authorizePortalAdmin,
   publicUser,
   setSessionCookie
 } from '../lib/auth.js';
@@ -15,8 +15,7 @@ import {
   normalizeHost,
   resolveDomain
 } from '../lib/domains.js';
-import { isSuperAdminRole } from '../shared/roles.js';
-import { runWithCompanyId } from '../lib/companyContext.js';
+import { VALID_COMPANY_ID } from '../lib/companyContext.js';
 
 const DOMAIN_ACTIONS = new Set([
   'context',
@@ -49,11 +48,22 @@ export default async function handler(req, res) {
     const host = getRequestHost(req);
     if (action === 'context' || action === 'resolve') {
       const resolution = await resolveDomain(host);
+      const companyId = resolution.companyId || VALID_COMPANY_ID;
+      const company = await Company.findById(companyId).lean();
       return res.status(200).json({
         host,
         kind: resolution.kind,
         companyId: resolution.companyId,
-        isPrimary: Boolean(resolution.isPrimary)
+        isPrimary: Boolean(resolution.isPrimary),
+        company: company ? {
+          companyId,
+          companyName: company.name,
+          companySecondaryName: company.secondaryName || '',
+          companyTagline: company.tagline || '',
+          companyLogoUrl: company.logoUrl || '',
+          companyAddress: company.address || '',
+          companyHotline: company.hotline || ''
+        } : null
       });
     }
 
@@ -89,10 +99,9 @@ export default async function handler(req, res) {
       }
     }
 
-    const user = await authorize(req, res);
-    if (!user) return;
-
     if (action === 'create-code') {
+      const user = await authorize(req, res);
+      if (!user) return;
       const destinationHost = normalizeHost(req.body?.destinationHost);
       const destination = await resolveDomain(destinationHost);
       const source = await resolveDomain(host);
@@ -117,7 +126,9 @@ export default async function handler(req, res) {
       return res.status(201).json({ code, expiresInSeconds: 120, destinationHost });
     }
 
-    if (!isSuperAdminRole(user.role) || !await hasSuperAdminAccess(user)) {
+    const portalAdmin = authorizePortalAdmin(req, res);
+    if (!portalAdmin) return;
+    if (!isMainAppHost(host)) {
       return res.status(403).json({ error: 'This domain action requires super-admin access.' });
     }
 

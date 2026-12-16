@@ -12,8 +12,7 @@ import {
   User
 } from '../lib/models.js';
 import {
-  authorize,
-  hasSuperAdminAccess,
+  authorizePortalAdmin,
   hashPassword,
   publicUser
 } from '../lib/auth.js';
@@ -111,11 +110,8 @@ export default async function handler(req, res) {
   }
   if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
 
-  const user = await authorize(req, res);
+  const user = authorizePortalAdmin(req, res);
   if (!user) return;
-  if (!await hasSuperAdminAccess(user)) {
-    return res.status(403).json({ error: 'শুধুমাত্র অনুমোদিত প্ল্যাটফর্ম সুপার অ্যাডমিন এই পৃষ্ঠা ব্যবহার করতে পারবেন।' });
-  }
 
   try {
     const action = String(req.query?.action || req.body?.action || 'list');

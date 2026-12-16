@@ -30,7 +30,7 @@ function saveDeviceOwnerEmail(email) {
 }
 
 export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuccess }) {
-  const { login, registerOfficer } = useAgro();
+  const { login, registerOfficer, tenantBranding } = useAgro();
   const { t } = useUiPreferences();
   const [deviceOwnerEmail, setDeviceOwnerEmail] = useState(getStoredDeviceOwnerEmail);
   const [role, setRole] = useState(initialRole.startsWith('officer') ? OFFICER_ROLE : ADMIN_ROLE);
@@ -151,8 +151,8 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
             {isRegistering ? <UserRoundPlus className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
           </span>
           <div>
-            <h1 className="text-xl font-black text-slate-900">Agro ERP Portal</h1>
-            <p className="text-xs text-slate-500">এগ্রো বিজনেস ও ইনভয়েস ম্যানেজমেন্ট পোর্টাল</p>
+            <h1 className="text-xl font-black text-slate-900">{tenantBranding.name}</h1>
+            <p className="text-xs text-slate-500">{tenantBranding.secondaryName || tenantBranding.tagline || 'কোম্পানি ব্যবস্থাপনা ও কর্মী লগইন'}</p>
           </div>
         </div>
 
@@ -332,13 +332,6 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
                   {t('auth.newOfficer')}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => onNavigate('create-company')}
-                className="text-sm font-bold text-emerald-700 hover:underline"
-              >
-                নতুন কোম্পানি তৈরি করুন
-              </button>
               <button type="button" onClick={() => setShowAdminHelp(true)} className="text-sm font-bold text-slate-600 hover:underline">
                 পাসওয়ার্ড ভুলে গেছেন? অ্যাডমিনের সাহায্য নিন
               </button>

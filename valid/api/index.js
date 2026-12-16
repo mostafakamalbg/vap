@@ -131,6 +131,9 @@ export default async function handler(req, res) {
       : databaseReady
         ? await resolveDomain(requestHost)
         : { kind: 'unknown', host: requestHost, companyId: null };
+    if (['inactive', 'unverified', 'removed'].includes(domainResolution.kind)) {
+      return res.status(423).json({ error: 'This tenant domain is inactive or not verified.' });
+    }
     if (['primary', 'secondary'].includes(domainResolution.kind)) {
       const company = await Company.findById(domainResolution.companyId).select('status').lean();
       if (!company || company.status === 'inactive') {
@@ -146,6 +149,13 @@ export default async function handler(req, res) {
     }
     if (route === 'auth' || route.startsWith('auth/')) {
       const authRoute = route.slice('auth/'.length);
+      const portalAuthRoute = ['portal-login', 'portal-me'].includes(authRoute);
+      if (isMainAppHost(requestHost) && !portalAuthRoute) {
+        return res.status(404).json({ error: 'Not Found' });
+      }
+      if (!isMainAppHost(requestHost) && portalAuthRoute) {
+        return res.status(404).json({ error: 'Not Found' });
+      }
       if (authRoute) req.query = { ...req.query, route: authRoute };
       let companyId = VALID_COMPANY_ID;
       if (String(req.headers?.cookie || '').includes('vap_session=') && await dbConnect()) {
@@ -164,6 +174,13 @@ export default async function handler(req, res) {
 
     const selectedHandler = Object.hasOwn(handlers, route) ? handlers[route] : null;
     if (!selectedHandler) return res.status(404).json({ error: 'Not Found' });
+    if (isMainAppHost(requestHost)
+      && !['domains', 'portal-companies'].includes(route)) {
+      return res.status(404).json({ error: 'Not Found' });
+    }
+    if (!isMainAppHost(requestHost) && route === 'portal-companies') {
+      return res.status(404).json({ error: 'Not Found' });
+    }
     let companyId = VALID_COMPANY_ID;
     if (String(req.headers?.cookie || '').includes('vap_session=')) {
       if (await dbConnect()) {

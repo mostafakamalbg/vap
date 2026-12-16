@@ -4,7 +4,8 @@ import register from './auth/register.js';
 import supervisors from './auth/supervisors.js';
 import dealerLogin from './auth/dealer-login.js';
 import dealerRegister from './auth/dealer-register.js';
-import createCompany from './auth/create-company.js';
+import portalLogin from './auth/portal-login.js';
+import portalMe from './auth/portal-me.js';
 
 const handlers = {
   login,
@@ -13,7 +14,8 @@ const handlers = {
   supervisors,
   'dealer-login': dealerLogin,
   'dealer-register': dealerRegister,
-  'create-company': createCompany
+  'portal-login': portalLogin,
+  'portal-me': portalMe
 };
 
 export default function handler(req, res) {

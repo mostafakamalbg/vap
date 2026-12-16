@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import { AdminSeat, Company, User } from './models.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
 import { VALID_COMPANY_ID } from './companyContext.js';
+import { getRequestHost, isMainAppHost } from './domains.js';
 import {
   ADMIN_ROLE_VALUES,
   SUPER_ADMIN_ROLE,
@@ -22,7 +23,9 @@ import {
 
 const scrypt = promisify(nodeScrypt);
 const SESSION_COOKIE = 'vap_session';
+const PORTAL_SESSION_COOKIE = 'vap_portal_session';
 const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 30;
+const PORTAL_SESSION_DURATION_SECONDS = 60 * 60 * 8;
 
 function getSessionSecret() {
   const secret = process.env.SESSION_SECRET;
@@ -76,6 +79,82 @@ export function setSessionCookie(res, userId) {
 export function clearSessionCookie(res) {
   const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
   res.setHeader('Set-Cookie', `${SESSION_COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure}`);
+}
+
+export function setPortalSessionCookie(res, email) {
+  const payload = Buffer.from(JSON.stringify({
+    sub: String(email).trim().toLowerCase(),
+    type: 'portal-admin',
+    exp: Math.floor(Date.now() / 1000) + PORTAL_SESSION_DURATION_SECONDS
+  })).toString('base64url');
+  const value = `${payload}.${sign(payload)}`;
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${PORTAL_SESSION_COOKIE}=${value}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${PORTAL_SESSION_DURATION_SECONDS}${secure}`
+  );
+}
+
+export function clearPortalSessionCookie(res) {
+  const secure = process.env.NODE_ENV === 'production' ? '; Secure' : '';
+  res.setHeader(
+    'Set-Cookie',
+    `${PORTAL_SESSION_COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0${secure}`
+  );
+}
+
+export function getPortalAdmin(req) {
+  if (!isMainAppHost(getRequestHost(req))) return null;
+  const email = String(process.env.PORTAL_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (!email || !process.env.PORTAL_ADMIN_PASSWORD) return null;
+  const value = parseCookies(req.headers.cookie)[PORTAL_SESSION_COOKIE];
+  if (!value) return null;
+  const separator = value.lastIndexOf('.');
+  if (separator < 0) return null;
+  const payload = value.slice(0, separator);
+  const suppliedSignature = Buffer.from(value.slice(separator + 1));
+  const expectedSignature = Buffer.from(sign(payload));
+  if (suppliedSignature.length !== expectedSignature.length
+    || !timingSafeEqual(suppliedSignature, expectedSignature)) return null;
+  try {
+    const session = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (session.type !== 'portal-admin'
+      || session.sub !== email
+      || session.exp <= Math.floor(Date.now() / 1000)) return null;
+    return {
+      id: 'portal-admin',
+      name: String(process.env.PORTAL_ADMIN_NAME || 'Platform Admin').trim(),
+      email,
+      role: 'PlatformAdmin',
+      isPortalAdmin: true
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function verifyPortalCredentials(email, password) {
+  const expectedEmail = String(process.env.PORTAL_ADMIN_EMAIL || '').trim().toLowerCase();
+  const expectedPassword = String(process.env.PORTAL_ADMIN_PASSWORD || '');
+  const actualEmail = String(email || '').trim().toLowerCase();
+  const actualPassword = String(password || '');
+  if (!expectedEmail || !expectedPassword) {
+    throw new Error('PORTAL_ADMIN_EMAIL and PORTAL_ADMIN_PASSWORD must be configured.');
+  }
+  const emailMatches = actualEmail === expectedEmail;
+  const actual = Buffer.from(actualPassword);
+  const expected = Buffer.from(expectedPassword);
+  const passwordMatches = actual.length === expected.length && timingSafeEqual(actual, expected);
+  return emailMatches && passwordMatches;
+}
+
+export function authorizePortalAdmin(req, res) {
+  const admin = getPortalAdmin(req);
+  if (!admin) {
+    res.status(401).json({ error: 'Platform administrator sign-in is required.' });
+    return null;
+  }
+  return admin;
 }
 
 function readSession(req) {
