@@ -19,7 +19,8 @@ import {
 import { isMainAppHost, normalizeHost } from '../lib/domains.js';
 import { runWithCompanyId } from '../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
-import { ADMIN_ROLE } from '../shared/roles.js';
+import { normalizePortalCompanyEdit } from '../lib/portalCompanyEdit.js';
+import { ADMIN_ROLE, ADMIN_ROLE_VALUES } from '../shared/roles.js';
 
 const LEGACY_COMPANY_ID = 'valid-agro';
 
@@ -70,7 +71,8 @@ async function listCompanies() {
       dealers,
       businessRecords,
       domains,
-      settings
+      settings,
+      admins
     ] = await Promise.all([
       countForCompany(User, companyId),
       countForCompany(Invoice, companyId),
@@ -79,12 +81,21 @@ async function listCompanies() {
       countForCompany(Dealer, companyId),
       countForCompany(BusinessRecord, companyId),
       TenantDomain.find({ companyId, removedAt: null }).sort({ isPrimary: -1, host: 1 }).lean(),
-      CompanySettings.findOne({ _id: companyId }).lean()
+      CompanySettings.findOne({ _id: companyId }).lean(),
+      User.find({
+        ...companyFilter(companyId),
+        role: { $in: ADMIN_ROLE_VALUES }
+      })
+        .setOptions({ skipTenantIsolation: true })
+        .select('_id name email role companyRole status')
+        .sort({ name: 1, email: 1 })
+        .lean()
     ]);
     return {
       ...company,
       metrics: { users, invoices, payments, products, dealers, businessRecords },
       domains,
+      admins,
       brandingSummary: {
         customFields: settings?.customFields?.length || 0,
         paymentMethods: settings?.paymentMethods?.length || 0,
@@ -230,6 +241,167 @@ export default async function handler(req, res) {
       ).lean();
       if (!company) return res.status(404).json({ error: 'Company not found.' });
       return res.status(200).json({ company: { ...company, status: company.status || 'active' } });
+    }
+
+    if (action === 'edit' && req.method === 'PATCH') {
+      const edit = normalizePortalCompanyEdit(req.body);
+      if (!edit) {
+        return res.status(400).json({
+          error: 'কোম্পানি, ডোমেইন ও অ্যাডমিন অ্যাকাউন্টের সঠিক তথ্য দিন। নতুন পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।'
+        });
+      }
+      const {
+        companyId,
+        companyName,
+        address,
+        hotline,
+        adminUserId,
+        adminEmail,
+        newPassword,
+        domainId,
+        domainHost
+      } = edit;
+      const setPrimary = req.body?.setPrimary === true;
+
+      const adminUser = adminUserId
+        ? await User.findOne({
+          _id: adminUserId,
+          role: { $in: ADMIN_ROLE_VALUES },
+          ...companyFilter(companyId)
+        })
+          .setOptions({ skipTenantIsolation: true })
+          .select('_id name email role companyRole status')
+        : null;
+      if (adminUserId && !adminUser) {
+        return res.status(404).json({ error: 'নির্বাচিত কোম্পানি অ্যাডমিন পাওয়া যায়নি।' });
+      }
+
+      if (adminUser && adminEmail !== adminUser.email.toLowerCase()) {
+        const duplicateEmail = await User.findOne({
+          email: adminEmail,
+          _id: { $ne: adminUser._id }
+        })
+          .setOptions({ skipTenantIsolation: true })
+          .select('_id')
+          .lean();
+        if (duplicateEmail) {
+          return res.status(409).json({ error: 'এই ইমেইল ঠিকানাটি অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে।' });
+        }
+      }
+
+      const company = await Company.findById(companyId)
+        .setOptions({ skipTenantIsolation: true });
+      if (!company && companyId !== LEGACY_COMPANY_ID) {
+        return res.status(404).json({ error: 'কোম্পানি পাওয়া যায়নি।' });
+      }
+      if (!company && !adminUser) {
+        return res.status(409).json({ error: 'কোম্পানির তথ্য সংরক্ষণের জন্য একটি কোম্পানি অ্যাডমিন অ্যাকাউন্ট প্রয়োজন।' });
+      }
+
+      let selectedDomain = null;
+      if (domainId && domainId !== 'new-primary') {
+        selectedDomain = await TenantDomain.findOne({
+          _id: domainId,
+          companyId,
+          removedAt: null
+        }).lean();
+        if (!selectedDomain) {
+          return res.status(404).json({ error: 'নির্বাচিত কোম্পানি ডোমেইন পাওয়া যায়নি।' });
+        }
+      }
+      if (domainId) {
+        const duplicateDomain = await TenantDomain.findOne({ host: domainHost }).lean();
+        if (duplicateDomain
+          && (!selectedDomain || String(duplicateDomain._id) !== String(selectedDomain._id))) {
+          return res.status(409).json({ error: 'এই ডোমেইনটি ইতোমধ্যে নিবন্ধিত।' });
+        }
+      }
+      if (domainId === 'new-secondary') {
+        const primaryDomain = await TenantDomain.findOne({
+          companyId,
+          removedAt: null,
+          isPrimary: true
+        }).select('_id').lean();
+        if (!primaryDomain) {
+          return res.status(400).json({ error: 'সেকেন্ডারি ডোমেইন যোগ করার আগে একটি Primary domain নির্ধারণ করুন।' });
+        }
+      }
+
+      const nextCompany = company || new Company({
+        _id: companyId,
+        status: 'active',
+        ownerUserId: adminUser?._id
+      });
+      nextCompany.name = companyName;
+      nextCompany.address = address;
+      nextCompany.hotline = hotline;
+
+      await runWithCompanyId(companyId, () => withTransactionFallback(async (session) => {
+        if (adminUser) {
+          adminUser.email = adminEmail;
+          if (newPassword) adminUser.passwordHash = await hashPassword(newPassword);
+          await adminUser.save(transactionOptions(session));
+          if (!company) nextCompany.ownerUserId = adminUser._id;
+        }
+
+        await nextCompany.save(transactionOptions(session));
+
+        if (domainId === 'new-primary' || domainId === 'new-secondary') {
+          if (domainId === 'new-primary') {
+            await TenantDomain.updateMany(
+              { companyId, removedAt: null, isPrimary: true },
+              { $set: { isPrimary: false } },
+              transactionOptions(session)
+            );
+          }
+          await TenantDomain.create([{
+            host: domainHost,
+            companyId,
+            isPrimary: domainId === 'new-primary',
+            registeredInDb: true,
+            connectedToVercel: false,
+            dnsConfigured: false,
+            ownershipVerified: false,
+            active: false
+          }], transactionOptions(session));
+        } else if (selectedDomain) {
+          if (domainHost !== selectedDomain.host) {
+            await TenantDomain.updateOne(
+              { _id: selectedDomain._id, companyId, removedAt: null },
+              { $set: { active: false, isPrimary: false, removedAt: new Date() } },
+              transactionOptions(session)
+            );
+            await TenantDomain.create([{
+              host: domainHost,
+              companyId,
+              isPrimary: setPrimary || selectedDomain.isPrimary,
+              registeredInDb: true,
+              connectedToVercel: false,
+              dnsConfigured: false,
+              ownershipVerified: false,
+              active: false
+            }], transactionOptions(session));
+          }
+          if (setPrimary || selectedDomain.isPrimary) {
+            await TenantDomain.updateMany(
+              { companyId, removedAt: null, isPrimary: true },
+              { $set: { isPrimary: false } },
+              transactionOptions(session)
+            );
+            await TenantDomain.updateOne(
+              { host: domainHost, companyId, removedAt: null },
+              { $set: { isPrimary: true } },
+              transactionOptions(session)
+            );
+          }
+        }
+      }));
+
+      return res.status(200).json({
+        message: 'কোম্পানি, ডোমেইন ও অ্যাডমিন তথ্য আপডেট হয়েছে।',
+        companyId,
+        adminEmail: adminUser ? adminEmail : undefined
+      });
     }
 
     return res.status(404).json({ error: 'Not Found' });

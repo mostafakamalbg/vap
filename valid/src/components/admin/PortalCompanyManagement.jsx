@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Globe2,
   LoaderCircle,
+  Pencil,
   Plus,
   RefreshCw,
   ShieldCheck,
@@ -42,10 +43,13 @@ function Metric({ label, value }) {
 export default function PortalCompanyManagement() {
   const [companies, setCompanies] = useState([]);
   const [form, setForm] = useState(emptyForm);
+  const [editingCompany, setEditingCompany] = useState(null);
+  const [editForm, setEditForm] = useState(null);
   const [secondaryHosts, setSecondaryHosts] = useState({});
   const [verificationInstructions, setVerificationInstructions] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
@@ -109,6 +113,79 @@ export default function PortalCompanyManagement() {
       await loadCompanies();
     } catch (requestError) {
       setError(requestError.message);
+    }
+  };
+
+  const openCompanyEditor = (company) => {
+    const admin = company.admins?.[0];
+    const domain = company.domains?.find((item) => item.isPrimary) || company.domains?.[0];
+    setEditingCompany(company);
+    setEditForm({
+      companyName: company.name || '',
+      address: company.address || '',
+      hotline: company.hotline || '',
+      adminUserId: admin?._id || '',
+      adminEmail: admin?.email || '',
+      newPassword: '',
+      domainId: domain?._id || '',
+      domainName: domain?.host || '',
+      setPrimary: Boolean(domain?.isPrimary)
+    });
+    setError('');
+    setMessage('');
+  };
+
+  const updateEditForm = (event) => {
+    const { name, value, type, checked } = event.target;
+    setEditForm((current) => ({ ...current, [name]: type === 'checkbox' ? checked : value }));
+  };
+
+  const selectEditAdmin = (event) => {
+    const adminUserId = event.target.value;
+    const admin = editingCompany?.admins?.find((item) => String(item._id) === adminUserId);
+    setEditForm((current) => ({
+      ...current,
+      adminUserId,
+      adminEmail: admin?.email || '',
+      newPassword: ''
+    }));
+  };
+
+  const selectEditDomain = (event) => {
+    const domainId = event.target.value;
+    const domain = editingCompany?.domains?.find((item) => String(item._id) === domainId);
+    setEditForm((current) => ({
+      ...current,
+      domainId,
+      domainName: domain?.host || '',
+      setPrimary: domain ? Boolean(domain.isPrimary) : domainId === 'new-primary'
+    }));
+  };
+
+  const saveCompanyEdit = async (event) => {
+    event.preventDefault();
+    if (!editingCompany || !editForm) return;
+    setEditSaving(true);
+    setError('');
+    setMessage('');
+    try {
+      const result = await requestJson('/api/portal-companies?action=edit', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'edit',
+          companyId: editingCompany._id,
+          ...editForm
+        })
+      });
+      setEditingCompany(null);
+      setEditForm(null);
+      setMessage(result.message || 'কোম্পানির তথ্য আপডেট হয়েছে।');
+      await loadCompanies();
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setEditSaving(false);
     }
   };
 
@@ -275,16 +352,25 @@ export default function PortalCompanyManagement() {
                     {company.address && <p className="mt-1 text-xs text-slate-500">{company.address}{company.hotline ? ` • ${company.hotline}` : ''}</p>}
                   </div>
                 </div>
-                {!company.isLegacy && (
+                <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => setCompanyStatus(company, company.status === 'inactive' ? 'active' : 'inactive')}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-black ${company.status === 'inactive' ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}
+                    onClick={() => openCompanyEditor(company)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-50"
                   >
-                    {company.status === 'inactive' ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
-                    {company.status === 'inactive' ? 'কোম্পানি সক্রিয় করুন' : 'কোম্পানি স্থগিত করুন'}
+                    <Pencil className="h-4 w-4" /> সম্পাদনা
                   </button>
-                )}
+                  {!company.isLegacy && (
+                    <button
+                      type="button"
+                      onClick={() => setCompanyStatus(company, company.status === 'inactive' ? 'active' : 'inactive')}
+                      className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-black ${company.status === 'inactive' ? 'bg-emerald-700 text-white hover:bg-emerald-800' : 'bg-rose-50 text-rose-700 hover:bg-rose-100'}`}
+                    >
+                      {company.status === 'inactive' ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
+                      {company.status === 'inactive' ? 'কোম্পানি সক্রিয় করুন' : 'কোম্পানি স্থগিত করুন'}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-2 p-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -341,6 +427,113 @@ export default function PortalCompanyManagement() {
               </div>
             </article>
           ))}
+        </div>
+      )}
+
+      {editingCompany && editForm && (
+        <div className="fixed inset-0 z-30 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-3 sm:p-6">
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="edit-company-title"
+            onSubmit={saveCompanyEdit}
+            className="my-auto max-h-[95vh] w-full max-w-3xl space-y-4 overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl sm:p-7"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Platform Admin</p>
+                <h2 id="edit-company-title" className="text-xl font-black text-slate-900">কোম্পানি, ডোমেইন ও অ্যাডমিন সম্পাদনা</h2>
+                <p className="mt-1 text-sm text-slate-500">{editingCompany.name} • ব্যবসায়িক রেকর্ড অক্ষত থাকবে</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setEditingCompany(null); setEditForm(null); }}
+                aria-label="বন্ধ করুন"
+                className="rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold text-slate-600 hover:bg-slate-50"
+              >
+                বন্ধ
+              </button>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-bold text-slate-700">কোম্পানির নাম *
+                <input required name="companyName" value={editForm.companyName} onChange={updateEditForm} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-bold text-slate-700">ঠিকানা
+                <input name="address" value={editForm.address} onChange={updateEditForm} maxLength={500} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+              <label className="text-sm font-bold text-slate-700">ফোন / হটলাইন
+                <input name="hotline" value={editForm.hotline} onChange={updateEditForm} maxLength={64} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+              </label>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="mb-3 font-black text-slate-800">ডোমেইন সম্পাদনা</h3>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-bold text-slate-700">যে ডোমেইনটি পরিবর্তন করবেন
+                  <select name="domainId" value={editForm.domainId} onChange={selectEditDomain} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal">
+                    <option value="">ডোমেইন অপরিবর্তিত রাখুন</option>
+                    <option value="new-primary">নতুন Primary domain যোগ করুন</option>
+                    <option value="new-secondary">নতুন Secondary domain যোগ করুন</option>
+                    {editingCompany.domains?.map((domain) => (
+                      <option key={domain._id} value={domain._id}>
+                        {domain.host}{domain.isPrimary ? ' (Primary)' : ' (Secondary)'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="text-sm font-bold text-slate-700">নতুন ডোমেইন নাম
+                  <input
+                    name="domainName"
+                    value={editForm.domainName}
+                    onChange={updateEditForm}
+                    disabled={!editForm.domainId}
+                    placeholder="companyname.com"
+                    className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal disabled:bg-slate-100"
+                  />
+                </label>
+                {editForm.domainId && !['new-primary', 'new-secondary'].includes(editForm.domainId) && (
+                  <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 sm:col-span-2">
+                    <input type="checkbox" name="setPrimary" checked={editForm.setPrimary} onChange={updateEditForm} className="h-4 w-4 rounded border-slate-300" />
+                    এই ডোমেইনটিকে Primary করুন
+                  </label>
+                )}
+              </div>
+              <p className="mt-2 text-xs text-slate-500">নতুন hostname duplicate হলে প্রত্যাখ্যান হবে এবং নতুন/পরিবর্তিত domain-কে ব্যবহারের আগে DNS ও ownership যাচাই করতে হবে। পুরোনো domain mapping soft-detach হবে, মুছে যাবে না।</p>
+            </div>
+
+            <div className="border-t border-slate-100 pt-4">
+              <h3 className="mb-3 font-black text-slate-800">কোম্পানি অ্যাডমিনের লগইন</h3>
+              {editingCompany.admins?.length ? (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <label className="text-sm font-bold text-slate-700">Super Admin / Admin user
+                    <select name="adminUserId" value={editForm.adminUserId} onChange={selectEditAdmin} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal">
+                      {editingCompany.admins.map((admin) => (
+                        <option key={admin._id} value={admin._id}>{admin.name} — {admin.email} ({admin.companyRole || admin.role})</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="text-sm font-bold text-slate-700">নতুন Admin email
+                    <input required type="email" name="adminEmail" value={editForm.adminEmail} onChange={updateEditForm} autoComplete="email" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                  </label>
+                  <label className="text-sm font-bold text-slate-700 sm:col-span-2">নতুন পাসওয়ার্ড (ঐচ্ছিক)
+                    <input type="password" name="newPassword" value={editForm.newPassword} onChange={updateEditForm} minLength={10} maxLength={128} autoComplete="new-password" placeholder="ফাঁকা রাখলে বর্তমান পাসওয়ার্ড অপরিবর্তিত থাকবে" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+                    <span className="mt-1 block text-xs font-normal text-slate-500">কমপক্ষে ১০ অক্ষর। সার্ভার বিদ্যমান password-hashing utility দিয়ে hash সংরক্ষণ করে।</span>
+                  </label>
+                </div>
+              ) : (
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">এই কোম্পানির জন্য কোনো Admin/Super Admin user পাওয়া যায়নি। কোম্পানি ও ডোমেইন তথ্য সম্পাদনা করা যাবে; লগইন তথ্য বদলাতে আগে কোম্পানিতে Admin user থাকতে হবে।</p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+              <button type="button" onClick={() => { setEditingCompany(null); setEditForm(null); }} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">বাতিল</button>
+              <button disabled={editSaving} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-black text-white hover:bg-emerald-800 disabled:opacity-60">
+                {editSaving && <LoaderCircle className="h-4 w-4 animate-spin" />}
+                {editSaving ? 'সংরক্ষণ হচ্ছে...' : 'পরিবর্তন সংরক্ষণ'}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </section>
