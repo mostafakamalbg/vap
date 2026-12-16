@@ -7,6 +7,7 @@ import AboutCompany from './components/public/AboutCompany';
 import Footer from './components/public/Footer';
 import AuthPage from './components/AuthPage';
 import PlatformPortalApp from './components/PlatformPortalApp';
+import SaraErpSite from './components/SaraErpSite';
 import OfficerDashboard from './components/OfficerDashboard';
 import LogisticDashboard from './components/LogisticDashboard';
 import DealerAccess from './components/DealerAccess';
@@ -39,7 +40,7 @@ import {
   isSuperAdminRole
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
-import { isPlatformPortalHost } from './utils/domains';
+import { isPlatformPortalHost, isSaraErpLandingHost } from './utils/domains';
 
 function getStoredActiveTab(user) {
   try {
@@ -86,6 +87,10 @@ function AppContent() {
   const [stockInHistoryOnOpen, setStockInHistoryOnOpen] = useState(false);
   const [stockInHistoryRefreshError, setStockInHistoryRefreshError] = useState('');
   const isAuthPage = ['admin-login', 'officer-login', 'officer-register'].includes(activeTab);
+  const showSaraLanding = !currentUser
+    && authResolved
+    && window.location.pathname === '/'
+    && (isSaraErpLandingHost() || tenantBranding?.isDefaultCompany);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -93,6 +98,8 @@ function AppContent() {
         || window.location.pathname === '/create-company') {
         window.history.replaceState({}, '', currentUser ? '/' : '/login');
         setActiveTab(currentUser ? getStoredActiveTab(currentUser) : 'admin-login');
+      } else if (window.location.pathname === '/' && !currentUser) {
+        setActiveTab('admin-login');
       } else if (!currentUser || window.location.pathname === '/login') {
         if (window.location.pathname !== '/login') window.history.replaceState({}, '', '/login');
         setActiveTab('admin-login');
@@ -110,6 +117,8 @@ function AppContent() {
       || window.location.pathname === '/create-company') {
       window.history.replaceState({}, '', currentUser ? '/' : '/login');
       setActiveTab(currentUser ? getStoredActiveTab(currentUser) : 'admin-login');
+    } else if (!currentUser && window.location.pathname === '/') {
+      setActiveTab('admin-login');
     } else if (currentUser) {
       if (window.location.pathname === '/login') window.history.replaceState({}, '', '/');
       if (isAuthPage || activeTab === 'admin-login') {
@@ -361,6 +370,8 @@ function AppContent() {
               )}
             </div>
           </main>
+        ) : showSaraLanding ? (
+          <SaraErpSite />
         ) : !currentUser && tenantBrandingLoading ? (
           <main className="flex min-h-screen items-center justify-center text-sm font-semibold text-slate-500">কোম্পানির পরিচিতি লোড হচ্ছে...</main>
           ) : currentUser && dataCompanyId !== (currentUser.companyId || 'valid-agro') && cloudError ? (
@@ -407,6 +418,9 @@ function AppContent() {
 }
 
 export default function App() {
+  if (isSaraErpLandingHost() && window.location.pathname === '/') {
+    return <SaraErpSite />;
+  }
   if (isPlatformPortalHost()) return <PlatformPortalApp />;
   return (
     <AgroProvider>

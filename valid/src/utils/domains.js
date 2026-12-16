@@ -9,3 +9,8 @@ export function isPlatformPortalHost(hostname = window.location.hostname) {
   const normalizedHost = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
   return normalizedHost === configuredPortalHost || normalizedHost === 'saraerp.vercel.app';
 }
+
+export function isSaraErpLandingHost(hostname = window.location.hostname) {
+  const normalizedHost = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
+  return normalizedHost === 'saraerp.vercel.app';
+}
