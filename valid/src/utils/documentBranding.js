@@ -11,7 +11,7 @@ function isSaraFavicon(source) {
 
 export function resolveFavicon(hostname, branding) {
   const host = String(hostname || '').trim().toLowerCase().replace(/\.$/, '');
-  if (isFosolSurokkhaHost(host)) return '/favicon.svg';
+  if (isFosolSurokkhaHost(host)) return '/fosol-surokkha/favicon.svg';
   if (isPlatformPortalHost(host)) return '/Sara-erp-favicon.png';
 
   const name = String(branding?.name || branding?.companyName || '').toLowerCase();
@@ -73,7 +73,7 @@ export function getInitialDocumentBranding(hostname) {
   if (isFosolSurokkhaHost(hostname)) {
     return {
       title: 'ফসল সুরক্ষা | কৃষি জ্ঞান ও নিরাপদ পরামর্শ',
-      favicon: '/favicon.svg'
+      favicon: '/fosol-surokkha/favicon.svg'
     };
   }
   if (isPlatformPortalHost(hostname)) {

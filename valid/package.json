@@ -4,9 +4,10 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/build-fosol-surokkha.mjs && vite",
+    "dev:fosol-surokkha": "node scripts/build-fosol-surokkha.mjs && vite --host 0.0.0.0",
     "dev:vercel": "npx --yes vercel dev",
-    "build": "vite build",
+    "build": "node scripts/build-fosol-surokkha.mjs && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test lib/*.test.js shared/*.test.js",

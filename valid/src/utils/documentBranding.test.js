@@ -19,10 +19,10 @@ test('Sara ERP always uses its own favicon on the platform host', () => {
 test('Fosol Surokkha hosts resolve to the standalone brand and favicon', () => {
   for (const host of ['fosolsurokkha.vercel.app', 'www.fosolsurokkha.vercel.app']) {
     assert.equal(isFosolSurokkhaHost(host), true);
-    assert.equal(resolveFavicon(host, { logoUrl: '/logos/valid-logo.png' }), '/favicon.svg');
+    assert.equal(resolveFavicon(host, { logoUrl: '/logos/valid-logo.png' }), '/fosol-surokkha/favicon.svg');
     assert.deepEqual(getInitialDocumentBranding(host), {
       title: 'ফসল সুরক্ষা | কৃষি জ্ঞান ও নিরাপদ পরামর্শ',
-      favicon: '/favicon.svg'
+      favicon: '/fosol-surokkha/favicon.svg'
     });
     assert.equal(resolveSessionCookiePath(host), '/');
   }
