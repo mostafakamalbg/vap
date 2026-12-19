@@ -222,6 +222,7 @@ export default function SalesAgreement() {
       setError('শেষ সেশন শুরুর সেশনের আগে হতে পারবে না।');
       return;
     }
+    if (!window.confirm('সেলস ও কালেকশনের বিপরীতে অতিরিক্ত সুবিধা প্রদান ও গ্রহণের চুক্তিটি সংরক্ষণ করতে চান?')) return;
     const agreement = saveSalesAgreement({
       ...form,
       reference: form.reference.trim(),

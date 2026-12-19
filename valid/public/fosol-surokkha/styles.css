@@ -1,3 +1,19 @@
+@font-face {
+  font-family: 'Nirmala UI';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: local('Nirmala UI'), url('/fonts/Nirmala.ttf') format('truetype');
+}
+
+@font-face {
+  font-family: 'Nirmala UI';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: local('Nirmala UI Bold'), local('Nirmala UI-Bold'), url('/fonts/NirmalaB.ttf') format('truetype');
+}
+
 :root {
   color-scheme: light;
   --green-950: #103c2d;
@@ -12,7 +28,7 @@
   --line: #e5ebe6;
   --paper: #fff;
   --canvas: #f8faf8;
-  font-family: 'Hind Siliguri', 'Noto Sans Bengali', system-ui, sans-serif;
+  font-family: 'Nirmala UI', sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
