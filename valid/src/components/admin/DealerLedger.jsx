@@ -40,7 +40,15 @@ import { getDealerLedgerTransactions } from '../../../shared/dealerLedger';
 import { getInvoiceSalesAmount, roundCurrency } from '../../../shared/invoiceTotals';
 import CompanyLetterhead from './CompanyLetterhead';
 import { getCompanyBranding } from '../../../shared/companyBranding';
-import { getBangladeshBusinessDate, getInvoiceSessionForDate, INVOICE_SESSIONS } from '../../../shared/sessions';
+import {
+  getBangladeshBusinessDate,
+  getInvoiceSessionForDate,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionLabelForCode,
+  INVOICE_SESSIONS,
+  mergeSessionOptions
+} from '../../../shared/sessions';
 import {
   LOGISTIC_OFFICER_ROLE,
   SUPER_ADMIN_ROLE,
@@ -55,6 +63,7 @@ import { formatBDNumber, toBn, toBnCurrency, toBnDate } from '../../utils/bengal
 import DealerTransactionPosting from '../DealerTransactionPosting';
 import useCompanySettings from '../../hooks/useCompanySettings';
 import CustomFieldInputs from './CustomFieldInputs';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 
 function printLedgerScope(className) {
   const { body } = document;
@@ -281,6 +290,7 @@ const createPreviousDueForm = () => {
     dealerId: '',
     officerId: '',
     session: getInvoiceSessionForDate(date),
+    sessionCode: getSessionCode(getInvoiceSessionForDate(date)),
     date,
     amount: 0
   };
@@ -413,6 +423,15 @@ export default function DealerLedger() {
     refreshSharedRecords,
     currentUser
   } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
+  const sessionOptions = useMemo(() => mergeSessionOptions(
+    catalogSessions,
+    INVOICE_SESSIONS,
+    payments.map((payment) => ({
+      label: payment.session,
+      sessionCode: payment.sessionCode || getSessionCode(payment.session)
+    }))
+  ), [catalogSessions, payments]);
   const company = getCompanyBranding(currentUser);
   const {
     settings: companySettings,
@@ -436,8 +455,6 @@ export default function DealerLedger() {
   const [hierarchyOfficers, setHierarchyOfficers] = useState([]);
   const [officerOptionsLoaded, setOfficerOptionsLoaded] = useState(false);
   const [officerFilterError, setOfficerFilterError] = useState('');
-  const [dealerTargets, setDealerTargets] = useState([]);
-  const [dealerTargetLoadError, setDealerTargetLoadError] = useState('');
   const [selectedOfficerId, setSelectedOfficerId] = useState('');
   const [selectedDealerFilterId, setSelectedDealerFilterId] = useState('');
   const [selectedDealerForLedgerId, setSelectedDealerForLedgerId] = useState('');
@@ -492,9 +509,6 @@ export default function DealerLedger() {
       : mergeOfficerRecords([...hierarchyOfficers, currentUser])
   ), [currentUser, hierarchyOfficers, officers]);
   const availableOfficers = officerOptions;
-  const targetedDealerIds = useMemo(() => new Set(dealerTargets
-    .map((target) => String(target.dealerId || '').trim())
-    .filter(Boolean)), [dealerTargets]);
   const selectedOfficer = officerOptions.find(
     (officer) => getOfficerOptionKey(officer) === selectedOfficerId
   ) || null;
@@ -521,22 +535,6 @@ export default function DealerLedger() {
           setOfficerOptionsLoaded(true);
           setOfficerFilterError(error.message);
         }
-      });
-    return () => { cancelled = true; };
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/dealer-targets')
-      .then(readJsonResponse)
-      .then((records) => {
-        if (cancelled) return;
-        if (!Array.isArray(records)) throw new Error('ডিলার টার্গেটের তালিকা সঠিকভাবে পাওয়া যায়নি।');
-        setDealerTargets(records);
-        setDealerTargetLoadError('');
-      })
-      .catch((error) => {
-        if (!cancelled) setDealerTargetLoadError(error.message);
       });
     return () => { cancelled = true; };
   }, []);
@@ -706,6 +704,7 @@ export default function DealerLedger() {
       invoiceLinked: Boolean(payment.sourceInvoiceId),
       date: paymentDate,
       session: String(payment.session || getInvoiceSessionForDate(paymentDate) || ''),
+      sessionCode: payment.sessionCode || getSessionCode(payment.session || getInvoiceSessionForDate(paymentDate)),
       amount: storedAmount == null && paymentAmount === 0 ? '' : String(paymentAmount),
       paymentType: canonicalizePaymentType(
         resolvePaymentRecordType(payment) || payment.paymentType
@@ -746,6 +745,7 @@ export default function DealerLedger() {
           ...invoice,
           date: paymentEdit.date,
           session: paymentEdit.session,
+          sessionCode: paymentEdit.sessionCode,
           paidAmount: Number(paymentEdit.amount),
           paymentMethod: paymentEdit.paymentMethod,
           paymentCustomValues: paymentEdit.customValues || {}
@@ -755,6 +755,7 @@ export default function DealerLedger() {
           ...originalPayment,
           date: paymentEdit.date,
           session: paymentEdit.session,
+          sessionCode: paymentEdit.sessionCode,
           amount: Number(paymentEdit.amount),
           paymentType: paymentEdit.paymentType,
           paymentMethod: paymentEdit.paymentMethod,
@@ -798,6 +799,7 @@ export default function DealerLedger() {
             amount: Number(officePayment?.amount),
             dealerId: form.dealerId,
             session: form.session,
+            sessionCode: form.sessionCode,
             paymentMethod: form.paymentMethod,
             reference: form.reference,
             receivedBy: form.receivedBy,
@@ -815,6 +817,7 @@ export default function DealerLedger() {
     const newPayments = entriesToSave.map((entry) => ({
       date: form.date,
       session: form.session,
+      sessionCode: form.sessionCode,
       paymentType: entry.paymentType,
       dealerId: form.dealerId,
       dealerName: dealer.shopName || 'ডিলার',
@@ -1005,13 +1008,18 @@ export default function DealerLedger() {
                     <input required type="date" value={paymentEdit.date} onChange={(event) => setPaymentEdit((previous) => ({
                       ...previous,
                       date: event.target.value,
-                      session: getInvoiceSessionForDate(event.target.value) || previous.session
+                      session: getInvoiceSessionForDate(event.target.value) || previous.session,
+                      sessionCode: getSessionCode(getInvoiceSessionForDate(event.target.value) || previous.session)
                     }))} className="mt-1 w-full rounded border border-slate-300 p-2" />
                   </label>
                   <label className="text-xs font-semibold text-slate-600">সেশন
-                    <select required value={paymentEdit.session} onChange={(event) => setPaymentEdit((previous) => ({ ...previous, session: event.target.value }))} className="mt-1 w-full rounded border border-slate-300 p-2">
+                    <select required value={paymentEdit.sessionCode || getSessionCodeForLabel(paymentEdit.session, sessionOptions)} onChange={(event) => setPaymentEdit((previous) => ({
+                      ...previous,
+                      session: getSessionLabelForCode(event.target.value, sessionOptions),
+                      sessionCode: event.target.value
+                    }))} className="mt-1 w-full rounded border border-slate-300 p-2">
                       <option value="">সেশন নির্বাচন করুন</option>
-                      {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
+                      {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
                     </select>
                   </label>
                   <label className="text-xs font-semibold text-slate-600">পরিমাণ
@@ -1097,11 +1105,6 @@ export default function DealerLedger() {
       {officerFilterError && (
         <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800 no-print">
           অফিসারের তালিকা লোড করা যায়নি: {officerFilterError}
-        </p>
-      )}
-      {dealerTargetLoadError && (
-        <p role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-800 no-print">
-          ডিলার টার্গেট লোড করা যায়নি: {dealerTargetLoadError}
         </p>
       )}
       {previousDueError && !showPreviousDueModal && (
@@ -1206,11 +1209,6 @@ export default function DealerLedger() {
                     <td className="py-3 px-3">
                       <div className="font-bold text-slate-800 text-sm">{d.shopName}</div>
                       <div className="text-[11px] text-slate-500">প্রোপাইটর: {d.proprietor}</div>
-                      {targetedDealerIds.has(String(d.id || '').trim()) && (
-                        <span className="mt-1 inline-flex rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-bold text-violet-800">
-                          ডিলার টার্গেট সেট
-                        </span>
-                      )}
                     </td>
 
                     <td className="py-3 px-3 text-slate-600">
@@ -1303,7 +1301,7 @@ export default function DealerLedger() {
               dealers={dealers}
               officers={availableOfficers}
               invoices={invoices}
-              sessionOptions={INVOICE_SESSIONS}
+              sessionOptions={sessionOptions}
               initialDealerId={paymentDealerId}
               initialOfficerId={findDealerOfficer(
                 dealers.find((dealer) => dealer.id === paymentDealerId),
@@ -1338,15 +1336,20 @@ export default function DealerLedger() {
                 </select>
               </label>
               <label className="text-xs font-semibold text-slate-600">সেশন *
-                <select required value={previousDueForm.session} onChange={(e) => setPreviousDueForm({ ...previousDueForm, session: e.target.value })} className="mt-1 w-full rounded border border-slate-300 p-2">
-                  {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
+                <select required value={previousDueForm.sessionCode || getSessionCodeForLabel(previousDueForm.session, sessionOptions)} onChange={(e) => setPreviousDueForm({
+                  ...previousDueForm,
+                  session: getSessionLabelForCode(e.target.value, sessionOptions),
+                  sessionCode: e.target.value
+                })} className="mt-1 w-full rounded border border-slate-300 p-2">
+                  {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
                 </select>
               </label>
               <label className="text-xs font-semibold text-slate-600">তারিখ *
                 <input required type="date" value={previousDueForm.date} onChange={(e) => setPreviousDueForm({
                   ...previousDueForm,
                   date: e.target.value,
-                  session: getInvoiceSessionForDate(e.target.value)
+                  session: getInvoiceSessionForDate(e.target.value),
+                  sessionCode: getSessionCode(getInvoiceSessionForDate(e.target.value))
                 })} className="mt-1 w-full rounded border border-slate-300 p-2" />
               </label>
               <label className="text-xs font-semibold text-slate-600 sm:col-span-2">Previous Due Amount *

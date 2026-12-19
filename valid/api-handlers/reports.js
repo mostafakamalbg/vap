@@ -65,8 +65,9 @@ export default async function handler(req, res) {
         : { depotId });
       if (req.query?.month) filters.push(getMonthFilter(req.query.month));
       if (req.query?.date) filters.push(getMonthFilter(req.query.date));
-      if (req.query?.session) {
-        filters.push(sessionPrimaryCondition(String(req.query.session), 'reportingDate'));
+      const requestedSession = req.query?.sessionCode ?? req.query?.session;
+      if (requestedSession) {
+        filters.push(sessionPrimaryCondition(String(requestedSession), 'reportingDate'));
       }
       if (!scope.global) filters.push(buildOfficerOwnerFilter(scope));
       const query = filters.length ? { $and: filters } : {};

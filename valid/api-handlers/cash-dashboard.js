@@ -209,7 +209,7 @@ export default async function handler(req, res) {
   if (!user) return;
 
   const requestedPeriod = String(req.query?.period || 'all');
-  const requestedValue = String(req.query?.value || (requestedPeriod === 'all' ? 'ALL' : ''));
+  const requestedValue = String(req.query?.sessionCode || req.query?.value || (requestedPeriod === 'all' ? 'ALL' : ''));
   const { period, value } = normalizeReportPeriod(requestedPeriod, requestedValue);
   const periodRange = getPeriodRange(
     period,

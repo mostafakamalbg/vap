@@ -11,8 +11,8 @@ import {
 } from '../shared/paymentMethods.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { transactionCreateOptions, transactionOptions, withTransactionFallback } from '../lib/transactions.js';
-import { parseSessionDateRange } from '../shared/reportDateFilters.js';
-import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
+import { parseSessionDateRange, sessionsMatch } from '../shared/reportDateFilters.js';
+import { getInvoiceSessionForDate, getSessionCode, normalizeSessionText } from '../shared/sessions.js';
 import {
   ADMIN_ROLES,
   LOGISTIC_OFFICER_ROLE,
@@ -149,6 +149,12 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
       error.statusCode = 409;
       throw error;
     }
+    const invoiceSessionCode = invoice.sessionCode || getSessionCode(invoiceSession);
+    if (input?.sessionCode && !sessionsMatch(input.sessionCode, invoiceSessionCode || invoiceSession)) {
+      const error = new Error('ইনভয়েসের সেশন পরিবর্তিত হয়েছে; তালিকা রিফ্রেশ করুন।');
+      error.statusCode = 409;
+      throw error;
+    }
     if (!isCashInvoice(invoice)) {
       const error = new Error('শুধু ক্যাশ ইনভয়েসের বকেয়া পেমেন্ট গ্রহণ করা যাবে।');
       error.statusCode = 409;
@@ -230,6 +236,7 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
       ...savedInvoice,
       invoiceNo: invoiceNumber,
       session: invoiceSession,
+      sessionCode: invoiceSessionCode,
       officerId: cashInvoiceRow.officerId,
       officerCode: cashInvoiceRow.officerCode,
       officerName: cashInvoiceRow.officerName
@@ -272,6 +279,7 @@ export function paymentValues(payment) {
     depotId,
     date: payment.date,
     session: normalizeSessionText(payment.session),
+    sessionCode: String(payment.sessionCode || getSessionCode(payment.session)).trim().toUpperCase(),
     paymentType: canonicalizePaymentType(resolvePaymentRecordType(payment)) || 'office_payment',
     amount: roundCurrency(payment.amount),
     paymentMethod: normalizePaymentMethod(payment.paymentMethod),
@@ -476,7 +484,11 @@ export default async function handler(req, res) {
           if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
           let updateQuery = Payment.findOneAndUpdate(
             filter,
-            { $set: { ...proposed, session: String(update.session).trim() } },
+            { $set: {
+              ...proposed,
+              session: String(update.session).trim(),
+              sessionCode: proposed.sessionCode
+            } },
             { ...transactionOptions(session), new: true, runValidators: true }
           );
           if (session) updateQuery = updateQuery.session(session);

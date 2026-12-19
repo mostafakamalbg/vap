@@ -175,7 +175,7 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
-      const session = String(req.query?.session || 'ALL');
+      const session = String(req.query?.sessionCode ?? req.query?.session ?? 'ALL');
       const month = String(req.query?.month || 'ALL');
       const date = String(req.query?.date || 'ALL');
       if (session !== 'ALL' && (!parseSessionDateRange(session) || session.length > 100)) {

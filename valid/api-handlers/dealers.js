@@ -4,8 +4,8 @@ import { Dealer } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { getDealersWithOfficerCodes } from '../lib/dealerAssignments.js';
 import { normalizeDealerAssignment, normalizeOfficerCode } from '../shared/codes.js';
-import { normalizeSessionText } from '../shared/sessions.js';
-import { parseSessionDateRange } from '../shared/reportDateFilters.js';
+import { getSessionCode, normalizeSessionText } from '../shared/sessions.js';
+import { parseSessionDateRange, sessionsMatch } from '../shared/reportDateFilters.js';
 import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
   }
 
   if (req.method === 'PATCH') {
-    const { dealerId, officerId, session, date, amount } = req.body || {};
+    const { dealerId, officerId, session, sessionCode, date, amount } = req.body || {};
     const dateValue = String(date || '');
     const parsedDate = new Date(`${dateValue}T00:00:00.000Z`);
     if (!String(dealerId || '').trim()
@@ -66,6 +66,10 @@ export default async function handler(req, res) {
     try {
       const due = Math.round(Number(amount));
       const normalizedSession = normalizeSessionText(session);
+      const normalizedSessionCode = String(sessionCode || getSessionCode(normalizedSession)).trim().toUpperCase();
+      if (!sessionsMatch(normalizedSessionCode, normalizedSession)) {
+        return res.status(400).json({ error: 'সেশনের কোড ও নাম মেলে না।' });
+      }
       const dealer = await Dealer.findOneAndUpdate(
         { id: String(dealerId) },
         {
@@ -74,6 +78,7 @@ export default async function handler(req, res) {
             openingDue: due,
             lastSessionDue: due,
             previousDueSession: normalizedSession,
+            previousDueSessionCode: normalizedSessionCode,
             previousDueDate: dateValue,
             previousDueOfficerId: String(officerId)
           },
@@ -81,6 +86,7 @@ export default async function handler(req, res) {
             previousDueHistory: {
               date: dateValue,
               session: normalizedSession,
+              sessionCode: normalizedSessionCode,
               amount: due,
               officerId: String(officerId),
               postedAt: new Date()

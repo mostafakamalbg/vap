@@ -225,3 +225,15 @@ test('an explicit session takes precedence over a conflicting transaction date',
     session: 'জুলাই - ডিসেম্বর 2026'
   }), [records[0]]);
 });
+
+test('session code filters handle stored codes and legacy unset sessions by date', () => {
+  const records = [
+    { date: '2027-01-03', session: 'জানুয়ারি - জুন 2027', sessionCode: '2027-H1' },
+    { date: '2027-06-30', session: 'সেশন নির্ধারিত নয়' },
+    { date: '2027-07-01', session: 'সেশন নির্ধারিত নয়' }
+  ];
+  assert.deepEqual(filterOfficerRecordsByPeriod(records, { session: 'JAN-JUN-2027' }), [
+    records[0],
+    records[1]
+  ]);
+});

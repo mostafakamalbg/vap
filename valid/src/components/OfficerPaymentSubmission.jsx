@@ -15,6 +15,7 @@ export default function OfficerPaymentSubmission({
       body: JSON.stringify({
         date: form.date,
         session: form.session,
+        sessionCode: form.sessionCode,
         dealerId: form.dealerId,
         officerId: form.officerId,
         entries: form.entries,

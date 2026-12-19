@@ -14,11 +14,15 @@ import {
   Wallet
 } from 'lucide-react';
 import {
-  INVOICE_SESSIONS,
   getInvoiceSessionForDate,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionLabelForCode,
+  getSessionOrder,
   isCurrentSession,
-  sortSessionsOldestFirst
+  mergeSessionOptions,
 } from '../../../shared/sessions';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 import { useAgro } from '../../context/AgroContext';
 import { getCompanyBranding } from '../../../shared/companyBranding';
 import { readJsonResponse } from '../../utils/api';
@@ -197,11 +201,16 @@ export default function DashboardReports({ onNavigate }) {
     products = [],
     dealers = []
   } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const company = getCompanyBranding(currentUser);
+  const sessionOptions = useMemo(() => mergeSessionOptions(catalogSessions)
+    .filter((option) => isCurrentSession(option.sessionCode))
+    .sort((left, right) => getSessionOrder(left.sessionCode) - getSessionOrder(right.sessionCode)),
+  [catalogSessions]);
   const [period, setPeriod] = useState('all');
   const [value, setValue] = useState('ALL');
-  const [startSession, setStartSession] = useState(() => getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
-  const [endSession, setEndSession] = useState(() => getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
+  const [startSession, setStartSession] = useState(() => getSessionCode(getInvoiceSessionForDate(new Date().toISOString().slice(0, 10))));
+  const [endSession, setEndSession] = useState(() => getSessionCode(getInvoiceSessionForDate(new Date().toISOString().slice(0, 10))));
   const [startDate, setStartDate] = useState(`${currentYear}-01-01`);
   const [endDate, setEndDate] = useState(new Date().toISOString().slice(0, 10));
   const [selectedOfficer, setSelectedOfficer] = useState('');
@@ -219,11 +228,15 @@ export default function DashboardReports({ onNavigate }) {
   const isSuperAdmin = isSuperAdminRole(currentUser?.role) || Boolean(currentUser?.isSuperAdmin);
 
   const query = useMemo(() => {
-    const params = new URLSearchParams({ period, value, depotId: selectedDepotId });
+    const requestValue = period === 'session'
+      ? getSessionCodeForLabel(value, sessionOptions) || value
+      : value;
+    const params = new URLSearchParams({ period, value: requestValue, depotId: selectedDepotId });
+    if (period === 'session') params.set('sessionCode', requestValue);
     if (selectedAsm) params.set('asm', selectedAsm);
     if (period === 'session-range') {
-      params.set('startSession', startSession);
-      params.set('endSession', endSession);
+      params.set('startSessionCode', startSession);
+      params.set('endSessionCode', endSession);
     }
     if (period === 'date-range') {
       params.set('startDate', startDate);
@@ -231,7 +244,7 @@ export default function DashboardReports({ onNavigate }) {
     }
     if (selectedOfficer) params.set('officer', selectedOfficer);
     return params.toString();
-  }, [endDate, endSession, period, selectedAsm, selectedDepotId, selectedOfficer, startDate, startSession, value]);
+  }, [endDate, endSession, period, selectedAsm, selectedDepotId, selectedOfficer, sessionOptions, startDate, startSession, value]);
   const targetScope = `${selectedAsm}|${selectedOfficer}`;
 
   useEffect(() => {
@@ -245,6 +258,9 @@ export default function DashboardReports({ onNavigate }) {
             value: targetReport.value,
             depotId: selectedDepotId
           });
+          if (targetReport.period === 'session') {
+            params.set('sessionCode', getSessionCode(targetReport.value));
+          }
           if (selectedAsm) params.set('asm', selectedAsm);
           if (selectedOfficer) params.set('officer', selectedOfficer);
           const result = await requestReport(params.toString());
@@ -621,14 +637,15 @@ export default function DashboardReports({ onNavigate }) {
     }
   ];
   const periodLabel = period === 'session-range'
-    ? `${startSession} থেকে ${endSession}`
+    ? `${getSessionLabelForCode(startSession, sessionOptions)} থেকে ${getSessionLabelForCode(endSession, sessionOptions)}`
     : period === 'date-range'
       ? `${startDate} থেকে ${endDate}`
     : period === 'all'
       ? 'সকল সেশন'
     : period === 'month'
     ? new Date(`${value}-01T00:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
-    : period === 'year' ? value : value;
+    : period === 'year' ? value
+      : period === 'session' ? getSessionLabelForCode(value, sessionOptions) : value;
   const isPartialReport = error.startsWith('কিছু রিপোর্ট উৎস');
   const stockInApprovalRequests = approvalRequests;
 
@@ -643,7 +660,7 @@ export default function DashboardReports({ onNavigate }) {
       setEndDate(new Date().toISOString().slice(0, 10));
       setValue(currentYear);
     }
-    else setValue(getInvoiceSessionForDate(new Date().toISOString().slice(0, 10)));
+    else setValue(getSessionCode(getInvoiceSessionForDate(new Date().toISOString().slice(0, 10))));
     setSelectedOfficer('');
     setSelectedDealer('');
     setSelectedAsm('');
@@ -692,10 +709,10 @@ export default function DashboardReports({ onNavigate }) {
           ) : period === 'session-range' ? (
             <div className="mt-1 grid grid-cols-2 gap-2">
               <select value={startSession} onChange={(event) => setStartSession(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
-                {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+                {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
               <select value={endSession} onChange={(event) => setEndSession(event.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-2 py-2 text-xs">
-                {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+                {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
             </div>
           ) : period === 'date-range' ? (
@@ -707,11 +724,11 @@ export default function DashboardReports({ onNavigate }) {
             <input type="month" min="2025-07" value={value} onChange={(event) => setValue(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
           ) : period === 'year' ? (
             <select value={value} onChange={(event) => setValue(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-              {[...new Set([currentYear, ...INVOICE_SESSIONS.map((session) => session.match(/\d{4}/)?.[0]).filter(Boolean)])].sort().reverse().map((year) => <option key={year} value={year}>{year}</option>)}
+              {[...new Set([currentYear, ...sessionOptions.map((option) => option.label.match(/\d{4}/)?.[0]).filter(Boolean)])].sort().reverse().map((year) => <option key={year} value={year}>{year}</option>)}
             </select>
           ) : (
             <select value={value} onChange={(event) => setValue(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-              {sortSessionsOldestFirst(INVOICE_SESSIONS.filter(isCurrentSession)).map((session) => <option key={session} value={session}>{session}</option>)}
+              {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
             </select>
           )}
         </label>

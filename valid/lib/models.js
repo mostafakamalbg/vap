@@ -62,12 +62,14 @@ const dealerSchema = new Schema({
   lastSessionDue: { type: Number, default: null },
   previousDue: { type: Number, default: 0 },
   previousDueSession: { type: String, default: '' },
+  previousDueSessionCode: { type: String, default: '' },
   previousDueDate: { type: String, default: '' },
   previousDueOfficerId: { type: String, default: '' },
   previousDueHistory: {
     type: [{
       date: { type: String, required: true },
       session: { type: String, required: true },
+      sessionCode: { type: String, default: '' },
       amount: { type: Number, min: 0, required: true },
       officerId: { type: String, default: '' },
       postedAt: { type: Date, default: Date.now }
@@ -123,6 +125,7 @@ const invoiceSchema = new Schema({
     default: LEGACY_INVOICE_SESSION,
     trim: true
   },
+  sessionCode: { type: String, default: '', uppercase: true, trim: true },
   officerId: { type: String, default: '' },
   officerCode: { type: String, default: '' },
   officerName: { type: String, default: '' },
@@ -163,6 +166,7 @@ const paymentSchema = new Schema({
   id: { type: String, required: true, unique: true, index: true },
   date: { type: String, default: '', index: true },
   session: { type: String, required: true, trim: true, maxlength: 100, index: true },
+  sessionCode: { type: String, default: '', uppercase: true, trim: true },
   paymentType: {
     type: String,
     enum: ['dealer_collection', 'dealer_discount', 'office_payment', 'salary', 'vehicle_rent', 'lc_commission'],
@@ -303,6 +307,7 @@ const monthlySalesCollectionSchema = new Schema({
   mobileNo: { type: String, default: '' },
   monthOfReport: { type: String, required: true, trim: true },
   session: { type: String, required: true, trim: true },
+  sessionCode: { type: String, default: '', uppercase: true, trim: true },
   reportingDate: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ },
   officerId: { type: String, default: '', index: true },
   officerCode: { type: String, default: '', index: true },
@@ -321,6 +326,15 @@ const presenceSessionSchema = new Schema({
   status: { type: String, enum: ['online', 'offline'], default: 'offline' }
 }, flexibleOptions);
 tenantSchemas.push(presenceSessionSchema);
+
+const sessionCatalogSchema = new Schema({
+  sessionCode: { type: String, required: true, uppercase: true, trim: true },
+  label: { type: String, required: true, trim: true },
+  rangeStart: { type: String, required: true, match: /^\d{4}-\d{2}-\d{2}$/ }
+}, flexibleOptions);
+sessionCatalogSchema.index({ companyId: 1, sessionCode: 1 }, { unique: true });
+sessionCatalogSchema.index({ companyId: 1, rangeStart: 1 }, { unique: true });
+tenantSchemas.push(sessionCatalogSchema);
 
 const companySchema = new Schema({
   _id: { type: String, required: true },
@@ -401,3 +415,5 @@ export const MonthlySalesCollection = mongoose.models.MonthlySalesCollection
   || mongoose.model('MonthlySalesCollection', monthlySalesCollectionSchema);
 export const PresenceSession = mongoose.models.PresenceSession
   || mongoose.model('PresenceSession', presenceSessionSchema);
+export const SessionCatalog = mongoose.models.SessionCatalog
+  || mongoose.model('SessionCatalog', sessionCatalogSchema);

@@ -14,6 +14,7 @@ import DealerAccess from './components/DealerAccess';
 import DealerLedgerPortal from './components/DealerLedgerPortal';
 import DamageReturns from './components/admin/DamageReturns';
 import { UiPreferencesProvider } from './context/UiPreferencesContext';
+import { SessionCatalogProvider } from './context/SessionCatalogContext';
 
 // Admin / ERP Modules
 import AdminAccess from './components/admin/AdminAccess';
@@ -25,7 +26,6 @@ import OfficerPerformance from './components/admin/OfficerPerformance';
 import DashboardReports from './components/admin/DashboardReports';
 import CashDashboard from './components/admin/CashDashboard';
 import SalesAgreement from './components/admin/SalesAgreement';
-import MonthlyTargetReports from './components/admin/MonthlyTargetReports';
 import AdminDataManagement from './components/admin/AdminDataManagement';
 import FactoryDataReset from './components/admin/FactoryDataReset';
 import CompanySettingsPage from './components/admin/CompanySettingsPage';
@@ -205,7 +205,6 @@ function AppContent() {
         'dealer-ledger',
         'dashboard-reports',
         'cash-dashboard',
-        'monthly-sales-reports'
       ];
       setActiveTab((currentUser?.role === ASM_ROLE && tab === 'admin-access')
         || reportTabs.includes(tab) ? tab : 'dashboard-reports');
@@ -219,14 +218,13 @@ function AppContent() {
         'dealer-ledger',
         'damage-returns',
         'cash-dashboard',
-        'monthly-sales-reports'
       ].includes(tab) ? tab : 'logistic-dashboard');
     } else if (currentUser?.role === DEALER_ROLE) {
       setActiveTab(tab === 'dealer-ledger-portal' ? tab : 'dealer-ledger-portal');
     } else if ([OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)) {
       setActiveTab(tab === 'officer-dashboard'
         || (currentUser?.role === SO_ROLE
-          && ['monthly-sales-reports', 'dashboard-reports', 'cash-dashboard'].includes(tab))
+          && ['dashboard-reports', 'cash-dashboard'].includes(tab))
         ? tab
         : 'officer-dashboard');
     } else {
@@ -278,7 +276,7 @@ function AppContent() {
     if (
       [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
       && !(currentUser?.role === SO_ROLE
-        && ['monthly-sales-reports', 'dashboard-reports', 'cash-dashboard'].includes(activeTab))
+        && ['dashboard-reports', 'cash-dashboard'].includes(activeTab))
       && !['website-home', 'website-products', 'website-about'].includes(activeTab)
     ) return <OfficerDashboard />;
     if (currentUser?.role === DEALER_ROLE
@@ -365,7 +363,6 @@ function AppContent() {
     if (activeTab === 'data-management') return <AdminDataManagement />;
     if (activeTab === 'factory-reset') return <FactoryDataReset />;
     if (activeTab === 'sales-agreements') return <SalesAgreement />;
-    if (activeTab === 'monthly-sales-reports') return <MonthlyTargetReports />;
     return <Home onNavigate={handleNavigate} />;
   };
 
@@ -456,14 +453,18 @@ export default function App() {
   if (isSaraErpLandingHost()) {
     return (
       <AgroProvider>
-        <AppContent />
+        <SessionCatalogProvider>
+          <AppContent />
+        </SessionCatalogProvider>
       </AgroProvider>
     );
   }
   if (isPlatformPortalHost()) return <PlatformPortalApp />;
   return (
     <AgroProvider>
-      <AppContent />
+      <SessionCatalogProvider>
+        <AppContent />
+      </SessionCatalogProvider>
     </AgroProvider>
   );
 }

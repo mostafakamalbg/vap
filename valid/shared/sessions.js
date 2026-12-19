@@ -6,12 +6,10 @@ const FIRST_SESSION_YEAR = 2025;
 const FIRST_SESSION_HALF = 1;
 
 export function getSessionOrder(session) {
-  const value = normalizeSessionText(session);
-  const year = Number(value.match(/\b(20\d{2})\b/)?.[1]) || 0;
-  const half = /জানুয়ারি|january/i.test(value) ? 0
-    : /জুলাই|july/i.test(value) ? 1
-      : -1;
-  return year ? year * 2 + half : 0;
+  const range = parseSessionDateRange(session);
+  if (!range) return 0;
+  const year = Number(range.start.slice(0, 4));
+  return year * 2 + (range.start.endsWith('-01-01') ? 0 : 1);
 }
 
 export function isCurrentSession(session) {
@@ -57,6 +55,62 @@ export const INVOICE_SESSIONS = Array.from(
 
 export const LEGACY_INVOICE_SESSION = 'সেশন নির্ধারিত নয়';
 
+export function getSessionCode(session) {
+  const range = parseSessionDateRange(session);
+  if (!range) return '';
+  const year = range.start.slice(0, 4);
+  return range.start.endsWith('-01-01') ? `JAN-JUN-${year}` : `JUL-DEC-${year}`;
+}
+
+export function getSessionLabel(sessionCode) {
+  const range = parseSessionDateRange(sessionCode);
+  if (!range) return '';
+  const year = range.start.slice(0, 4);
+  return range.start.endsWith('-01-01')
+    ? `জানুয়ারি - জুন ${year}`
+    : `জুলাই - ডিসেম্বর ${year}`;
+}
+
+export function getSessionCodeForLabel(label, options = []) {
+  const suppliedCode = String(label || '').trim().toUpperCase();
+  const codeOption = options.find((option) => (
+    String(option.sessionCode || '').toUpperCase() === suppliedCode
+  ));
+  if (codeOption) return codeOption.sessionCode;
+  const normalized = normalizeSessionText(label);
+  return options.find((option) => (
+    normalizeSessionText(option.label || option.session) === normalized
+  ))?.sessionCode || getSessionCode(label);
+}
+
+export function getSessionLabelForCode(sessionCode, options = []) {
+  return options.find((option) => (
+    String(option.sessionCode || '').toUpperCase() === String(sessionCode || '').toUpperCase()
+  ))?.label || getSessionLabel(sessionCode);
+}
+
+export function createSessionOption(label, sessionCode = getSessionCode(label)) {
+  return { sessionCode, label, session: label };
+}
+
+export function mergeSessionOptions(...groups) {
+  const byCode = new Map();
+  groups.flat().filter(Boolean).forEach((option) => {
+    const label = typeof option === 'string' ? option : option.label || option.session;
+    const sessionCode = typeof option === 'string'
+      ? getSessionCode(option)
+      : String(option.sessionCode || getSessionCode(label)).trim().toUpperCase();
+    const range = parseSessionDateRange(sessionCode);
+    const key = range?.start || sessionCode;
+    if (sessionCode && label && !byCode.has(key)) {
+      byCode.set(key, { sessionCode, label, session: label });
+    }
+  });
+  return [...byCode.values()].sort((left, right) => (
+    getSessionOrder(left.sessionCode) - getSessionOrder(right.sessionCode)
+  ));
+}
+
 export function normalizeSessionText(value) {
   const banglaDigits = '০১২৩৪৫৬৭৮৯';
   return String(value || '')
@@ -73,6 +127,10 @@ export function getInvoiceSessionForDate(date) {
   return Number(match[2]) <= 6
     ? `জানুয়ারি - জুন ${match[1]}`
     : `জুলাই - ডিসেম্বর ${match[1]}`;
+}
+
+export function getInvoiceSessionCodeForDate(date) {
+  return getSessionCode(getInvoiceSessionForDate(date));
 }
 
 export function getBangladeshBusinessDate(date = new Date()) {

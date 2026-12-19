@@ -5,6 +5,10 @@ import {
   getBangladeshBusinessDate,
   getInvoiceSessionsForDealer,
   getInvoiceSessionForDate,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionLabelForCode,
+  mergeSessionOptions,
   normalizeSessionText
 } from '../../shared/sessions';
 import { getCashInvoiceDue, isCashInvoice } from '../../shared/cashInvoiceDue';
@@ -13,6 +17,7 @@ import { readImageFile } from '../utils/imageUpload';
 import { useAgro } from '../context/AgroContext';
 import useCompanySettings from '../hooks/useCompanySettings';
 import CustomFieldInputs from './admin/CustomFieldInputs';
+import { useSessionCatalog } from '../context/SessionCatalogContext';
 
 const createEntries = () => LEDGER_PAYMENT_TYPES.map(({ value }) => ({
   paymentType: value,
@@ -43,6 +48,7 @@ export default function DealerTransactionPosting({
   submitLabel = 'পেমেন্ট পোস্ট করুন'
 }) {
   const { currentUser } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const {
     settings: companySettings,
     loading: companySettingsLoading,
@@ -53,6 +59,7 @@ export default function DealerTransactionPosting({
     return {
       date,
       session: getInvoiceSessionForDate(date),
+      sessionCode: getSessionCode(getInvoiceSessionForDate(date)),
       dealerId: initialDealerId,
       officerId: getOfficerId(officer) || initialOfficerId,
       entries: createEntries(),
@@ -68,9 +75,14 @@ export default function DealerTransactionPosting({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const invoiceSessions = useMemo(() => (
+  const invoiceSessionOptions = useMemo(() => mergeSessionOptions(
+    catalogSessions,
     sessionOptions || getInvoiceSessionsForDealer(invoices, form.dealerId)
-  ), [form.dealerId, invoices, sessionOptions]);
+  ), [catalogSessions, form.dealerId, invoices, sessionOptions]);
+  const invoiceSessions = useMemo(
+    () => invoiceSessionOptions.map((option) => option.label),
+    [invoiceSessionOptions]
+  );
   useEffect(() => {
     if (!companySettings.paymentMethods.some((method) => method.value === form.paymentMethod)) {
       setForm((previous) => ({
@@ -113,14 +125,20 @@ export default function DealerTransactionPosting({
       ...previous,
       officerId: fixedOfficerId || previous.officerId,
       ...(invoiceSessions.includes(previous.session)
-        ? {}
+        ? { sessionCode: getSessionCodeForLabel(previous.session, invoiceSessionOptions) }
         : {
           session: invoiceSessions.includes(getInvoiceSessionForDate(previous.date))
             ? getInvoiceSessionForDate(previous.date)
-            : invoiceSessions[0] || ''
+        : invoiceSessions[0] || '',
+      sessionCode: getSessionCodeForLabel(
+        invoiceSessions.includes(getInvoiceSessionForDate(previous.date))
+          ? getInvoiceSessionForDate(previous.date)
+          : invoiceSessions[0] || '',
+        invoiceSessionOptions
+      )
         })
     }));
-  }, [fixedOfficerId, invoiceSessions]);
+  }, [fixedOfficerId, invoiceSessionOptions, invoiceSessions]);
 
   const update = (field, value) => setForm((previous) => ({ ...previous, [field]: value }));
 
@@ -133,6 +151,10 @@ export default function DealerTransactionPosting({
         dealerId: String(invoice.dealerId || previous.dealerId),
         session: normalizeSessionText(
           invoice.session || getInvoiceSessionForDate(invoice.date) || previous.session
+        ),
+        sessionCode: invoice.sessionCode || getSessionCodeForLabel(
+          invoice.session || getInvoiceSessionForDate(invoice.date) || previous.session,
+          invoiceSessionOptions
         ),
         officerId: String(invoice.officerId || previous.officerId)
       } : {})
@@ -230,7 +252,10 @@ export default function DealerTransactionPosting({
               setForm((previous) => ({
                 ...previous,
                 date,
-                ...(invoiceSessions.includes(dateSession) ? { session: dateSession } : {})
+                ...(invoiceSessions.includes(dateSession) ? {
+                  session: dateSession,
+                  sessionCode: getSessionCodeForLabel(dateSession, invoiceSessionOptions)
+                } : {})
               }));
             }}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm"
@@ -240,12 +265,16 @@ export default function DealerTransactionPosting({
           <select
             required
             disabled={!invoiceSessions.length}
-            value={form.session}
-            onChange={(event) => update('session', event.target.value)}
+            value={form.sessionCode || getSessionCodeForLabel(form.session, invoiceSessionOptions)}
+            onChange={(event) => setForm((previous) => ({
+              ...previous,
+              session: getSessionLabelForCode(event.target.value, invoiceSessionOptions),
+              sessionCode: event.target.value
+            }))}
             className="mt-1 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm disabled:bg-slate-100"
           >
             <option value="">{form.dealerId ? 'এই ডিলারের ইনভয়েস সেশন নেই' : 'আগে ডিলার নির্বাচন করুন'}</option>
-            {invoiceSessions.map((session) => <option key={session} value={session}>{session}</option>)}
+            {invoiceSessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
           </select>
         </label>
         <label className="block text-xs font-semibold text-slate-600">ডিলার নির্বাচন

@@ -61,7 +61,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
     { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
     { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
     { id: 'sales-agreements', label: 'সেলস ও কালেকশন চুক্তি', icon: FileText },
-    { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText },
     { id: 'officer-tracking', label: t('nav.officerTracking'), icon: UserCheck },
     { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
     { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
@@ -83,7 +82,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
           { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
           { id: 'dashboard-reports', label: 'অধীনস্থ অফিসার রিপোর্ট', icon: FileText },
           { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
-          { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
         ]
       : isLogisticOfficerRole(currentUser?.role)
         ? [
@@ -95,7 +93,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
             { id: 'dealer-ledger', label: t('nav.dealerLedger'), icon: Users },
             { id: 'damage-returns', label: 'ফ্যাক্টরি রিটার্ন / ডেমেজ গ্রহণ', icon: RotateCw },
             { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
-            { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
           ]
         : [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
       ? [
@@ -105,7 +102,6 @@ export default function Navbar({ activeTab, setActiveTab }) {
             ? [
                 { id: 'dashboard-reports', label: 'লাইভ ড্যাশবোর্ড রিপোর্ট', icon: FileText },
                 { id: 'cash-dashboard', label: 'ক্যাশ ড্যাশবোর্ড', icon: Wallet },
-                { id: 'monthly-sales-reports', label: 'ডিলার টার্গেট দেখতে', icon: FileText }
               ]
             : [])
         ]

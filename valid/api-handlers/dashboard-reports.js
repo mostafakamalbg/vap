@@ -929,13 +929,13 @@ export default async function handler(req, res) {
   if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
     return res.status(403).json({ error: 'হেড অফিস রিপোর্ট দেখার অনুমতি নেই।' });
   }
-  const requestedValue = String(req.query?.value || (requestedPeriod === 'all' ? 'ALL' : ''));
+  const requestedValue = String(req.query?.sessionCode || req.query?.value || (requestedPeriod === 'all' ? 'ALL' : ''));
   const { period, value } = normalizeReportPeriod(requestedPeriod, requestedValue);
   const periodRange = getPeriodRange(
     period,
     value,
-    String(req.query?.startSession || ''),
-    String(req.query?.endSession || ''),
+    String(req.query?.startSessionCode || req.query?.startSession || ''),
+    String(req.query?.endSessionCode || req.query?.endSession || ''),
     String(req.query?.startDate || ''),
     String(req.query?.endDate || '')
   );

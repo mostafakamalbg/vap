@@ -1,5 +1,9 @@
 import { getInvoiceSalesAmount, roundCurrency } from './invoiceTotals.js';
-import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
+import {
+  getInvoiceSessionForDate,
+  LEGACY_INVOICE_SESSION,
+  normalizeSessionText
+} from './sessions.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
 import {
   getPaymentAmount,
@@ -25,12 +29,15 @@ function isInvoicePayment(payment) {
 function inPeriod(record, { session = 'ALL', month = 'ALL', date = 'ALL' } = {}) {
   const sessionRange = session === 'ALL' ? null : parseSessionDateRange(session);
   const recordDate = String(record.date || '');
+  const recordSession = record.sessionCode || record.session || '';
+  const hasExplicitSession = Boolean(recordSession)
+    && normalizeSessionText(recordSession) !== normalizeSessionText(LEGACY_INVOICE_SESSION);
   const matchesSession = session === 'ALL'
-    || (record.session
-      ? sessionsMatch(record.session, session)
+    || (hasExplicitSession
+      ? sessionsMatch(recordSession, session)
       : sessionRange
         ? recordDate >= sessionRange.start && recordDate < sessionRange.end
-      : (record.session || getInvoiceSessionForDate(record.date)) === session);
+        : sessionsMatch(getInvoiceSessionForDate(record.date), session));
   return matchesSession
     && (month === 'ALL' || String(record.date || '').startsWith(month))
     && (date === 'ALL' || String(record.date || '') === date);

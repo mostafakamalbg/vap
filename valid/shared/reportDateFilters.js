@@ -27,6 +27,15 @@ export function parseReportMonth(value) {
 }
 
 export function parseSessionDateRange(value) {
+  const code = String(value || '').trim().toUpperCase();
+  const codeMatch = code.match(/^(?:(20\d{2})-H([12])|JAN(?:UARY)?-JUN(?:E)?-(20\d{2})|JUL(?:Y)?-DEC(?:EMBER)?-(20\d{2}))$/);
+  if (codeMatch) {
+    const year = Number(codeMatch[1] || codeMatch[3] || codeMatch[4]);
+    const firstHalf = codeMatch[2] === '1' || Boolean(codeMatch[3]);
+    return firstHalf
+      ? { start: `${year}-01-01`, end: `${year}-07-01` }
+      : { start: `${year}-07-01`, end: `${year + 1}-01-01` };
+  }
   const session = String(value || '')
     .replace(/[০-৯]/g, (digit) => String('০১২৩৪৫৬৭৮৯'.indexOf(digit)))
     .replace(/[‐‑‒–—−]/g, '-')
@@ -73,8 +82,12 @@ export function invoiceSessionCondition(value, dateField = 'date') {
   const canonical = range.start.endsWith('-01-01')
     ? `জানুয়ারি - জুন ${year}`
     : `জুলাই - ডিসেম্বর ${year}`;
+  const sessionCode = session.match(/^(?:20\d{2}-H[12]|JAN(?:UARY)?-JUN(?:E)?-20\d{2}|JUL(?:Y)?-DEC(?:EMBER)?-20\d{2})$/i)
+    ? session.toUpperCase()
+    : '';
   return {
     $or: [
+      ...(sessionCode ? [{ sessionCode }] : []),
       { session },
       { session: canonical },
       dateRangeCondition(dateField, range)
@@ -94,8 +107,12 @@ export function sessionPrimaryCondition(value, dateField = 'date') {
   const english = firstHalf
     ? [`January-June ${year}`, `January - June ${year}`]
     : [`July-December ${year}`, `July - December ${year}`];
+  const sessionCode = session.match(/^(?:20\d{2}-H[12]|JAN(?:UARY)?-JUN(?:E)?-20\d{2}|JUL(?:Y)?-DEC(?:EMBER)?-20\d{2})$/i)
+    ? session.toUpperCase()
+    : '';
   return {
     $or: [
+      ...(sessionCode ? [{ sessionCode }] : []),
       { session: { $in: [...new Set([session, canonical, ...english])] } },
       {
         $and: [

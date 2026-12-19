@@ -4,7 +4,11 @@ import { useAgro } from '../../context/AgroContext';
 import {
   getBangladeshBusinessDate,
   getInvoiceSessionForDate,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionLabelForCode,
   INVOICE_SESSIONS,
+  mergeSessionOptions,
   normalizeSessionText
 } from '../../../shared/sessions';
 import {
@@ -27,6 +31,7 @@ import { canAccessHeadOfficeStock, resolveRecordDepotId } from '../../../shared/
 import { getDealerAllSessionNetDue, getDealerSessionNetDue } from '../../../shared/dealerLedger';
 import useCompanySettings from '../../hooks/useCompanySettings';
 import CustomFieldInputs from './CustomFieldInputs';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 
 const today = () => getBangladeshBusinessDate();
 const TRANSPORT_OPTIONS = ['অটো', 'ভ্যান', 'পিকআপ', 'কভার্ডভ্যান', 'ট্রাক', 'কাভার্ড ভ্যান'];
@@ -91,6 +96,7 @@ export default function InvoiceGenerator({
   editInvoiceData,
   onCancelEdit
 }) {
+  const { sessions: catalogSessions } = useSessionCatalog();
   const {
     allProductVariants,
     createInvoice,
@@ -110,14 +116,23 @@ export default function InvoiceGenerator({
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canEditInvoice = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
+  const sessionOptions = mergeSessionOptions(
+    catalogSessions,
+    editInvoiceData?.session
+      ? [{ label: editInvoiceData.session, sessionCode: editInvoiceData.sessionCode || getSessionCode(editInvoiceData.session) }]
+      : []
+  );
   const savedSession = normalizeSessionText(editInvoiceData?.session);
   const [form, setForm] = useState(() => ({
     id: editInvoiceData?.id || '',
     challanNo: editInvoiceData?.challanNo || '',
     date: editInvoiceData?.date || today(),
     session: INVOICE_SESSIONS.find((session) => normalizeSessionText(session) === savedSession)
+      || editInvoiceData?.session
       || getInvoiceSessionForDate(editInvoiceData?.date || today())
       || INVOICE_SESSIONS[0],
+    sessionCode: editInvoiceData?.sessionCode || getSessionCode(editInvoiceData?.session || savedSession)
+      || getSessionCode(getInvoiceSessionForDate(editInvoiceData?.date || today())),
     officerId: editInvoiceData
       ? editInvoiceData.officerId || ''
       : getDealerOfficerId(dealers[0], officers) || officers[0]?.id || '',
@@ -466,6 +481,7 @@ export default function InvoiceGenerator({
       seqNumber: editInvoiceData?.seqNumber || nextInvoice.seqNumber,
       invoiceType,
       session: form.session,
+      sessionCode: form.sessionCode || getSessionCodeForLabel(form.session, sessionOptions),
       date: form.date,
       officerId: isDepotFactoryReturn ? '' : selectedOfficer?.id || '',
       officerCode: !isDepotFactoryReturn && selectedOfficer
@@ -770,9 +786,13 @@ export default function InvoiceGenerator({
           />
           <label className="text-sm font-semibold text-slate-700 sm:col-span-2 lg:col-span-4">
             সেশন <span className="text-rose-600">*</span>
-            <select required value={form.session} onChange={(event) => updateForm('session', event.target.value)} className="mt-1 w-full rounded-lg border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-base font-bold text-emerald-900">
+            <select required value={form.sessionCode || getSessionCodeForLabel(form.session, sessionOptions)} onChange={(event) => {
+              const sessionCode = event.target.value;
+              updateForm('session', getSessionLabelForCode(sessionCode, sessionOptions));
+              updateForm('sessionCode', sessionCode);
+            }} className="mt-1 w-full rounded-lg border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-base font-bold text-emerald-900">
               <option value="">সেশন নির্বাচন করুন</option>
-              {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
+              {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
             </select>
           </label>
         </section>

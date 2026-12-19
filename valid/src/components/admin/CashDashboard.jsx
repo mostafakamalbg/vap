@@ -6,10 +6,12 @@ import { readJsonResponse } from '../../utils/api';
 import { formatBDNumber } from '../../utils/bengali';
 import DealerTransactionPosting from '../DealerTransactionPosting';
 import {
-  INVOICE_SESSIONS,
+  getSessionCode,
+  getSessionOrder,
   getInvoiceSessionForDate,
-  sortSessionsNewestFirst
+  mergeSessionOptions
 } from '../../../shared/sessions';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
@@ -35,6 +37,7 @@ async function requestCashInvoices(query) {
 
 export default function CashDashboard() {
   const { currentUser, selectedDepotId, dealers, officers } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const company = getCompanyBranding(currentUser);
   const canViewHeadOffice = canAccessHeadOfficeStock(currentUser?.role);
   const canPostCashDue = isDataWriterRole(currentUser?.role);
@@ -44,7 +47,7 @@ export default function CashDashboard() {
       ? selectedDepotId
       : DEFAULT_DEPOT_ID;
   const [period, setPeriod] = useState('session');
-  const [value, setValue] = useState(currentSession);
+  const [value, setValue] = useState(() => getSessionCode(currentSession));
   const [depotId, setDepotId] = useState(initialDepotId);
   const [selectedProduct, setSelectedProduct] = useState('');
   const [selectedOfficer, setSelectedOfficer] = useState('');
@@ -54,11 +57,14 @@ export default function CashDashboard() {
   const [error, setError] = useState('');
   const [refreshIndex, setRefreshIndex] = useState(0);
 
-  const query = useMemo(() => new URLSearchParams({
-    period,
-    value,
-    depotId
-  }).toString(), [depotId, period, value]);
+  const sessionOptions = useMemo(() => mergeSessionOptions(catalogSessions)
+    .sort((left, right) => getSessionOrder(right.sessionCode) - getSessionOrder(left.sessionCode)),
+  [catalogSessions]);
+  const query = useMemo(() => {
+    const params = new URLSearchParams({ period, value, depotId });
+    if (period === 'session') params.set('sessionCode', value);
+    return params.toString();
+  }, [depotId, period, value]);
 
   useEffect(() => {
     let cancelled = false;
@@ -195,6 +201,7 @@ export default function CashDashboard() {
           amount: Number(officePayment?.amount),
           dealerId: form.dealerId,
           session: form.session,
+          sessionCode: form.sessionCode,
           paymentMethod: form.paymentMethod,
           reference: form.reference,
           receivedBy: form.receivedBy,
@@ -211,7 +218,7 @@ export default function CashDashboard() {
     if (nextPeriod === 'all') setValue('ALL');
     else if (nextPeriod === 'month') setValue(currentMonth);
     else if (nextPeriod === 'year') setValue(currentYear);
-    else setValue(currentSession);
+    else setValue(getSessionCode(currentSession));
     setSelectedProduct('');
     setSelectedOfficer('');
     setSelectedDealer('');
@@ -222,7 +229,7 @@ export default function CashDashboard() {
   ));
   const years = [...new Set([
     currentYear,
-    ...INVOICE_SESSIONS.map((session) => session.match(/\d{4}/)?.[0]).filter(Boolean)
+    ...sessionOptions.map((option) => option.label.match(/\d{4}/)?.[0]).filter(Boolean)
   ])].sort().reverse();
 
   return (
@@ -293,8 +300,8 @@ export default function CashDashboard() {
               onChange={(event) => setValue(event.target.value)}
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
             >
-              {sortSessionsNewestFirst(INVOICE_SESSIONS).map((session) => (
-                <option key={session} value={session}>{session}</option>
+              {sessionOptions.map((option) => (
+                <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>
               ))}
             </select>
           ) : (

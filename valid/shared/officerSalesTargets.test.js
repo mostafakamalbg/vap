@@ -58,6 +58,7 @@ test('officer target fields override defaults for Bengali and English session la
   assert.equal(getOfficerSalesTarget(officer, 'July-December 2026'), 1200000);
   assert.equal(getOfficerSalesTarget(officer, 'January-June 2027'), 5400000);
   assert.equal(getOfficerSalesTarget({ ...officer, salesTargetJanJune2027: 0 }, 'January-June 2027'), 0);
+  assert.equal(getOfficerSalesTarget(officer, '2027-H1'), 5400000);
 });
 
 test('dynamic session targets override legacy session defaults', () => {

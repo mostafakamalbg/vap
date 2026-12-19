@@ -182,10 +182,11 @@ export default async function handler(req, res) {
         if (!isAdminRole(user.role) && user.role !== LOGISTIC_OFFICER_ROLE) {
           conditions.push(buildOfficerOwnerFilter(scope));
         }
-        if (req.query?.session != null) {
-          const range = parseSessionDateRange(req.query.session);
+        const requestedSession = req.query?.sessionCode ?? req.query?.session;
+        if (requestedSession != null) {
+          const range = parseSessionDateRange(requestedSession);
           if (!range) return res.status(400).json({ error: 'সঠিক সেশন নির্বাচন করুন।' });
-          conditions.push(sessionPrimaryCondition(req.query.session));
+          conditions.push(sessionPrimaryCondition(requestedSession));
         }
         if (req.query?.month != null) {
           const range = parseReportMonth(req.query.month);
@@ -209,7 +210,8 @@ export default async function handler(req, res) {
         const legacyIds = new Set(ids);
         const legacySources = new Set(sources);
         const monthRange = req.query?.month != null ? parseReportMonth(req.query.month) : null;
-        const sessionRange = req.query?.session != null ? parseSessionDateRange(req.query.session) : null;
+        const requestedPaymentSession = req.query?.sessionCode ?? req.query?.session;
+        const sessionRange = requestedPaymentSession != null ? parseSessionDateRange(requestedPaymentSession) : null;
         const legacy = legacyRecords.map((record) => record.data).filter((payment) => {
           if (!payment || (payment.id && ids.has(String(payment.id)))) return false;
           if (payment.sourceInvoiceId && legacySources.has(String(payment.sourceInvoiceId))) return false;
@@ -222,7 +224,7 @@ export default async function handler(req, res) {
           if (sessionRange) {
             const paymentDate = String(payment.date || '');
             const matchesSession = payment.session
-              ? sessionsMatch(payment.session, req.query.session)
+              ? sessionsMatch(payment.sessionCode || payment.session, requestedPaymentSession)
               : paymentDate >= sessionRange.start && paymentDate < sessionRange.end;
             if (!matchesSession) return false;
           }

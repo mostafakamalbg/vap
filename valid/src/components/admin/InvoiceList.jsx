@@ -6,10 +6,12 @@ import { formatInvoiceNumber } from '../../../shared/codes';
 import { parseInvoiceNumber } from '../../../shared/invoiceNumbers';
 import {
   getInvoiceSessionForDate,
-  INVOICE_SESSIONS,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionOrder,
+  mergeSessionOptions,
   isCurrentSession,
   LEGACY_INVOICE_SESSION,
-  sortSessionsNewestFirst
 } from '../../../shared/sessions';
 import { getPackageQuantityUnit } from '../../../shared/quantityUnits';
 import { getInvoicePackageCount } from '../../../shared/invoiceCartons';
@@ -20,6 +22,7 @@ import InvoiceGenerator from './InvoiceGenerator';
 import { LOGISTIC_OFFICER_ROLE, SUPER_ADMIN_ROLE, isAdminRole } from '../../../shared/roles';
 import { resolveRecordDepotId } from '../../../shared/depots';
 import { getBanglaPaymentMethodLabel, normalizePaymentMethod } from '../../../shared/paymentMethods';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 
 function getInvoiceSequence(invoice) {
   return parseInvoiceNumber(invoice.invoiceNo || invoice.id);
@@ -67,6 +70,7 @@ function toDamageInvoice(log) {
 
 export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }) {
   const { invoices, damageLogs, deleteInvoice, currentUser, selectedDepotId, depots } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const canEditSales = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const canDeleteSales = currentUser?.role === SUPER_ADMIN_ROLE || currentUser?.isSuperAdmin;
@@ -81,10 +85,14 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
   const [editingInvoiceId, setEditingInvoiceId] = useState('');
   const [deletingId, setDeletingId] = useState('');
   const hasPeriodFilter = sessionFilter !== 'ALL' || monthFilter !== 'ALL' || Boolean(dateFilter);
-  const sessions = useMemo(() => sortSessionsNewestFirst([
-    ...INVOICE_SESSIONS,
-    ...invoices.map((invoice) => invoice.session).filter(Boolean)
-  ].filter(isCurrentSession)), [invoices]);
+  const sessions = useMemo(() => mergeSessionOptions(
+    catalogSessions,
+    invoices.map((invoice) => ({
+      label: invoice.session,
+      sessionCode: invoice.sessionCode || getSessionCode(invoice.session)
+    }))
+  ).filter((option) => isCurrentSession(option.sessionCode))
+    .sort((left, right) => getSessionOrder(right.sessionCode) - getSessionOrder(left.sessionCode)), [catalogSessions, invoices]);
   const months = useMemo(() => [...new Set([
     ...invoices.map((invoice) => String(invoice.date || '').slice(0, 7)),
     ...damageLogs.map((entry) => String(entry.date || '').slice(0, 7))
@@ -100,7 +108,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     let cancelled = false;
     const query = new URLSearchParams();
     query.set('depotId', selectedDepotId);
-    if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
+    if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     if (dateFilter) query.set('date', dateFilter);
     setServerInvoices([]);
@@ -139,7 +147,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     ...damageLogs.filter((log) => (
       resolveRecordDepotId(log) === selectedDepotId
       &&
-      (sessionFilter === 'ALL' || getInvoiceSessionForDate(log.date) === sessionFilter)
+      (sessionFilter === 'ALL' || getSessionCodeForLabel(getInvoiceSessionForDate(log.date), sessions) === sessionFilter)
       && (monthFilter === 'ALL' || String(log.date || '').startsWith(monthFilter))
       && (!dateFilter || log.date === dateFilter)
     )).map((log) => ({ type: 'damage', record: log }))
@@ -160,7 +168,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     const aTime = new Date(a.record.createdAt || a.record.date || 0).getTime();
     const bTime = new Date(b.record.createdAt || b.record.date || 0).getTime();
     return bTime - aTime;
-  }), [dateFilter, damageLogs, historySource, monthFilter, selectedDepotId, sessionFilter]);
+  }), [dateFilter, damageLogs, historySource, monthFilter, selectedDepotId, sessionFilter, sessions]);
   const filteredRecords = useMemo(() => {
     const term = search.trim().toLowerCase();
     if (!term) return historyRecords;
@@ -281,7 +289,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
         <label className="text-xs font-semibold text-slate-600">সেশন
           <select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
             <option value="ALL">সকল সেশন</option>
-            {sessions.map((session) => <option key={session} value={session}>{session}</option>)}
+            {sessions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
           </select>
         </label>
         <label className="text-xs font-semibold text-slate-600">মাস

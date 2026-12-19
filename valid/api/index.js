@@ -23,6 +23,7 @@ import dealerLedger from '../api-handlers/dealer-ledger.js';
 import presence from '../api-handlers/presence.js';
 import officerPayments from '../api-handlers/officer-payments.js';
 import cashDashboard from '../api-handlers/cash-dashboard.js';
+import sessions from '../api-handlers/sessions.js';
 import companySettings from '../api-handlers/company-settings.js';
 import dbConnect, { MongoConnectionError } from '../lib/mongodb.js';
 import { getSessionUser } from '../lib/auth.js';
@@ -58,6 +59,7 @@ const handlers = {
   presence,
   'officer-payments': officerPayments,
   'cash-dashboard': cashDashboard,
+  sessions,
   'company-settings': companySettings,
   'portal-companies': portalCompanies,
   domains

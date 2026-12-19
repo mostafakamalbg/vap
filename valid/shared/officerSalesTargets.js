@@ -1,5 +1,5 @@
 import { normalizeOfficerCode } from './codes.js';
-import { normalizeSessionText } from './sessions.js';
+import { getSessionLabel, normalizeSessionText } from './sessions.js';
 
 export const OFFICER_SESSION_SALES_TARGETS = Object.freeze({
   'SO-05': Object.freeze({
@@ -35,7 +35,7 @@ export function mergeOfficerSalesTargets(existingTargets, updates) {
 }
 
 function getSessionTarget(officer, session) {
-  const sessionText = normalizeSessionText(session);
+  const sessionText = normalizeSessionText(getSessionLabel(session) || session);
   const storedTargets = officer?.salesTargets || {};
   const canonical = canonicalTargetSession(sessionText);
   const savedTarget = Object.entries(storedTargets).find(([savedSession]) => (
@@ -75,7 +75,7 @@ export function getOfficerSalesTarget(officer, session = 'ALL') {
     return Number.isFinite(annualTarget) ? annualTarget : 0;
   }
 
-  const sessionText = normalizeSessionText(session);
+  const sessionText = normalizeSessionText(getSessionLabel(session) || session);
   const target = getSessionTarget(officer, sessionText);
   if (
     OFFICER_TARGET_SESSIONS.includes(canonicalTargetSession(sessionText))
@@ -109,7 +109,7 @@ export function hasOfficerSessionSalesTarget(officer, session) {
 }
 
 function canonicalTargetSession(session) {
-  const text = normalizeSessionText(session);
+  const text = normalizeSessionText(getSessionLabel(session) || session);
   const year = text.match(/\b(20\d{2})\b/)?.[1];
   if (!year) return text.trim().toLowerCase();
   if (/জানুয়ারি|january/i.test(text)) return `জানুয়ারি - জুন ${year}`;

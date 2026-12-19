@@ -379,8 +379,9 @@ export default async function handler(req, res) {
       if (!scope.global && user.role !== LOGISTIC_OFFICER_ROLE) {
         filters.push(buildOfficerOwnerFilter(scope));
       }
-      if (req.query?.session != null) {
-        const session = String(req.query.session).trim();
+      const requestedSession = req.query?.sessionCode ?? req.query?.session;
+      if (requestedSession != null) {
+        const session = String(requestedSession).trim();
         if (!session || session.length > 100) return res.status(400).json({ error: 'সঠিক সেশন নির্বাচন করুন।' });
         filters.push(sessionPrimaryCondition(session));
       }

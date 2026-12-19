@@ -42,6 +42,17 @@ test('maps English and Bengali sessions to date ranges', () => {
   });
 });
 
+test('session short codes map to the same date ranges as legacy labels', () => {
+  const firstHalf = { start: '2027-01-01', end: '2027-07-01' };
+  const secondHalf = { start: '2027-07-01', end: '2028-01-01' };
+  assert.deepEqual(parseSessionDateRange('JAN-JUN-2027'), firstHalf);
+  assert.deepEqual(parseSessionDateRange('2027-H1'), firstHalf);
+  assert.deepEqual(parseSessionDateRange('JUL-DEC-2027'), secondHalf);
+  assert.deepEqual(parseSessionDateRange('2027-H2'), secondHalf);
+  assert.equal(sessionsMatch('2027-H1', 'জানুয়ারি - জুন ২০২৭'), true);
+  assert.deepEqual(sessionPrimaryCondition('2027-H1').$or[0], { sessionCode: '2027-H1' });
+});
+
 test('session-priority filters only use the date range for legacy session values', () => {
   assert.deepEqual(sessionPrimaryCondition('January-June 2027'), {
     $or: [

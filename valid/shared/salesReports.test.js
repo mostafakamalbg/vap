@@ -66,6 +66,7 @@ test('monthly reports are built from filtered invoices, returns and linked colle
         id: 'INV-1',
         date: '2026-10-10',
         session: 'জুলাই - ডিসেম্বর 2026',
+        sessionCode: '2026-H2',
         officerId: 'OFF-1',
         officerCode: 'SO-01',
         dealerId: 'DL-1',
@@ -77,7 +78,7 @@ test('monthly reports are built from filtered invoices, returns and linked colle
       {
         id: 'RET-1',
         date: '2026-10-12',
-        session: 'জুলাই - ডিসেম্বর 2026',
+        session: 'সেশন নির্ধারিত নয়',
         officerId: 'OFF-1',
         officerCode: 'SO-01',
         dealerId: 'DL-1',

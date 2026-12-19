@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { Printer, Save, Trash2 } from 'lucide-react';
-import { INVOICE_SESSIONS } from '../../../shared/sessions';
+import {
+  getSessionCode,
+  getSessionOrder,
+  mergeSessionOptions,
+  normalizeSessionText
+} from '../../../shared/sessions';
+import { parseSessionDateRange } from '../../../shared/reportDateFilters';
 import { toBn, toBnDate } from '../../utils/bengali';
 import { useAgro } from '../../context/AgroContext';
 import SearchableRecordSelect from './SearchableRecordSelect';
@@ -9,6 +15,7 @@ import DistributorForms from './DistributorForms';
 import CompanyLetterhead from './CompanyLetterhead';
 import { formatBDNumber } from '../../utils/bengali';
 import { getCompanyBranding } from '../../../shared/companyBranding';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 
 const DEFAULT_AGREEMENT_START_SESSION = 'জানুয়ারি - জুন ২০২৭';
 const DEFAULT_AGREEMENT_END_SESSION = 'জুলাই - ডিসেম্বর ২০২৭';
@@ -31,7 +38,9 @@ const emptyAgreement = () => ({
   date: new Date().toISOString().slice(0, 10),
   session: DEFAULT_AGREEMENT_END_SESSION,
   sessionStart: DEFAULT_AGREEMENT_START_SESSION,
+  sessionStartCode: getSessionCode(DEFAULT_AGREEMENT_START_SESSION),
   sessionEnd: DEFAULT_AGREEMENT_END_SESSION,
+  sessionEndCode: getSessionCode(DEFAULT_AGREEMENT_END_SESSION),
   dealerId: '',
   dealerName: '',
   proprietor: '',
@@ -155,6 +164,7 @@ function getAgreementMetrics(agreement, invoices, payments) {
 }
 
 export default function SalesAgreement() {
+  const { sessions: catalogSessions, error: sessionCatalogError, addSession } = useSessionCatalog();
   const {
     dealers,
     invoices,
@@ -173,7 +183,45 @@ export default function SalesAgreement() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [activeDocument, setActiveDocument] = useState('agreement');
+  const [showSessionForm, setShowSessionForm] = useState(false);
+  const [newSessionLabel, setNewSessionLabel] = useState('');
+  const [newSessionCode, setNewSessionCode] = useState('');
+  const [agreementSessionFilter, setAgreementSessionFilter] = useState('ALL');
   const agreements = salesAgreements.filter((agreement) => !agreement.documentType);
+  const sessionOptions = useMemo(() => mergeSessionOptions(
+    catalogSessions,
+    agreements.flatMap((agreement) => [
+      {
+        label: agreement.sessionStart || agreement.session,
+        sessionCode: agreement.sessionStartCode || getSessionCode(agreement.sessionStart || agreement.session)
+      },
+      {
+        label: agreement.sessionEnd || agreement.session,
+        sessionCode: agreement.sessionEndCode || getSessionCode(agreement.sessionEnd || agreement.session)
+      }
+    ]),
+    [form.sessionStart, form.sessionStartCode],
+    [form.sessionEnd, form.sessionEndCode]
+  ), [agreements, catalogSessions, form.sessionEnd, form.sessionEndCode, form.sessionStart, form.sessionStartCode]);
+  const sessionCodeForLabel = (label, preferredCode = '') => (
+    sessionOptions.find((option) => (
+      option.sessionCode === preferredCode
+      && normalizeSessionText(option.label) === normalizeSessionText(label)
+    ))?.sessionCode
+    || sessionOptions.find((option) => (
+      normalizeSessionText(option.label) === normalizeSessionText(label)
+    ))?.sessionCode
+    || getSessionCode(label)
+  );
+  const visibleAgreements = useMemo(() => {
+    if (agreementSessionFilter === 'ALL') return agreements;
+    const filterRange = parseSessionDateRange(agreementSessionFilter);
+    if (!filterRange) return agreements;
+    return agreements.filter((agreement) => {
+      const range = getAgreementRange(agreement);
+      return range && range.start < filterRange.end && range.end >= filterRange.start;
+    });
+  }, [agreementSessionFilter, agreements]);
 
   const metrics = useMemo(
     () => new Map(agreements.map((agreement) => [
@@ -218,7 +266,8 @@ export default function SalesAgreement() {
       setError('ডিলার, রেফারেন্স, তারিখ এবং শুরুর ও শেষ সেশন পূরণ করুন।');
       return;
     }
-    if (INVOICE_SESSIONS.indexOf(form.sessionStart) > INVOICE_SESSIONS.indexOf(form.sessionEnd)) {
+    if (getSessionOrder(form.sessionStartCode || sessionCodeForLabel(form.sessionStart))
+      > getSessionOrder(form.sessionEndCode || sessionCodeForLabel(form.sessionEnd))) {
       setError('শেষ সেশন শুরুর সেশনের আগে হতে পারবে না।');
       return;
     }
@@ -227,6 +276,9 @@ export default function SalesAgreement() {
       ...form,
       reference: form.reference.trim(),
       session: form.sessionEnd,
+      sessionStartCode: sessionCodeForLabel(form.sessionStart, form.sessionStartCode),
+      sessionEndCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
+      sessionCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
       annualSalesTarget: Number(form.annualSalesTarget) || 0,
       annualSalesTargetWords: amountInBengaliWords(form.annualSalesTarget),
       benefitAmount: Number(form.benefitAmount) || 0,
@@ -246,12 +298,29 @@ export default function SalesAgreement() {
       ...emptyAgreement(),
       ...agreement,
       sessionStart: agreement.sessionStart || legacySession,
+      sessionStartCode: agreement.sessionStartCode || getSessionCode(agreement.sessionStart || legacySession),
       sessionEnd: agreement.sessionEnd || legacySession,
+      sessionEndCode: agreement.sessionEndCode || getSessionCode(agreement.sessionEnd || legacySession),
       terms: agreement.terms || Array(9).fill('')
     });
     setError('');
     setMessage('');
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleAddSession = async (event) => {
+    event.preventDefault();
+    setError('');
+    setMessage('');
+    try {
+      await addSession({ label: newSessionLabel.trim(), sessionCode: newSessionCode.trim() });
+      setNewSessionLabel('');
+      setNewSessionCode('');
+      setShowSessionForm(false);
+      setMessage('নতুন সেশন সংরক্ষণ হয়েছে।');
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   };
 
   const handleDelete = (agreement) => {
@@ -316,8 +385,26 @@ export default function SalesAgreement() {
           <h1 className="text-2xl font-black text-slate-900">সেলস ও কালেকশনের বিপরীতে অতিরিক্ত সুবিধা প্রদান ও গ্রহণের চুক্তি</h1>
           <p className="mt-1 text-sm text-slate-500">চুক্তি তৈরি, প্রিন্ট এবং ডিলারভিত্তিক বিক্রয়-কালেকশন হিসাব</p>
         </div>
-        <button type="button" onClick={resetForm} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">নতুন চুক্তি</button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setShowSessionForm((shown) => !shown)} className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-bold text-emerald-800">+ নতুন সেশন</button>
+          <button type="button" onClick={resetForm} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">নতুন চুক্তি</button>
+        </div>
       </header>
+
+      {showSessionForm && (
+        <form onSubmit={handleAddSession} className="no-print flex flex-wrap items-end gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+          <label className="min-w-56 flex-1 text-xs font-bold text-slate-700">
+            সেশনের বাংলা নাম
+            <input required maxLength={100} value={newSessionLabel} onChange={(event) => setNewSessionLabel(event.target.value)} placeholder="জানুয়ারি - জুন ২০২৭" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
+          </label>
+          <label className="min-w-44 text-xs font-bold text-slate-700">
+            ইউনিক সেশন কোড
+            <input required maxLength={40} pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" value={newSessionCode} onChange={(event) => setNewSessionCode(event.target.value.toUpperCase())} placeholder="JAN-JUN-2027" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase" />
+          </label>
+          <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white">সেশন সংরক্ষণ</button>
+          {sessionCatalogError && <p role="alert" className="basis-full text-sm font-semibold text-rose-700">সেশনের তালিকা লোড করা যায়নি: {sessionCatalogError}</p>}
+        </form>
+      )}
 
       {error && <p role="alert" className="no-print rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       {message && <p role="status" className="no-print rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
@@ -336,14 +423,20 @@ export default function SalesAgreement() {
             </label>
             <label className="text-sm font-bold text-slate-700">
               চুক্তির শুরুর সেশন *
-              <select required value={form.sessionStart} onChange={(event) => updateField('sessionStart', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
-                {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
+              <select required value={form.sessionStartCode || sessionCodeForLabel(form.sessionStart)} onChange={(event) => {
+                const option = sessionOptions.find((entry) => entry.sessionCode === event.target.value);
+                if (option) setForm((current) => ({ ...current, sessionStart: option.label, sessionStartCode: option.sessionCode }));
+              }} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
             </label>
             <label className="text-sm font-bold text-slate-700">
               চুক্তির শেষ সেশন *
-              <select required value={form.sessionEnd} onChange={(event) => updateField('sessionEnd', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
-                {INVOICE_SESSIONS.map((session) => <option key={session} value={session}>{session}</option>)}
+              <select required value={form.sessionEndCode || sessionCodeForLabel(form.sessionEnd)} onChange={(event) => {
+                const option = sessionOptions.find((entry) => entry.sessionCode === event.target.value);
+                if (option) setForm((current) => ({ ...current, sessionEnd: option.label, sessionEndCode: option.sessionCode }));
+              }} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2">
+                {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
               <span className="mt-1 block text-xs font-normal text-slate-500">শুরু ও শেষ সেশন আলাদাভাবে নির্বাচন করুন।</span>
             </label>
@@ -458,9 +551,18 @@ export default function SalesAgreement() {
       </div>
 
       <section className="no-print overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-100 px-5 py-4">
-          <h2 className="text-lg font-black text-slate-900">চুক্তি ও বিক্রয়-কালেকশন হিসাব</h2>
-          <p className="text-xs text-slate-500">চুক্তির তারিখ থেকে নির্বাচিত সেশনের শেষ পর্যন্ত ইনভয়েস ও কালেকশন হিসাব।</p>
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 className="text-lg font-black text-slate-900">চুক্তি ও বিক্রয়-কালেকশন হিসাব</h2>
+            <p className="text-xs text-slate-500">চুক্তির তারিখ থেকে নির্বাচিত সেশনের শেষ পর্যন্ত ইনভয়েস ও কালেকশন হিসাব।</p>
+          </div>
+          <label className="no-print min-w-48 text-xs font-semibold text-slate-600">
+            সেশন অনুযায়ী ফিল্টার
+            <select value={agreementSessionFilter} onChange={(event) => setAgreementSessionFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
+              <option value="ALL">সকল সেশন</option>
+              {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
+            </select>
+          </label>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[980px] text-left text-sm">
@@ -476,7 +578,7 @@ export default function SalesAgreement() {
               </tr>
             </thead>
             <tbody>
-              {agreements.map((agreement) => {
+              {visibleAgreements.map((agreement) => {
                 const summary = metrics.get(agreement.id);
                 return (
                   <tr key={agreement.id} className="border-t border-slate-100">
@@ -495,7 +597,7 @@ export default function SalesAgreement() {
                   </tr>
                 );
               })}
-              {agreements.length === 0 && <tr><td colSpan="7" className="p-8 text-center text-slate-500">এখনও কোনো চুক্তি সংরক্ষণ করা হয়নি।</td></tr>}
+              {visibleAgreements.length === 0 && <tr><td colSpan="7" className="p-8 text-center text-slate-500">{agreements.length === 0 ? 'এখনও কোনো চুক্তি সংরক্ষণ করা হয়নি।' : 'এই সেশনে কোনো চুক্তি নেই।'}</td></tr>}
             </tbody>
             {form.dealerId && (
               <tfoot className="border-t-2 border-slate-200 bg-emerald-50 font-bold">

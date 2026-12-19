@@ -13,8 +13,11 @@ import { getInvoicePackageCount } from '../../shared/invoiceCartons';
 import {
   getInvoiceSessionForDate,
   INVOICE_SESSIONS,
-  sortSessionsNewestFirst
+  getSessionCode,
+  getSessionOrder,
+  mergeSessionOptions
 } from '../../shared/sessions';
+import { useSessionCatalog } from '../context/SessionCatalogContext';
 import { getOfficerSalesTarget } from '../../shared/officerSalesTargets';
 import { calculateOfficerFinancials, filterOfficerRecordsByPeriod } from '../../shared/officerFinancials';
 import { getOfficerPreviousDueByDealer } from '../../shared/officerLedger';
@@ -55,6 +58,7 @@ function printDashboardSection(sectionId) {
 
 export default function OfficerDashboard() {
   const { currentUser, invoices, allProductVariants, dealers, officers, products } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const company = getCompanyBranding(currentUser);
   const { t, language } = useUiPreferences();
   const currentOfficer = officers.find((entry) => (
@@ -121,7 +125,7 @@ export default function OfficerDashboard() {
       .then((data) => { if (!cancelled) setOrders(data); })
       .catch((requestError) => { if (!cancelled) setError(requestError.message); });
     const query = new URLSearchParams();
-    if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
+    if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     requestJson(`/api/sales-officers?${query}`)
       .then((data) => { if (!cancelled) setSalesOfficerSummaries(Array.isArray(data) ? data : []); })
@@ -169,7 +173,7 @@ export default function OfficerDashboard() {
   useEffect(() => {
     let cancelled = false;
     const query = new URLSearchParams();
-    if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
+    if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     requestJson(`/api/reports?${query}`)
       .then((data) => { if (!cancelled) setMonthlyReports(data); })
@@ -180,7 +184,7 @@ export default function OfficerDashboard() {
   useEffect(() => {
     let cancelled = false;
     const query = new URLSearchParams();
-    if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
+    if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
     setPeriodInvoices([]);
     setPeriodPayments([]);
@@ -255,11 +259,18 @@ export default function OfficerDashboard() {
     }
   }, [availableDealers, dealerId]);
   const sessions = useMemo(
-    () => sortSessionsNewestFirst([
-      ...INVOICE_SESSIONS,
-      ...salesInvoices.map((invoice) => invoice.session).filter(Boolean),
-      ...dashboardMonthlyReports.map((report) => report.session).filter(Boolean),
-      ...availableDealers.flatMap((dealer) => [
+    () => mergeSessionOptions(
+      catalogSessions,
+      INVOICE_SESSIONS,
+      salesInvoices.map((invoice) => ({
+        label: invoice.session,
+        sessionCode: invoice.sessionCode || getSessionCode(invoice.session)
+      })),
+      dashboardMonthlyReports.map((report) => ({
+        label: report.session,
+        sessionCode: report.sessionCode || getSessionCode(report.session)
+      })),
+      availableDealers.flatMap((dealer) => [
         dealer.previousDueSession,
         dealer.lastSessionDueSession,
         ...(Array.isArray(dealer.previousDueHistory)
@@ -269,8 +280,8 @@ export default function OfficerDashboard() {
           ])
           : [])
       ].filter(Boolean))
-    ]),
-    [availableDealers, dashboardMonthlyReports, salesInvoices]
+    ).sort((left, right) => getSessionOrder(right.sessionCode) - getSessionOrder(left.sessionCode)),
+    [availableDealers, catalogSessions, dashboardMonthlyReports, salesInvoices]
   );
   const months = useMemo(
     () => [...new Set([
@@ -588,7 +599,7 @@ export default function OfficerDashboard() {
                   সেশন
                   <select value={sessionFilter} onChange={(event) => setSessionFilter(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2">
                     <option value="ALL">সকল সেশন</option>
-                    {sessions.map((session) => <option key={session} value={session}>{session}</option>)}
+                    {sessions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
                   </select>
                 </label>
                 <label className="text-xs font-semibold text-slate-600">

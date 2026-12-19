@@ -4,10 +4,14 @@ import { useAgro } from '../../context/AgroContext';
 import { isAdminRole, LOGISTIC_OFFICER_ROLE } from '../../../shared/roles';
 import {
   getInvoiceSessionForDate,
-  INVOICE_SESSIONS,
+  getSessionCode,
+  getSessionCodeForLabel,
+  getSessionLabelForCode,
+  getSessionOrder,
+  mergeSessionOptions,
   getBangladeshBusinessDate,
-  sortSessionsNewestFirst
 } from '../../../shared/sessions';
+import { useSessionCatalog } from '../../context/SessionCatalogContext';
 import { normalizeOfficerCode } from '../../../shared/codes';
 import {
   buildMonthlySalesReports,
@@ -48,6 +52,7 @@ function createReportDraft(depotId = DEFAULT_DEPOT_ID) {
     mobileNo: '',
     monthOfReport: `${new Intl.DateTimeFormat('en', { month: 'long' }).format(now)}/${String(now.getFullYear()).slice(-2)}`,
     session: getInvoiceSessionForDate(now.toISOString().slice(0, 10)),
+    sessionCode: getSessionCode(getInvoiceSessionForDate(now.toISOString().slice(0, 10))),
     reportingDate: date,
     depotId,
     officerId: '',
@@ -97,6 +102,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     dealers = [],
     selectedDepotId
   } = useAgro();
+  const { sessions: catalogSessions } = useSessionCatalog();
   const canEditReports = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
   const [reports, setReports] = useState([]);
@@ -125,7 +131,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     const query = new URLSearchParams();
     query.set('depotId', selectedDepotId);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
-    if (sessionFilter !== 'ALL') query.set('session', sessionFilter);
+    if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     requestJson(`/api/reports?${query}`)
       .then((records) => {
         if (cancelled) return;
@@ -154,11 +160,12 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     ...allReports.map((report) => report.monthOfReport),
     ...generatedReports.map((report) => report.monthOfReport)
   ].filter(Boolean))], [allReports, generatedReports]);
-  const availableSessions = useMemo(() => sortSessionsNewestFirst([
-    ...INVOICE_SESSIONS,
-    ...allReports.map((report) => report.session),
-    ...generatedReports.map((report) => report.session)
-  ]), [allReports, generatedReports]);
+  const availableSessions = useMemo(() => mergeSessionOptions(
+    catalogSessions,
+    allReports.map((report) => ({ label: report.session, sessionCode: report.sessionCode || getSessionCode(report.session) })),
+    generatedReports.map((report) => ({ label: report.session, sessionCode: report.sessionCode || getSessionCode(report.session) }))
+  ).sort((left, right) => getSessionOrder(right.sessionCode) - getSessionOrder(left.sessionCode)),
+  [allReports, catalogSessions, generatedReports]);
   const visibleReports = useMemo(() => {
     if (!selectedAsm) return reportEntries;
     const asmOfficers = hierarchyOfficers.filter((officer) => (
@@ -346,13 +353,13 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
               </select>
             </label>
             <label className="text-xs font-semibold text-slate-600">সেশন
-              <select value={sessionFilter} onChange={(event) => {
+              <select value={sessionFilter === 'ALL' ? 'ALL' : getSessionCodeForLabel(sessionFilter, availableSessions) || sessionFilter} onChange={(event) => {
                 manuallyCreatingRef.current = false;
                 setSelectedReportId('');
                 setSessionFilter(event.target.value);
               }} className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2">
                 <option value="ALL">সকল সেশন</option>
-                {availableSessions.map((session) => <option key={session} value={session}>{session}</option>)}
+                {availableSessions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
             </label>
             {canEditReports && <button type="button" onClick={() => { manuallyCreatingRef.current = true; setReportDraft(createReportDraft(selectedDepotId)); setSelectedReportId(''); setError(''); setMessage(''); }} className="rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800">নতুন রিপোর্ট</button>}
@@ -401,8 +408,12 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
             <ReportField label="মোবাইল" value={reportDraft.mobileNo} onChange={(event) => updateReportHeader('mobileNo', event.target.value)} />
             <ReportField label="রিপোর্টের মাস *" value={reportDraft.monthOfReport} required onChange={(event) => updateReportHeader('monthOfReport', event.target.value)} placeholder="October/26" />
             <label className="block text-xs font-semibold text-slate-600">সেশন *
-              <select required value={reportDraft.session} onChange={(event) => updateReportHeader('session', event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
-                {availableSessions.map((session) => <option key={session} value={session}>{session}</option>)}
+              <select required value={reportDraft.sessionCode || getSessionCodeForLabel(reportDraft.session, availableSessions)} onChange={(event) => {
+                const sessionCode = event.target.value;
+                updateReportHeader('session', getSessionLabelForCode(sessionCode, availableSessions));
+                updateReportHeader('sessionCode', sessionCode);
+              }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                {availableSessions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
             </label>
             <ReportField label="রিপোর্টিং তারিখ *" type="date" value={reportDraft.reportingDate} required onChange={(event) => updateReportHeader('reportingDate', event.target.value)} />

@@ -9,7 +9,12 @@ import {
   isDealerCollection,
   resolvePaymentRecordType
 } from './paymentMethods.js';
-import { getInvoiceSessionForDate, normalizeSessionText } from './sessions.js';
+import {
+  getInvoiceSessionForDate,
+  getSessionCode,
+  LEGACY_INVOICE_SESSION,
+  normalizeSessionText
+} from './sessions.js';
 import { DEFAULT_DEPOT_ID, isValidDepotId, resolveRecordDepotId } from './depots.js';
 import { isLionTradersStaleDue } from './staleDealerDues.js';
 
@@ -103,6 +108,7 @@ export function normalizeMonthlySalesReport(report) {
     mobileNo: String(report.mobileNo || '').trim(),
     monthOfReport: String(report.monthOfReport).trim(),
     session: String(report.session).trim(),
+    sessionCode: String(report.sessionCode || getSessionCode(report.session)).trim().toUpperCase(),
     reportingDate: String(report.reportingDate),
     depotId: resolveRecordDepotId(report || { depotId: DEFAULT_DEPOT_ID }),
     officerId: String(report.officerId || ''),
@@ -117,7 +123,13 @@ function getRecordMonth(record) {
 
 function getRecordSession(record) {
   const date = String(record?.date || record?.reportingDate || '');
-  const session = normalizeSessionText(record?.session || getInvoiceSessionForDate(date));
+  const rawSession = record?.sessionCode || record?.session;
+  const session = parseSessionDateRange(rawSession)
+    ? String(rawSession)
+    : normalizeSessionText(rawSession);
+  if (!session || session === normalizeSessionText(LEGACY_INVOICE_SESSION)) {
+    return getInvoiceSessionForDate(date);
+  }
   const range = parseSessionDateRange(session);
   return range ? getInvoiceSessionForDate(range.start) : session;
 }
@@ -370,6 +382,7 @@ export function buildMonthlySalesReports({
       mobileNo: group.officer?.phone || group.officer?.mobileNo,
       monthOfReport: reportMonthLabel(group.month),
       session: group.session,
+      sessionCode: getSessionCode(group.session),
       reportingDate: group.reportingDate,
       officerId: group.officer?.id || group.officer?.officerId,
       officerCode: group.officer?.code || group.officer?.officerCode,
