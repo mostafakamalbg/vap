@@ -2741,3 +2741,74 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+.officer-master-frame {
+  width: 100%;
+  max-width: 100%;
+  isolation: isolate;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.officer-master-table thead {
+  background-color: #f1f5f9;
+  color: #0f172a;
+}
+
+.officer-master-table thead th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-weight: 700;
+}
+
+html[data-theme="dark"] .officer-master-table thead th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.officer-master-table thead tr:first-child th:first-child,
+.officer-master-table tbody td:first-child:not([colspan]) {
+  width: 3.5rem;
+  min-width: 3.5rem;
+}
+
+.officer-master-table thead tr:first-child th:nth-child(2),
+.officer-master-table tbody td:nth-child(2) {
+  min-width: 10rem;
+}
+
+.officer-master-table thead th.sticky {
+  background-color: #f1f5f9 !important;
+}
+
+.officer-master-table tbody td.sticky {
+  background-color: inherit;
+}
+
+@media print {
+  .report-print .officer-master-frame {
+    overflow: visible !important;
+    max-height: none !important;
+  }
+
+  .report-print .officer-master-table thead th,
+  .report-print .officer-master-table tbody td.sticky {
+    position: static !important;
+    left: auto !important;
+    top: auto !important;
+  }
+
+  .report-print .officer-master-table thead th {
+    background: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
+
+  .report-print .officer-master-table tbody tr {
+    background: #fff !important;
+  }
+
+  .report-print .officer-master-table tbody tr:last-child,
+  .report-print .officer-master-table tbody tr:last-child td {
+    background: #f1f5f9 !important;
+  }
+}
