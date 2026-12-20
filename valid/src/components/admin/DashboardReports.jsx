@@ -804,11 +804,11 @@ export default function DashboardReports({ onNavigate }) {
               ['মোট সেলস', amount(logisticSummary.salesValue), TrendingUp],
               ['মোট ফেরত মূল্য', amount(logisticSummary.returnValue), TrendingUp],
               ['মোট নিট সেলস', amount(logisticSummary.salesValue - logisticSummary.returnValue), ClipboardList],
-              ['স্টক-ইন / আগত প্যাকেজ', `${number(logisticSummary.incomingPackages)} প্যাকেজ`, ArrowDownToLine],
+              ['স্টক-ইন / আগত কার্টুন/বস্তা', `${number(logisticSummary.incomingPackages)} কার্টুন/বস্তা`, ArrowDownToLine],
               ['ডিসপ্যাচ চালান', number(logisticSummary.dispatchCount), ClipboardList],
-              ['ডিসপ্যাচ / পাঠানো প্যাকেজ', `${number(logisticSummary.dispatchPackages)} প্যাকেজ`, ArrowUpFromLine],
-              ['ফেরত / রিটার্ন প্যাকেজ', `${number(logisticSummary.returnPackages)} প্যাকেজ`, ArrowDownToLine],
-              ['অবশিষ্ট / বর্তমান মজুদ', `${number(logisticSummary.currentStockPackages)} প্যাকেজ`, Package],
+              ['ডিসপ্যাচ / পাঠানো কার্টুন/বস্তা', `${number(logisticSummary.dispatchPackages)} কার্টুন/বস্তা`, ArrowUpFromLine],
+              ['ফেরত / রিটার্ন কার্টুন/বস্তা', `${number(logisticSummary.returnPackages)} কার্টুন/বস্তা`, ArrowDownToLine],
+              ['অবশিষ্ট / বর্তমান মজুদ', `${number(logisticSummary.currentStockPackages)} কার্টুন/বস্তা`, Package],
               ['বর্তমান মজুদমূল্য (বিক্রয়দর)', amount(logisticSummary.currentStockValue), Wallet]
             ].map(([label, total, Icon]) => (
               <article key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

@@ -269,7 +269,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
           ['মোট রেগুলার ইনভয়েস (৳)', `৳${toBnCurrency(totalRegularAmount)}`],
           ['মোট ফেরত ইনভয়েস (৳)', `৳${toBnCurrency(totalReturnAmount)}`],
           ['নিট সেলস', `৳${toBnCurrency(totalNetSales)}`],
-          ['মোট প্যাকেজ', totalPackages],
+          ['মোট কার্টুন/বস্তা', totalPackages],
           ['বকেয়া', `৳${toBnCurrency(totalDue)}`]
         ].map(([label, value]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
@@ -309,7 +309,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
           <thead className="bg-slate-100 text-slate-600">
             <tr>
               <th className="p-2">ইনভয়েস / তারিখ</th><th className="p-2">সেশন</th><th className="p-2">ইনভয়েসের ধরন</th><th className="p-2">ডিলার</th>
-              <th className="p-2">অফিসার</th><th className="p-2 text-right">রেগুলার ইনভয়েস মূল্য (৳)</th><th className="p-2 text-right">মোট ফেরত ইনভয়েস (৳)</th><th className="p-2 text-right">নিট সেলস</th><th className="p-2 text-right">মোট প্যাকেজ</th><th className="p-2 text-right">চালানের মূল্য (৳)</th><th className="p-2 text-right">চালানের বকেয়া (৳)</th><th className="no-print p-2">কাজ</th>
+              <th className="p-2">অফিসার</th><th className="p-2 text-right">রেগুলার ইনভয়েস মূল্য (৳)</th><th className="p-2 text-right">মোট ফেরত ইনভয়েস (৳)</th><th className="p-2 text-right">নিট সেলস</th><th className="p-2 text-right">মোট কার্টুন/বস্তা</th><th className="p-2 text-right">চালানের মূল্য (৳)</th><th className="p-2 text-right">চালানের বকেয়া (৳)</th><th className="no-print p-2">কাজ</th>
             </tr>
           </thead>
           <tbody>

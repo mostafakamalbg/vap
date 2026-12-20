@@ -295,7 +295,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
                 <tr><td colSpan="8" className="invoice-empty-row">কোনো পণ্য নেই</td></tr>
               )}
               <tr className="invoice-table-total">
-                <th colSpan="2">মোট প্যাকেজ (সমতুল্য)</th>
+                <th colSpan="2">মোট কার্টুন/বস্তা (সমতুল্য)</th>
                 <th>{toBn(itemTotals.cartons)}</th>
                 <th>—</th>
                 <th>{money(itemTotals.tradePrice)}</th>
@@ -368,7 +368,7 @@ export default function InvoicePrintHeader({ invoice: invoiceValue }) {
           <p><strong>পরিবেশক ঘোষণা:</strong> {toBn(invoice.note || defaultNote)}</p>
         </div>
         <div className="invoice-totals">
-          <div><span>মোট প্যাকেজ</span><strong>{toBn(itemTotals.cartons)}</strong></div>
+          <div><span>মোট কার্টুন/বস্তা</span><strong>{toBn(itemTotals.cartons)}</strong></div>
           <div><span>মোট ট্রেড প্রাইজ</span><strong>{money(itemTotals.tradePrice)}</strong></div>
           <div><span>ট্রেড কমিশন</span><strong>− {money(itemTotals.commission)}</strong></div>
           {transportCost > 0 && <div><span>পরিবহন খরচ</span><strong>+ {money(transportCost)}</strong></div>}

@@ -18,10 +18,10 @@ import SoldProductCartonSummary from './SoldProductCartonSummary';
 
 const cards = [
   { key: 'stockInChallanCount', label: 'স্টক-ইন চালান', icon: ArrowDownToLine },
-  { key: 'incomingPackages', label: 'মোট আগত প্যাকেজ', icon: Package, unit: 'প্যাকেজ' },
+  { key: 'incomingPackages', label: 'মোট আগত কার্টুন/বস্তা', icon: Package, unit: 'কার্টুন/বস্তা' },
   { key: 'dispatchChallanCount', label: 'স্টক-আউট / বিক্রয় চালান', icon: ClipboardList },
-  { key: 'dispatchPackages', label: 'মোট পাঠানো প্যাকেজ', icon: ArrowUpFromLine, unit: 'প্যাকেজ' },
-  { key: 'currentStockPackages', label: 'বর্তমান লাইভ স্টক', icon: Package, unit: 'প্যাকেজ' },
+  { key: 'dispatchPackages', label: 'মোট পাঠানো কার্টুন/বস্তা', icon: ArrowUpFromLine, unit: 'কার্টুন/বস্তা' },
+  { key: 'currentStockPackages', label: 'বর্তমান লাইভ স্টক', icon: Package, unit: 'কার্টুন/বস্তা' },
   { key: 'lowStockCount', label: 'স্বল্প স্টক (২০ বা কম)', icon: AlertTriangle, unit: 'আইটেম' },
   { key: 'pendingStockInCount', label: 'সুপার অ্যাডমিন অনুমোদনের অপেক্ষায়', icon: ShieldAlert, unit: 'অনুরোধ' },
   { key: 'fareAmount', label: 'রেকর্ডকৃত ভাড়া / Fare', icon: Banknote, currency: true }

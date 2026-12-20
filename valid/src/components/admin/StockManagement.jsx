@@ -401,7 +401,7 @@ export default function StockManagement({
     if (!editingStockIn || !editingStockIn.items.length || editingStockIn.items.some((item) => (
       !Number.isSafeInteger(Number(item.cartons)) || Number(item.cartons) < 1
     ))) {
-      setStockInEditError('চালানে অন্তত একটি পণ্য এবং প্রতিটি পণ্যের সঠিক প্যাকেজ সংখ্যা দিন।');
+      setStockInEditError('চালানে অন্তত একটি পণ্য এবং প্রতিটি পণ্যের সঠিক কার্টুন/বস্তা সংখ্যা দিন।');
       return;
     }
     setStockInEditBusy(true);
@@ -448,7 +448,7 @@ export default function StockManagement({
     for (const item of stockInItems) {
       const count = item.quantity === '' ? 0 : Number(item.quantity);
       if (!Number.isSafeInteger(count) || count < 0) {
-        setFormError('প্রতিটি পণ্যের সঠিক প্যাকেজ সংখ্যা দিন।');
+        setFormError('প্রতিটি পণ্যের সঠিক কার্টুন/বস্তা সংখ্যা দিন।');
         return;
       }
       if (count === 0) continue;
@@ -724,10 +724,10 @@ export default function StockManagement({
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">স্টক সামারি (ফিল্টার অনুযায়ী)</p>
             <p className="mt-1 text-sm font-bold text-emerald-700">
-              অবশিষ্ট স্টক: {formatBDNumber(stockSummary.remaining)} প্যাকেজ
+              অবশিষ্ট স্টক: {formatBDNumber(stockSummary.remaining)} কার্টুন/বস্তা
             </p>
             <p className="text-sm font-bold text-rose-700">
-              মাইনাস স্টক: {formatBDNumber(stockSummary.minus)} প্যাকেজ
+              মাইনাস স্টক: {formatBDNumber(stockSummary.minus)} কার্টুন/বস্তা
             </p>
           </div>
           <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
@@ -826,7 +826,7 @@ export default function StockManagement({
                   <th className="py-3 px-3 text-right">এমআরপি (৳)</th>
                   <th className="py-3 px-3 text-center">বর্তমান স্টক (পিস)</th>
                   <th className="py-3 px-3 text-center">ডেমেজ স্টক (পিস)</th>
-                  <th className="py-3 px-3 text-center">প্যাকেজ স্টক</th>
+                  <th className="py-3 px-3 text-center">কার্টুন/বস্তা স্টক</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -975,11 +975,11 @@ export default function StockManagement({
             <tfoot>
               <tr>
                 <td colSpan="3">অবশিষ্ট স্টক (পজিটিভ)</td>
-                <td>{toBnCurrency(stockSummary.remaining)} প্যাকেজ</td>
+                <td>{toBnCurrency(stockSummary.remaining)} কার্টুন/বস্তা</td>
               </tr>
               <tr>
                 <td colSpan="3">মাইনাস স্টক</td>
-                <td>{toBnCurrency(stockSummary.minus)} প্যাকেজ</td>
+                <td>{toBnCurrency(stockSummary.minus)} কার্টুন/বস্তা</td>
               </tr>
             </tfoot>
           </table>
@@ -1002,11 +1002,11 @@ export default function StockManagement({
           <form onSubmit={handleStockInSubmit} className="space-y-3">
             <section aria-label="লাইভ স্টক-ইন মোট" aria-live="polite" className="sticky top-0 z-20 grid grid-cols-2 gap-2 rounded-lg border border-emerald-200 bg-emerald-50/95 p-2 shadow-sm backdrop-blur sm:grid-cols-3">
               <div>
-                <p className="text-[11px] font-semibold text-slate-600">মোট প্যাকেজ (পিস বাদে)</p>
+                <p className="text-[11px] font-semibold text-slate-600">মোট কার্টুন/বস্তা (পিস বাদে)</p>
                 <p className="text-base font-black text-emerald-800">{formatBDNumber(stockInInputTotal)}</p>
               </div>
               <p className="col-span-1 self-center text-[11px] text-slate-500 sm:col-span-2">
-                কার্টুন, জার, বস্তা বা অন্য প্যাকেজ ইউনিট—সব একই মোটে গণনা হবে
+                কার্টুন/বস্তা ও জারসহ অন্য ইউনিট—সব একই মোটে গণনা হবে
               </p>
             </section>
 
@@ -1057,7 +1057,7 @@ export default function StockManagement({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">সব পণ্যের প্যাক সাইজ</h3>
-                  <p className="mt-0.5 text-xs text-slate-500">যে প্যাকেজগুলো এসেছে শুধু সেগুলোর সংখ্যা লিখুন; ফাঁকা ও শূন্য পরিমাণ বাদ যাবে।</p>
+                  <p className="mt-0.5 text-xs text-slate-500">যে কার্টুন/বস্তা এসেছে শুধু সেগুলোর সংখ্যা লিখুন; ফাঁকা ও শূন্য পরিমাণ বাদ যাবে।</p>
                 </div>
               </div>
               <div className="max-h-[52vh] overflow-auto rounded-lg border border-emerald-100">
@@ -1184,13 +1184,13 @@ export default function StockManagement({
                   <p className="mt-1 text-xs text-slate-600">{stockInForm.date} • {stockInForm.source} • রিসিভার: {stockInForm.receivedBy}</p>
                   <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
                     {[
-                      ['বর্তমান মোট প্যাকেজ', currentStockPackages],
-                      ['এইবার প্যাকেজ যোগ হবে', incomingPackageCount],
-                      ['যোগের পর মোট প্যাকেজ', currentStockPackages + incomingPackageCount]
+                      ['বর্তমান মোট কার্টুন/বস্তা', currentStockPackages],
+                      ['এইবার কার্টুন/বস্তা যোগ হবে', incomingPackageCount],
+                      ['যোগের পর মোট কার্টুন/বস্তা', currentStockPackages + incomingPackageCount]
                     ].map(([label, count]) => (
                       <div key={label} className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
                         <p className="text-xs font-semibold text-slate-600">{label}</p>
-                        <p className="mt-0.5 text-lg font-black text-emerald-800">{formatBDNumber(count)} প্যাকেজ</p>
+                        <p className="mt-0.5 text-lg font-black text-emerald-800">{formatBDNumber(count)} কার্টুন/বস্তা</p>
                       </div>
                     ))}
                   </div>
@@ -1270,7 +1270,7 @@ export default function StockManagement({
                     </p>
                     {!stockInSuccess.pendingApproval && !stockInSuccess.unchanged && (
                       <p className="mt-2 text-sm font-semibold text-emerald-800">
-                        চালানের মোট {formatBDNumber(stockInSuccess.packages)}টি প্যাকেজ।
+                        চালানের মোট {formatBDNumber(stockInSuccess.packages)}টি কার্টুন/বস্তা।
                       </p>
                     )}
                     {stockInSuccess.refreshError && (
@@ -1318,7 +1318,7 @@ export default function StockManagement({
                   <th className="px-3 py-2.5">তারিখ</th>
                   <th className="px-3 py-2.5">সেশন</th>
                   <th className="px-3 py-2.5">পণ্যসমূহ</th>
-                  <th className="px-3 py-2.5 text-center">মোট প্যাকেজ</th>
+                  <th className="px-3 py-2.5 text-center">মোট কার্টুন/বস্তা</th>
                   <th className="px-3 py-2.5">অবস্থা</th>
                   {canReceiveStock && <th className="px-3 py-2.5">অ্যাকশন</th>}
                 </tr>
