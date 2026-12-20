@@ -95,6 +95,7 @@ const translations = {
   'footer.contact': ['যোগাযোগ ও ডিপো', 'Contact & Depot'],
   'footer.dealerInquiry': ['ডিলার ইনকোয়ারি ও মালামাল বুকিংয়ের জন্য সরাসরি ফোনে যোগাযোগ করুন।', 'Call us directly for dealer inquiries and product orders.'],
   'footer.rights': ['সর্বস্বত্ব সংরক্ষিত।', 'All rights reserved.'],
+  'footer.developerCredit': ['সিস্টেম ডেভেলপমেন্ট: মোস্তফা কামাল', 'Developed by: Mostafa Kamal'],
   'footer.system': ['নিশিন্দারা, বগুড়া কেন্দ্রিক ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম', 'Nishindara, Bogura Inventory Management System'],
   'catalog.tagline': ['ভ্যালিড এগ্রো ও মহানন্দা এগ্রো ক্যাটালগ', 'Valid Agro / Mahananda Agro Catalog'],
   'catalog.heading': ['আমাদের সকল অনুমোদিত কৃষি পণ্য তালিকা', 'Our Registered Agricultural Products'],
