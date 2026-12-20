@@ -147,6 +147,7 @@ export default function SalesAgreement() {
     ? `${company.name} ও ${company.secondaryName}`
     : company.name;
   const [form, setForm] = useState(emptyAgreement);
+  const [formKey, setFormKey] = useState(0);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [activeDocument, setActiveDocument] = useState('agreement');
@@ -235,6 +236,7 @@ export default function SalesAgreement() {
 
   const resetForm = () => {
     setForm(emptyAgreement());
+    setFormKey((current) => current + 1);
     setError('');
     setMessage('');
   };
@@ -251,24 +253,28 @@ export default function SalesAgreement() {
       return;
     }
     if (!window.confirm('সেলস ও কালেকশনের বিপরীতে অতিরিক্ত সুবিধা প্রদান ও গ্রহণের চুক্তিটি সংরক্ষণ করতে চান?')) return;
-    const agreement = saveSalesAgreement({
-      ...form,
-      reference: form.reference.trim(),
-      session: form.sessionEnd,
-      sessionStartCode: sessionCodeForLabel(form.sessionStart, form.sessionStartCode),
-      sessionEndCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
-      sessionCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
-      annualSalesTarget: Number(form.annualSalesTarget) || 0,
-      annualSalesTargetWords: amountInBengaliWords(form.annualSalesTarget),
-      benefitAmount: Number(form.benefitAmount) || 0,
-      benefitAmountWords: amountInBengaliWords(form.benefitAmount),
-      minimumCollection: Number(form.minimumCollection) || 0,
-      minimumCollectionWords: amountInBengaliWords(form.minimumCollection),
-      terms: form.terms.map((term) => term.trim())
-    });
-    setForm(agreement);
-    setMessage('চুক্তি সংরক্ষণ হয়েছে।');
-    setError('');
+    try {
+      saveSalesAgreement({
+        ...form,
+        reference: form.reference.trim(),
+        session: form.sessionEnd,
+        sessionStartCode: sessionCodeForLabel(form.sessionStart, form.sessionStartCode),
+        sessionEndCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
+        sessionCode: sessionCodeForLabel(form.sessionEnd, form.sessionEndCode),
+        annualSalesTarget: Number(form.annualSalesTarget) || 0,
+        annualSalesTargetWords: amountInBengaliWords(form.annualSalesTarget),
+        benefitAmount: Number(form.benefitAmount) || 0,
+        benefitAmountWords: amountInBengaliWords(form.benefitAmount),
+        minimumCollection: Number(form.minimumCollection) || 0,
+        minimumCollectionWords: amountInBengaliWords(form.minimumCollection),
+        terms: form.terms.map((term) => term.trim())
+      });
+      resetForm();
+      setMessage('চুক্তি সংরক্ষণ হয়েছে।');
+    } catch (saveError) {
+      setMessage('');
+      setError(saveError instanceof Error ? saveError.message : 'চুক্তি সংরক্ষণ করা যায়নি।');
+    }
   };
 
   const loadAgreement = (agreement) => {
@@ -421,6 +427,7 @@ export default function SalesAgreement() {
             </label>
             <div className="sm:col-span-2">
               <SearchableRecordSelect
+                key={formKey}
                 label="ডিলার নির্বাচন করুন *"
                 items={dealers}
                 value={form.dealerId}
