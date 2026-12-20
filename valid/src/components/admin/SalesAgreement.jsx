@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Printer, Save, Trash2 } from 'lucide-react';
 import {
   getSessionCode,
@@ -7,7 +7,9 @@ import {
   normalizeSessionText
 } from '../../../shared/sessions';
 import {
+  getUnmatchedAgreementDealerReferences,
   getSalesAgreementMetrics,
+  getSalesAgreementMetricsByAgreement,
   matchesAgreementSessionFilter
 } from '../../../shared/salesAgreementMetrics';
 import { toBn, toBnDate } from '../../utils/bengali';
@@ -152,7 +154,10 @@ export default function SalesAgreement() {
   const [newSessionLabel, setNewSessionLabel] = useState('');
   const [newSessionCode, setNewSessionCode] = useState('');
   const [agreementSessionFilter, setAgreementSessionFilter] = useState('ALL');
-  const agreements = salesAgreements.filter((agreement) => !agreement.documentType);
+  const agreements = useMemo(
+    () => salesAgreements.filter((agreement) => !agreement.documentType),
+    [salesAgreements]
+  );
   const sessionOptions = useMemo(() => mergeSessionOptions(
     catalogSessions,
     agreements.flatMap((agreement) => [
@@ -186,12 +191,24 @@ export default function SalesAgreement() {
   }, [agreementSessionFilter, agreements]);
 
   const metrics = useMemo(
-    () => new Map(agreements.map((agreement) => [
-      agreement.id,
-      getSalesAgreementMetrics(agreement, invoices, payments)
-    ])),
-    [agreements, invoices, payments]
+    () => getSalesAgreementMetricsByAgreement(agreements, invoices, payments, dealers),
+    [agreements, dealers, invoices, payments]
   );
+  const unmatchedDealerReferences = useMemo(
+    () => getUnmatchedAgreementDealerReferences(agreements, invoices, payments, dealers),
+    [agreements, dealers, invoices, payments]
+  );
+
+  useEffect(() => {
+    if (!import.meta.env.DEV || unmatchedDealerReferences.length === 0) return;
+    console.warn(
+      '[SalesAgreement] Invoice/payment dealer references not matched to an agreement:',
+      {
+        count: unmatchedDealerReferences.length,
+        sample: unmatchedDealerReferences.slice(0, 50)
+      }
+    );
+  }, [unmatchedDealerReferences]);
 
   const updateField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -293,7 +310,7 @@ export default function SalesAgreement() {
   };
 
   const currentMetrics = form.id
-    ? getSalesAgreementMetrics(form, invoices, payments)
+    ? getSalesAgreementMetrics(form, invoices, payments, dealers)
     : { sales: 0, collection: 0, target: Number(form.annualSalesTarget) || 0, remaining: Number(form.annualSalesTarget) || 0 };
   const agreementSessionRange = toBn(
     `${form.sessionStart || '____________'} থেকে ${form.sessionEnd || '____________'}`
@@ -540,10 +557,10 @@ export default function SalesAgreement() {
               </tr>
             </thead>
             <tbody>
-              {visibleAgreements.map((agreement) => {
-                const summary = metrics.get(agreement.id);
+              {visibleAgreements.map((agreement, index) => {
+                const summary = metrics.get(agreement);
                 return (
-                  <tr key={agreement.id} className="border-t border-slate-100">
+                  <tr key={`${agreement.id || agreement.dealerId || agreement.dealerName}-${index}`} className="border-t border-slate-100">
                     <td className="p-3"><strong>{agreement.dealerName}</strong><p className="text-xs text-slate-500">{agreement.reference}</p></td>
                     <td className="p-3">{agreement.sessionStart && agreement.sessionEnd ? `${agreement.sessionStart} – ${agreement.sessionEnd}` : agreement.session}<p className="text-xs text-slate-500">{toBnDate(agreement.date)}</p></td>
                     <td className="p-3 text-right">{amount(summary.target)}</td>

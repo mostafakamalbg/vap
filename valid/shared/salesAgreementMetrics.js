@@ -1,6 +1,7 @@
 import { getDealerCollectionAmount } from './dealerLedger.js';
 import { parseSessionDateRange, sessionsMatch } from './reportDateFilters.js';
 import { getInvoiceSalesAmount } from './invoiceTotals.js';
+import { formatDealerCode } from './codes.js';
 
 function getAgreementSessionValues(agreement, side) {
   if (side === 'start') {
@@ -27,12 +28,19 @@ function getAgreementSessionValue(agreement, side) {
   return getAgreementSessionValues(agreement, side)[0] || '';
 }
 
+function parseCompatibleSessionRange(value) {
+  const parsed = parseSessionDateRange(value);
+  if (parsed) return parsed;
+  const code = String(value || '').match(/20\d{2}-H[12]/i)?.[0];
+  return code ? parseSessionDateRange(code) : null;
+}
+
 export function getAgreementSessionRange(agreement) {
   const startRange = getAgreementSessionValues(agreement, 'start')
-    .map((value) => parseSessionDateRange(value))
+    .map(parseCompatibleSessionRange)
     .find(Boolean);
   const endRange = getAgreementSessionValues(agreement, 'end')
-    .map((value) => parseSessionDateRange(value))
+    .map(parseCompatibleSessionRange)
     .find(Boolean);
   if (!startRange || !endRange) return null;
 
@@ -47,7 +55,7 @@ export function getAgreementSessionRange(agreement) {
 
 export function matchesAgreementSessionFilter(agreement, sessionFilter) {
   if (!sessionFilter || sessionFilter === 'ALL') return true;
-  const filterRange = parseSessionDateRange(sessionFilter);
+  const filterRange = parseCompatibleSessionRange(sessionFilter);
   if (!filterRange) return true;
 
   const agreementRange = getAgreementSessionRange(agreement);
@@ -74,32 +82,79 @@ function getRecordDate(record) {
 function getRecordSessionRange(record) {
   const values = [record?.sessionCode, record?.session].filter(Boolean);
   for (const value of values) {
-    const directRange = parseSessionDateRange(value);
-    if (directRange) return directRange;
-
-    const shortCode = String(value).match(/20\d{2}-H[12]/i)?.[0];
-    if (shortCode) return parseSessionDateRange(shortCode);
+    const range = parseCompatibleSessionRange(value);
+    if (range) return range;
   }
   return null;
 }
 
-function getDealerIdentity(record, field) {
-  const value = record?.[field];
-  return value == null ? '' : String(value).trim().toLowerCase();
+function normalizeDealerValue(value) {
+  return value == null ? '' : String(value).trim().replace(/\s+/g, ' ').toLowerCase();
 }
 
-function matchesDealer(record, agreement) {
-  const expectedId = getDealerIdentity(agreement, 'dealerId');
-  const actualId = getDealerIdentity(record, 'dealerId');
-  if (actualId) return Boolean(expectedId) && actualId === expectedId;
+function getDealerReference(record = {}) {
+  const normalizedId = normalizeDealerValue(record.dealerId);
+  const ids = new Set([normalizedId].filter(Boolean));
+  const codes = new Set();
+  const formattedId = normalizeDealerValue(formatDealerCode(record.dealerId));
+  if (formattedId && formattedId !== normalizedId) codes.add(formattedId);
+  [record.dealerCode, record.code].filter(Boolean).forEach((value) => {
+    const normalized = normalizeDealerValue(value);
+    if (normalized) codes.add(normalized);
+    const formatted = normalizeDealerValue(formatDealerCode(value));
+    if (formatted) codes.add(formatted);
+  });
+  const names = new Set(
+    [record.dealerName, record.shopName]
+      .map(normalizeDealerValue)
+      .filter(Boolean)
+  );
+  return { ids, codes, names };
+}
 
-  const expectedCode = getDealerIdentity(agreement, 'dealerCode');
-  const actualCode = getDealerIdentity(record, 'dealerCode');
-  if (actualCode) return Boolean(expectedCode) && actualCode === expectedCode;
+function findAgreementDealer(agreement, dealers) {
+  const expected = getDealerReference(agreement);
+  const getDirectoryReference = (dealer) => getDealerReference({
+    dealerId: dealer.id || dealer.dealerId,
+    dealerCode: dealer.code || dealer.dealerCode,
+    dealerName: dealer.shopName || dealer.name || dealer.dealerName
+  });
+  return dealers.find((dealer) => {
+    const candidate = getDirectoryReference(dealer);
+    return hasSharedValues(expected.ids, candidate.ids)
+      || hasSharedValues(expected.ids, candidate.codes)
+      || hasSharedValues(expected.codes, candidate.ids)
+      || hasSharedValues(expected.codes, candidate.codes);
+  }) || dealers.find((dealer) => {
+    const candidate = getDirectoryReference(dealer);
+    return [...expected.names].some((value) => candidate.names.has(value));
+  });
+}
 
-  const expectedName = getDealerIdentity(agreement, 'dealerName');
-  const actualName = getDealerIdentity(record, 'dealerName');
-  return Boolean(expectedName) && actualName === expectedName;
+function getAgreementDealerReference(agreement, dealers) {
+  const matchedDealer = findAgreementDealer(agreement, dealers);
+  const direct = getDealerReference(agreement);
+  const resolved = getDealerReference({
+    dealerId: matchedDealer?.id || matchedDealer?.dealerId,
+    dealerCode: matchedDealer?.code || matchedDealer?.dealerCode,
+    dealerName: matchedDealer?.shopName || matchedDealer?.name || matchedDealer?.dealerName
+  });
+  return {
+    ids: new Set([...direct.ids, ...resolved.ids]),
+    codes: new Set([...direct.codes, ...resolved.codes]),
+    names: new Set([...direct.names, ...resolved.names])
+  };
+}
+
+function hasSharedValues(left, right) {
+  return [...left].some((value) => right.has(value));
+}
+
+function matchesDealer(record, agreementReference) {
+  const actual = getDealerReference(record);
+  if (hasSharedValues(actual.ids, agreementReference.ids)) return true;
+  if (hasSharedValues(actual.codes, agreementReference.codes)) return true;
+  return hasSharedValues(actual.names, agreementReference.names);
 }
 
 function isWithinAgreementPeriod(record, agreement, range) {
@@ -130,11 +185,15 @@ function getAgreementInvoiceAmount(invoice) {
   return Number.isFinite(grandTotal) ? grandTotal : 0;
 }
 
-export function getSalesAgreementMetrics(agreement, invoices = [], payments = []) {
+export function getSalesAgreementMetrics(agreement, invoices = [], payments = [], dealers = []) {
   const range = getAgreementSessionRange(agreement);
+  const agreementReference = getAgreementDealerReference(
+    agreement,
+    Array.isArray(dealers) ? dealers : []
+  );
   const dealerInvoices = (Array.isArray(invoices) ? invoices : []).filter((invoice) => (
     invoice
-    && matchesDealer(invoice, agreement)
+    && matchesDealer(invoice, agreementReference)
     && isWithinAgreementPeriod(invoice, agreement, range)
   ));
   const dealerInvoiceIds = new Set(dealerInvoices.map((invoice) => (
@@ -159,7 +218,7 @@ export function getSalesAgreementMetrics(agreement, invoices = [], payments = []
       )
     )
     && (
-      matchesDealer(payment, agreement)
+      matchesDealer(payment, agreementReference)
       || dealerInvoiceIds.has(String(payment.sourceInvoiceId || '').trim())
     )
   ));
@@ -175,4 +234,44 @@ export function getSalesAgreementMetrics(agreement, invoices = [], payments = []
     target,
     remaining: Math.max(0, target - sales)
   };
+}
+
+export function getSalesAgreementMetricsByAgreement(
+  agreements = [],
+  invoices = [],
+  payments = [],
+  dealers = []
+) {
+  return new Map((Array.isArray(agreements) ? agreements : []).map((agreement) => [
+    agreement,
+    getSalesAgreementMetrics(agreement, invoices, payments, dealers)
+  ]));
+}
+
+export function getUnmatchedAgreementDealerReferences(
+  agreements = [],
+  invoices = [],
+  payments = [],
+  dealers = []
+) {
+  if (!Array.isArray(agreements) || agreements.length === 0) return [];
+  const knownReferences = agreements.map((agreement) => (
+    getAgreementDealerReference(
+      agreement,
+      Array.isArray(dealers) ? dealers : []
+    )
+  ));
+
+  return [
+    ...(Array.isArray(invoices) ? invoices : []).map((record) => ({ type: 'invoice', record })),
+    ...(Array.isArray(payments) ? payments : []).map((record) => ({ type: 'payment', record }))
+  ].filter(({ record }) => {
+    return !knownReferences.some((reference) => matchesDealer(record, reference));
+  }).map(({ type, record }) => ({
+    type,
+    id: String(record?.id || record?.invoiceNo || record?.sourceInvoiceId || ''),
+    dealerId: record?.dealerId ?? '',
+    dealerCode: record?.dealerCode ?? '',
+    dealerName: record?.dealerName ?? ''
+  }));
 }

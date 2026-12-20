@@ -3,6 +3,8 @@ import test from 'node:test';
 import {
   getAgreementSessionRange,
   getSalesAgreementMetrics,
+  getSalesAgreementMetricsByAgreement,
+  getUnmatchedAgreementDealerReferences,
   matchesAgreementSessionFilter
 } from './salesAgreementMetrics.js';
 
@@ -134,4 +136,97 @@ test('agreement metrics include legacy/date-only records and recover zero primar
     target: 3000,
     remaining: 1000
   });
+});
+
+test('dealer id, formatted code, and normalized name aliases join records', () => {
+  const agreement = {
+    dealerId: 'canonical-dealer-id',
+    dealerName: '  Alpha   Dealer ',
+    date: '2027-01-01',
+    sessionStartCode: '2027-H1',
+    sessionEndCode: '2027-H1',
+    annualSalesTarget: 1000
+  };
+  const dealers = [{
+    id: 'canonical-dealer-id',
+    code: 'DL-07',
+    shopName: 'Alpha Dealer'
+  }];
+  const invoices = [
+    {
+      id: 'legacy-id-invoice',
+      dealerId: 'old-import-id',
+      dealerCode: 'DLR-7',
+      date: '2027-02-01',
+      session: '2027-H1 / জানুয়ারি - জুন ২০২৭',
+      grandTotal: 250
+    },
+    {
+      id: 'name-fallback-invoice',
+      dealerId: 'old-name-id',
+      dealerName: ' alpha dealer ',
+      date: '2027-03-01',
+      grandTotal: 350
+    }
+  ];
+  const payments = [
+    {
+      id: 'code-payment',
+      dealerCode: ' dlr-07 ',
+      date: '2027-02-10',
+      amount: 100
+    },
+    {
+      id: 'name-payment',
+      dealerId: 'old-payment-id',
+      dealerName: 'ALPHA   DEALER',
+      date: '2027-03-10',
+      amount: 150
+    }
+  ];
+
+  assert.deepEqual(getSalesAgreementMetrics(agreement, invoices, payments, dealers), {
+    sales: 600,
+    collection: 250,
+    target: 1000,
+    remaining: 400
+  });
+  assert.deepEqual(
+    getUnmatchedAgreementDealerReferences(
+      [agreement],
+      [...invoices, { id: 'unmatched', dealerCode: 'DL-99', date: '2027-02-01' }],
+      [...payments, { id: 'unmatched-payment', dealerId: 'unknown', amount: 1 }],
+      dealers
+    ).map(({ type, id }) => ({ type, id })),
+    [
+      { type: 'invoice', id: 'unmatched' },
+      { type: 'payment', id: 'unmatched-payment' }
+    ]
+  );
+});
+
+test('agreement metrics stay associated with each agreement when IDs collide', () => {
+  const first = {
+    id: 'legacy-duplicate-id',
+    dealerId: 'dealer-1',
+    dealerName: 'Dealer One',
+    date: '2027-01-01',
+    sessionStartCode: '2027-H1',
+    sessionEndCode: '2027-H1'
+  };
+  const second = {
+    ...first,
+    dealerId: 'dealer-2',
+    dealerName: 'Dealer Two'
+  };
+  const metrics = getSalesAgreementMetricsByAgreement(
+    [first, second],
+    [
+      { id: 'first-invoice', dealerId: 'dealer-1', date: '2027-02-01', grandTotal: 100 },
+      { id: 'second-invoice', dealerId: 'dealer-2', date: '2027-02-01', grandTotal: 200 }
+    ]
+  );
+
+  assert.equal(metrics.get(first).sales, 100);
+  assert.equal(metrics.get(second).sales, 200);
 });
