@@ -59,6 +59,20 @@ export default function SoldProductCartonSummary({
     String(product.id || ''),
     String(product.productCode || product.code || product.id || '')
   ])), [safeProducts]);
+  const productCatalog = useMemo(() => {
+    const byId = new Map();
+    const byCode = new Map();
+    const bySku = new Map();
+    safeProducts.forEach((product) => {
+      [product.id, product._id].filter(Boolean).forEach((id) => byId.set(text(id), product));
+      [product.productCode, product.code].filter(Boolean)
+        .forEach((code) => byCode.set(text(code).toLowerCase(), product));
+      (product.variants || []).forEach((variant) => {
+        if (variant.sku) bySku.set(text(variant.sku).toLowerCase(), { product, variant });
+      });
+    });
+    return { byId, byCode, bySku };
+  }, [safeProducts]);
 
   const dealerOptions = useMemo(() => {
     const options = new Map();
@@ -88,9 +102,24 @@ export default function SoldProductCartonSummary({
         if (!item || typeof item !== 'object' || Array.isArray(item)) return;
         const productId = text(item.productId);
         const sku = text(item.sku);
-        const productName = text(item.productName) || 'পণ্য';
+        const catalogMatch = productCatalog.byId.get(productId)
+          ? { product: productCatalog.byId.get(productId) }
+          : productCatalog.byCode.get(text(item.productCode || item.code).toLowerCase())
+            ? { product: productCatalog.byCode.get(text(item.productCode || item.code).toLowerCase()) }
+            : productCatalog.bySku.get(sku.toLowerCase());
+        const catalogProduct = catalogMatch?.product;
+        const catalogVariant = catalogMatch?.variant
+          || (catalogProduct?.variants || []).find((variant) => text(variant.sku) === sku);
+        const productName = text(item.productName) || text(catalogProduct?.name) || 'পণ্য';
         const productCode = productCodes.get(productId)
-          || text(item.productCode || item.code);
+          || text(item.productCode || item.code || catalogProduct?.productCode || catalogProduct?.code);
+        const normalizedItem = {
+          ...item,
+          productName: [text(item.productName), text(catalogProduct?.name)].filter(Boolean).join(' '),
+          generic: [text(item.generic), text(catalogProduct?.generic)].filter(Boolean).join(' '),
+          packPerBox: item.packPerBox ?? catalogVariant?.packPerBox,
+          unit: item.unit || catalogVariant?.unit
+        };
         const productKey = productCode || productId || productName;
         const packKey = text(item.size) || sku;
         const key = aggregateByProduct
@@ -104,17 +133,17 @@ export default function SoldProductCartonSummary({
           productCode,
           productName,
           size: text(item.size),
-          quantityUnit: getPackageQuantityUnit(item),
-          unit: text(item.unit) || 'পিস/বোতল',
+          quantityUnit: getPackageQuantityUnit(normalizedItem),
+          unit: text(normalizedItem.unit) || 'পিস/বোতল',
           packages: 0,
           units: 0,
           amount: 0
         };
-        const packages = getItemPackageCount(item);
-        const packPerBox = Number(item.packPerBox);
-        const totalUnits = item.totalPieces == null || item.totalPieces === ''
+        const packages = getItemPackageCount(normalizedItem);
+        const packPerBox = Number(normalizedItem.packPerBox);
+        const totalUnits = normalizedItem.totalPieces == null || normalizedItem.totalPieces === ''
           ? Number.NaN
-          : Number(item.totalPieces);
+          : Number(normalizedItem.totalPieces);
         const listedAmount = Number(item.total);
         const cartonPrice = Number(item.cartonPrice);
         const grossAmount = Number.isFinite(listedAmount) && listedAmount !== 0
@@ -135,7 +164,7 @@ export default function SoldProductCartonSummary({
           || left.productName.localeCompare(right.productName)
           || left.size.localeCompare(right.size)
     ));
-  }, [aggregateByProduct, productCodes, safeDealers, safeInvoices, selectedDealer]);
+  }, [aggregateByProduct, productCatalog, productCodes, safeDealers, safeInvoices, selectedDealer]);
   const totals = rows.reduce((result, row) => ({
     packages: result.packages + row.packages,
     units: result.units + row.units,
@@ -149,11 +178,11 @@ export default function SoldProductCartonSummary({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
         <div>
-          <h2 className="font-black text-slate-900">বিক্রিত পণ্যের কার্টুন সংখ্যা</h2>
+          <h2 className="font-black text-slate-900">বিক্রিত পণ্যের কার্টুন/বস্তা সংখ্যা</h2>
           <p className="text-xs text-slate-500">
             {aggregateByProduct
-              ? 'ফিল্টার অনুযায়ী পণ্য, প্যাক / কার্টুন, মোট একক ও বিক্রয় মূল্য'
-              : 'ডিলার অনুযায়ী পণ্য, প্যাক / কার্টুন, মোট একক ও বিক্রয় মূল্য'}
+              ? 'ফিল্টার অনুযায়ী পণ্য, কার্টুন/বস্তা, মোট একক ও বিক্রয় মূল্য'
+              : 'ডিলার অনুযায়ী পণ্য, কার্টুন/বস্তা, মোট একক ও বিক্রয় মূল্য'}
           </p>
         </div>
         <div className="no-print flex w-full flex-wrap items-end justify-end gap-2 sm:w-auto">
@@ -187,7 +216,7 @@ export default function SoldProductCartonSummary({
               <th className="px-4 py-3">প্রোডাক্ট কোড</th>
               <th className="px-4 py-3">পণ্য</th>
               <th className="px-4 py-3">প্যাক সাইজ</th>
-              <th className="px-4 py-3 text-right">প্যাক / কার্টুন</th>
+              <th className="px-4 py-3 text-right">কার্টুন/বস্তা</th>
               <th className="px-4 py-3 text-right">মোট একক</th>
               <th className="px-4 py-3 text-right">বিক্রয় মূল্য</th>
             </tr>

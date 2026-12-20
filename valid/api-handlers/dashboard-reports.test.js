@@ -7,12 +7,14 @@ import {
   getActivityRoster,
   getLegacyPaymentFilter,
   getPeriodRange,
+  invoicePipeline,
   legacyInvoicePipeline,
   normalizeReportPeriod,
   orderMatchesPeriod,
   paymentPipeline,
   priorSessionCondition
 } from './dashboard-reports.js';
+import { NON_SALES_CHALLAN_TYPES } from '../shared/salesChallans.js';
 
 test('dashboard officer filtering expands supervisor selections and keeps SO selections exact', () => {
   const hierarchy = [
@@ -59,6 +61,24 @@ test('dashboard officer filtering returns logistics users as their own report ro
     filterDashboardOfficerRows(rows, 'LOG-01', hierarchy).map((row) => row.officerId),
     ['LOG-01']
   );
+});
+
+test('sales challan report count excludes return and damage invoices after validity filtering', () => {
+  const pipeline = invoicePipeline({});
+  const countExpression = pipeline.find((stage) => stage.$group)
+    .$group.invoiceCount;
+  const matchExpression = JSON.stringify(pipeline[0].$match);
+
+  assert.deepEqual(countExpression, {
+    $sum: {
+      $cond: [
+        { $in: ['$invoiceType', NON_SALES_CHALLAN_TYPES] },
+        0,
+        1
+      ]
+    }
+  });
+  assert.match(matchExpression, /cancel|void|delete|বাতিল/i);
 });
 
 test('payment summary pipeline resolves categories from legacy payment fields', () => {

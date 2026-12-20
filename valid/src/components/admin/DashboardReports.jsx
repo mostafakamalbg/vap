@@ -30,6 +30,7 @@ import CompanyLetterhead from './CompanyLetterhead';
 import StockInApprovalDetails from './StockInApprovalDetails';
 import { formatBDNumber } from '../../utils/bengali';
 import SoldProductCartonSummary from '../SoldProductCartonSummary';
+import { isValidSalesChallan } from '../../../shared/salesChallans';
 import {
   isAdminRole,
   LOGISTIC_OFFICER_ROLE,
@@ -534,8 +535,7 @@ export default function DashboardReports({ onNavigate }) {
   });
   const soldProductInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
     .filter((invoice) => (
-      invoice
-      && typeof invoice === 'object'
+      isValidSalesChallan(invoice)
       && matchesDashboardPeriod(invoice, {
         period,
         value,

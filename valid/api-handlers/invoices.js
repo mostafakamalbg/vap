@@ -23,7 +23,10 @@ import {
   isGeneralAdminRole
 } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
-import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
+import {
+  buildDealerOwnerFilter,
+  buildReportOwnerMatch
+} from '../shared/hierarchy.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
 import { sortInvoiceItems } from '../shared/invoiceSorting.js';
@@ -377,7 +380,11 @@ export default async function handler(req, res) {
         filters.push({ depotId: { $ne: 'head-office' } });
       }
       if (!scope.global && user.role !== LOGISTIC_OFFICER_ROLE) {
-        filters.push(buildOfficerOwnerFilter(scope));
+        const scopedDealers = await Dealer.find(buildDealerOwnerFilter(scope))
+          .select('id')
+          .lean();
+        const scopedDealerIds = scopedDealers.map((dealer) => String(dealer.id || '')).filter(Boolean);
+        filters.push(buildReportOwnerMatch(scope, scopedDealerIds));
       }
       const requestedSession = req.query?.sessionCode ?? req.query?.session;
       if (requestedSession != null) {

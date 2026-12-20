@@ -168,7 +168,7 @@ export function buildOfficerOwnerFilter(scope, {
     });
   }
   [...scope.officerCodes].forEach((code) => {
-    const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const escaped = String(code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     codeFields.forEach((field) => {
       conditions.push({ [field]: { $regex: `^${escaped}$`, $options: 'i' } });
     });
@@ -189,6 +189,60 @@ export function buildOfficerOwnerFilter(scope, {
     });
   }
   return conditions.length ? { $or: conditions } : { _id: null };
+}
+
+export function buildDealerOwnerFilter(scope) {
+  if (scope.global) return {};
+  const conditions = [];
+  const officerIds = [...scope.officerIds];
+  const hierarchyIds = [
+    ...scope.userIds,
+    ...(scope.users || []).map((entry) => entry._id).filter(Boolean)
+  ];
+  if (officerIds.length) {
+    conditions.push(
+      { officerId: { $in: officerIds } },
+      { assignedOfficerId: { $in: officerIds } }
+    );
+  }
+  if (hierarchyIds.length) {
+    ['soId', 'asmId', 'rsmId', 'userId', 'officerUserId', 'salesOfficerId'].forEach((field) => {
+      conditions.push({ [field]: { $in: hierarchyIds } });
+    });
+    conditions.push({ previousDueOfficerId: { $in: hierarchyIds } });
+  }
+  if (scope.officerIds.size) {
+    conditions.push({ previousDueOfficerId: { $in: [...scope.officerIds] } });
+  }
+  [...scope.officerCodes].forEach((code) => {
+    const escaped = String(code).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const regex = { $regex: `^${escaped}$`, $options: 'i' };
+    conditions.push(
+      { officerCode: regex },
+      { assignedOfficerCode: regex }
+    );
+  });
+  return conditions.length ? { $or: conditions } : { _id: null };
+}
+
+export function buildReportOwnerMatch(scope, dealerIds = []) {
+  const ownerMatch = buildOfficerOwnerFilter(scope);
+  if (scope.global || !dealerIds.length) return ownerMatch;
+  const directConditions = ownerMatch.$or || [ownerMatch];
+  return {
+    $or: [
+      ...directConditions,
+      {
+        officerId: { $in: ['', null] },
+        officerCode: { $in: ['', null] },
+        officerName: { $in: ['', null] },
+        userId: { $in: ['', null] },
+        officerUserId: { $in: ['', null] },
+        employeeId: { $in: ['', null] },
+        dealerId: { $in: dealerIds }
+      }
+    ]
+  };
 }
 
 export function matchesOfficerScope(record, scope) {

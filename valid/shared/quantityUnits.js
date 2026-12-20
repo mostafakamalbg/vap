@@ -95,3 +95,27 @@ export function getStockPackageCount(item, packageCount) {
     : stock;
   return Number.isFinite(storedCount) ? Math.trunc(storedCount) : 0;
 }
+
+export function getInventoryStockQuantity(item) {
+  const quantityUnit = getPackageQuantityUnit(item);
+  const stock = Number(item?.stock) || 0;
+  if (quantityUnit !== 'কার্টুন') return stock;
+
+  const packPerBox = Number(item?.packPerBox) || 1;
+  return Number(item?.stockCartons ?? Math.floor(stock / packPerBox)) || 0;
+}
+
+export function getInventoryStockSummary(products = []) {
+  return products.reduce((summary, product) => {
+    (product?.variants || []).forEach((variant) => {
+      const quantity = getInventoryStockQuantity({
+        ...variant,
+        productName: product.name,
+        generic: product.generic
+      });
+      if (quantity > 0) summary.remaining += quantity;
+      if (quantity < 0) summary.minus += Math.abs(quantity);
+    });
+    return summary;
+  }, { remaining: 0, minus: 0 });
+}

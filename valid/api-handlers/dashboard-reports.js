@@ -46,7 +46,9 @@ import {
 } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import {
+  buildDealerOwnerFilter,
   buildOfficerOwnerFilter,
+  buildReportOwnerMatch,
   getOfficerHierarchyMembers,
   matchesOfficerScope
 } from '../shared/hierarchy.js';
@@ -66,6 +68,13 @@ import {
   DEFAULT_DEPOT_ID,
   isValidDepotId
 } from '../shared/depots.js';
+import {
+  INVOICE_CANCELLATION_DATES,
+  INVOICE_CANCELLATION_FLAGS,
+  NON_SALES_CHALLAN_TYPES
+} from '../shared/salesChallans.js';
+
+export { buildReportOwnerMatch };
 
 const DAMAGE_TYPES = ['factory_damage', 'depot_factory_return'];
 const EXPENSE_FIELDS = {
@@ -74,16 +83,6 @@ const EXPENSE_FIELDS = {
   vehicle_rent: 'fare',
   lc_commission: 'lc'
 };
-const INVOICE_CANCELLATION_FLAGS = [
-  'isCancelled',
-  'isCanceled',
-  'cancelled',
-  'canceled',
-  'isDeleted',
-  'deleted'
-];
-const INVOICE_CANCELLATION_DATES = ['cancelledAt', 'canceledAt', 'deletedAt'];
-
 function isAllSelection(value) {
   return ['all', 'all sessions', 'all months', 'সকল সেশন', 'সকল মাস', 'সকল সেশন / সকল মাস']
     .includes(String(value || '').trim().toLocaleLowerCase());
@@ -191,63 +190,6 @@ export function orderMatchesPeriod(order, period, value, periodRange) {
   return Boolean(date && date >= periodRange.start && date < periodRange.end);
 }
 
-function escapeRegex(value) {
-  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-function buildDealerOwnerFilter(scope) {
-  if (scope.global) return {};
-  const conditions = [];
-  const officerIds = [...scope.officerIds];
-  const hierarchyIds = [
-    ...scope.userIds,
-    ...(scope.users || []).map((entry) => entry._id).filter(Boolean)
-  ];
-  if (officerIds.length) {
-    conditions.push(
-      { officerId: { $in: officerIds } },
-      { assignedOfficerId: { $in: officerIds } }
-    );
-  }
-  if (hierarchyIds.length) {
-    ['soId', 'asmId', 'rsmId', 'userId', 'officerUserId', 'salesOfficerId'].forEach((field) => {
-      conditions.push({ [field]: { $in: hierarchyIds } });
-    });
-    conditions.push({ previousDueOfficerId: { $in: hierarchyIds } });
-  }
-  if (scope.officerIds.size) {
-    conditions.push({ previousDueOfficerId: { $in: [...scope.officerIds] } });
-  }
-  [...scope.officerCodes].forEach((code) => {
-    const regex = { $regex: `^${escapeRegex(code)}$`, $options: 'i' };
-    conditions.push(
-      { officerCode: regex },
-      { assignedOfficerCode: regex }
-    );
-  });
-  return conditions.length ? { $or: conditions } : { _id: null };
-}
-
-export function buildReportOwnerMatch(scope, dealerIds = []) {
-  const ownerMatch = buildOfficerOwnerFilter(scope);
-  if (scope.global || !dealerIds.length) return ownerMatch;
-  const directConditions = ownerMatch.$or || [ownerMatch];
-  return {
-    $or: [
-      ...directConditions,
-      {
-        officerId: { $in: ['', null] },
-        officerCode: { $in: ['', null] },
-        officerName: { $in: ['', null] },
-        userId: { $in: ['', null] },
-        officerUserId: { $in: ['', null] },
-        employeeId: { $in: ['', null] },
-        dealerId: { $in: dealerIds }
-      }
-    ]
-  };
-}
-
 export function priorSessionCondition(value) {
   const selectedRange = parseSessionDateRange(value);
   if (!selectedRange) return null;
@@ -322,7 +264,7 @@ function reportOwnerField(field, dealerFields) {
   };
 }
 
-function invoicePipeline(match, { openingBalance = false } = {}) {
+export function invoicePipeline(match, { openingBalance = false } = {}) {
   const paidAmount = {
     $convert: {
       input: '$paidAmount',
@@ -463,7 +405,15 @@ function invoicePipeline(match, { openingBalance = false } = {}) {
             ]
           }
         },
-        invoiceCount: { $sum: 1 },
+        invoiceCount: {
+          $sum: {
+            $cond: [
+              { $in: ['$invoiceType', NON_SALES_CHALLAN_TYPES] },
+              0,
+              1
+            ]
+          }
+        },
         recordedPreviousDue: { $first: { $ifNull: ['$previousDue', 0] } }
       }
     }

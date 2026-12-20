@@ -8,7 +8,11 @@ import {
   isDealerAssignedToOfficer,
   normalizeOfficerCode
 } from '../../shared/codes';
-import { getPackageQuantityUnit } from '../../shared/quantityUnits';
+import {
+  getInventoryStockQuantity,
+  getInventoryStockSummary,
+  getPackageQuantityUnit
+} from '../../shared/quantityUnits';
 import { getInvoicePackageCount } from '../../shared/invoiceCartons';
 import {
   getInvoiceSessionForDate,
@@ -34,6 +38,7 @@ import { isSalesOfficerRole } from '../../shared/roles';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
 import { getCompanyBranding } from '../../shared/companyBranding';
 import SoldProductCartonSummary, { getInvoiceDealerKey } from './SoldProductCartonSummary';
+import { isValidSalesChallan } from '../../shared/salesChallans';
 
 async function requestJson(url, options) {
   return readJsonResponse(await fetch(url, { cache: 'no-store', ...options }));
@@ -290,11 +295,13 @@ export default function OfficerDashboard() {
     ].filter((month) => /^\d{4}-\d{2}$/.test(month) && month >= '2025-07'))].sort().reverse(),
     [dashboardMonthlyReports, salesInvoices]
   );
-  const filteredSalesInvoices = periodInvoices.filter((invoice) => (
-    invoice
-    && typeof invoice === 'object'
-    && !['dealer_return', 'factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
-  ));
+  const scopedPeriodInvoices = filterOfficerRecordsByPeriod(
+    periodInvoices,
+    { session: sessionFilter, month: monthFilter }
+  );
+  const officerPeriodInvoices = scopedPeriodInvoices.filter(matchesCurrentOfficer);
+  const filteredSalesInvoices = scopedPeriodInvoices.filter(isValidSalesChallan);
+  const officerStockSummary = getInventoryStockSummary(products);
   const targetSalesInvoices = periodInvoices.filter((invoice) => (
     !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
   ));
@@ -360,10 +367,7 @@ export default function OfficerDashboard() {
     0
   );
   const financeSummary = calculateOfficerFinancials({
-    invoices: filterOfficerRecordsByPeriod(
-      periodInvoices.filter(matchesCurrentOfficer),
-      { session: sessionFilter, month: monthFilter }
-    ),
+    invoices: officerPeriodInvoices,
     payments: filterOfficerRecordsByPeriod(
       periodPayments.filter(matchesCurrentOfficer),
       { session: sessionFilter, month: monthFilter }
@@ -494,8 +498,9 @@ export default function OfficerDashboard() {
     const orderedCartons = items
       .filter((item) => item.productId === variant.productId && item.sku === variant.sku)
       .reduce((sum, item) => sum + (Number(item.cartons) || 0), 0);
-    return Math.max(0, orderedCartons - (Number(variant.stockCartons) || 0));
+    return Math.max(0, orderedCartons - getInventoryStockQuantity(variant));
   };
+  const getVariantStockUnit = (variant) => getPackageQuantityUnit(variant);
 
   const updateItem = (index, field, value) => {
     setItems((previous) => previous.map((item, itemIndex) => (
@@ -591,6 +596,24 @@ export default function OfficerDashboard() {
         <div><h2 className="mb-2 text-sm font-black text-slate-800">লেনদেন সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{renderSummaryCards(transactionSummaryCards)}</div></div>
         <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট বিবরণ</h2><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">{renderSummaryCards(paymentDetailsCards)}</div></div>
         <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট ও খরচ সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2">{renderSummaryCards(paymentSummaryCards)}</div></div>
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="স্টক সামারি">
+        <h2 className="font-black text-slate-900">স্টক সামারি</h2>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-4">
+            <p className="text-sm font-semibold text-slate-700">অবশিষ্ট স্টক</p>
+            <p className="mt-1 text-xl font-black text-emerald-800">
+              {formatBDNumber(officerStockSummary.remaining)} কার্টুন/বস্তা
+            </p>
+          </div>
+          <div className="rounded-lg border border-rose-100 bg-rose-50 p-4">
+            <p className="text-sm font-semibold text-slate-700">মাইনাস স্টক</p>
+            <p className="mt-1 text-xl font-black text-rose-800">
+              {formatBDNumber(officerStockSummary.minus)} কার্টুন/বস্তা
+            </p>
+          </div>
+        </div>
       </section>
 
       <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
@@ -720,7 +743,7 @@ export default function OfficerDashboard() {
           </div>
 
           <SoldProductCartonSummary
-            invoices={filteredSalesInvoices.filter(matchesCurrentOfficer)}
+            invoices={filteredSalesInvoices}
             products={products}
             dealers={dealers}
             aggregateByProduct
@@ -768,7 +791,7 @@ export default function OfficerDashboard() {
                   <option value="">{t('officer.selectProduct')}</option>
                   {allProductVariants.map((variant) => (
                     <option key={variant.key} value={variant.key}>
-                      {variant.productName} — {variant.size} ({t('officer.stock')} {formatBDNumber(variant.stockCartons)} {getPackageQuantityUnit(variant)}{getVariantShortage(variant) > 0 ? ` • ঘাটতি ${formatBDNumber(getVariantShortage(variant))} ${getPackageQuantityUnit(variant)}` : ''})
+                      {variant.productName} — {variant.size} ({t('officer.stock')} {formatBDNumber(getInventoryStockQuantity(variant))} {getVariantStockUnit(variant)}{getVariantShortage(variant) > 0 ? ` • ঘাটতি ${formatBDNumber(getVariantShortage(variant))} ${getVariantStockUnit(variant)}` : ''})
                     </option>
                   ))}
                 </select>
@@ -783,7 +806,7 @@ export default function OfficerDashboard() {
                     const shortage = getVariantShortage(selectedVariant);
                     return (
                       <p className={`mt-4 text-[11px] font-bold ${shortage ? 'text-rose-700' : 'text-emerald-700'}`}>
-                        ডিপোতে {Number(selectedVariant.stockCartons) || 0} {getPackageQuantityUnit(selectedVariant)} • {shortage ? `ঘাটতি ${shortage} ${getPackageQuantityUnit(selectedVariant)}` : 'অর্ডারের জন্য যথেষ্ট'}
+                        ডিপোতে {formatBDNumber(getInventoryStockQuantity(selectedVariant))} {getVariantStockUnit(selectedVariant)} • {shortage ? `ঘাটতি ${formatBDNumber(shortage)} ${getVariantStockUnit(selectedVariant)}` : 'অর্ডারের জন্য যথেষ্ট'}
                       </p>
                     );
                   })()}
@@ -803,7 +826,7 @@ export default function OfficerDashboard() {
           <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div className="border-b border-slate-100 px-5 py-4">
               <h2 className="font-black text-slate-900">ডিপোতে পণ্যের মজুদ ও অর্ডার ঘাটতি</h2>
-              <p className="text-xs text-slate-500">প্রতিটি প্যাক সাইজের বর্তমান কার্টুন এবং আপনার অর্ডারে যত কার্টুন কম আছে</p>
+              <p className="text-xs text-slate-500">প্রতিটি প্যাক সাইজের বর্তমান মজুদ এবং আপনার অর্ডারে যত একক কম আছে</p>
             </div>
             <div className="max-h-80 overflow-auto">
               <table className="w-full min-w-[460px] text-left text-xs">
@@ -816,8 +839,8 @@ export default function OfficerDashboard() {
                     return (
                       <tr key={variant.key}>
                         <td className="px-4 py-2.5 font-semibold">{variant.productName} • {variant.size}</td>
-                        <td className="px-4 py-2.5 text-right">{Number(variant.stockCartons) || 0} কার্টুন</td>
-                        <td className={`px-4 py-2.5 text-right font-bold ${shortage ? 'text-rose-700' : 'text-emerald-700'}`}>{shortage ? `${shortage} কার্টুন` : '—'}</td>
+                        <td className="px-4 py-2.5 text-right">{formatBDNumber(getInventoryStockQuantity(variant))} {getVariantStockUnit(variant)}</td>
+                        <td className={`px-4 py-2.5 text-right font-bold ${shortage ? 'text-rose-700' : 'text-emerald-700'}`}>{shortage ? `${formatBDNumber(shortage)} ${getVariantStockUnit(variant)}` : '—'}</td>
                       </tr>
                     );
                   })}

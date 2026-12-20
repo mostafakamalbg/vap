@@ -16,6 +16,8 @@ import {
 import { useAgro } from '../../context/AgroContext';
 import { LOGISTIC_OFFICER_ROLE, isAdminRole } from '../../../shared/roles';
 import {
+  getInventoryStockQuantity,
+  getInventoryStockSummary,
   getPackageQuantityUnit,
   getStockInQuantities,
   getStockPackageCount
@@ -241,16 +243,16 @@ export default function StockManagement({
   });
   const stockPrintRows = filteredProducts.flatMap((product) =>
     (product.variants || []).map((variant) => {
-      const packPerBox = Number(variant.packPerBox) || 1;
-      const stockPieces = Number(variant.stock) || 0;
       const quantityUnit = getPackageQuantityUnit({
         ...variant,
         productName: product.name,
         generic: product.generic
       });
-      const packageStock = quantityUnit === 'কার্টুন'
-        ? Number(variant.stockCartons ?? Math.floor(stockPieces / packPerBox)) || 0
-        : stockPieces;
+      const packageStock = getInventoryStockQuantity({
+        ...variant,
+        productName: product.name,
+        generic: product.generic
+      });
       return {
         productCode: String(product.code || product.id || ''),
         productName: product.name,
@@ -260,11 +262,7 @@ export default function StockManagement({
       };
     })
   );
-  const stockSummary = stockPrintRows.reduce((summary, row) => {
-    if (row.packageStock > 0) summary.remaining += row.packageStock;
-    if (row.packageStock < 0) summary.minus += Math.abs(row.packageStock);
-    return summary;
-  }, { remaining: 0, minus: 0 });
+  const stockSummary = getInventoryStockSummary(filteredProducts);
 
   // Calculate total stock value & pieces
   let totalStockValue = 0;
