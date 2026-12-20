@@ -9,6 +9,7 @@ const catalogForm = $('#catalog-form');
 let currentOfficer = null;
 let catalog = [];
 let selectedProductId = '';
+let cropCatalog = [];
 
 function showMessage(message, isError = false) {
   messageBox.textContent = message;
@@ -182,7 +183,7 @@ function populatePrescriptionOptions() {
   const issueSelect = $('#prescription-issue');
   const previousCrop = cropSelect.value;
   const previousIssue = issueSelect.value;
-  const crops = [...new Set(catalog.flatMap((product) => product.crops).filter((crop) => crop !== '*'))].sort();
+  const crops = cropCatalog.flatMap((category) => category.crops.map((crop) => crop.name));
   const issues = [...new Set(catalog.flatMap((product) => product.targetIssues))].sort();
   cropSelect.replaceChildren(new Option('ফসল বাছুন', ''));
   issueSelect.replaceChildren(new Option('রোগ / পোকা বাছুন', ''));
@@ -190,12 +191,31 @@ function populatePrescriptionOptions() {
   for (const issue of issues) issueSelect.add(new Option(issue, issue));
   if (crops.includes(previousCrop)) cropSelect.value = previousCrop;
   if (issues.includes(previousIssue)) issueSelect.value = previousIssue;
+  populateVarietyOptions();
   renderMatches();
 }
 
+function populateVarietyOptions() {
+  const crop = $('#prescription-crop').value;
+  const varietySelect = $('#prescription-variety');
+  const previousVariety = varietySelect.value;
+  const selectedCrop = cropCatalog.flatMap((category) => category.crops).find((item) => item.name === crop);
+  const varieties = selectedCrop?.varieties || [];
+  varietySelect.replaceChildren(new Option('জাত বাছুন (ঐচ্ছিক)', ''));
+  for (const variety of varieties) varietySelect.add(new Option(variety, variety));
+  if (varieties.includes(previousVariety)) varietySelect.value = previousVariety;
+}
+
 async function loadCatalog() {
-  const response = await api('/catalog');
+  const [response, cropResponse] = await Promise.all([
+    api('/catalog'),
+    fetch('./data/crops.json', { cache: 'no-store' }).then((result) => {
+      if (!result.ok) throw new Error('ফসল ও জাতের তালিকা লোড করা যায়নি।');
+      return result.json();
+    })
+  ]);
   catalog = response.products;
+  cropCatalog = cropResponse;
   renderCatalog();
   populatePrescriptionOptions();
 }
@@ -263,7 +283,10 @@ catalogForm.addEventListener('submit', async (event) => {
 });
 
 $('#catalog-search').addEventListener('input', renderCatalog);
-$('#prescription-crop').addEventListener('change', renderMatches);
+$('#prescription-crop').addEventListener('change', () => {
+  populateVarietyOptions();
+  renderMatches();
+});
 $('#prescription-issue').addEventListener('change', renderMatches);
 $('#print-prescription').addEventListener('click', () => window.print());
 
@@ -281,7 +304,7 @@ $('#finalize-prescription').addEventListener('click', () => {
     safeText('h2', '', 'ফসল সুরক্ষা · মাঠ পরামর্শ শিট'),
     safeText('p', '', `তারিখ: ${new Date().toLocaleDateString('bn-BD')}`),
     safeText('p', '', `কৃষক: ${data.farmerName || '—'} · এলাকা: ${data.fieldLocation || '—'}`),
-    safeText('p', '', `ফসল / পর্যায়: ${data.crop} · ${data.growthStage || '—'}`),
+    safeText('p', '', `ফসল / জাত / পর্যায়: ${data.crop} · ${data.variety || '—'} · ${data.growthStage || '—'}`),
     safeText('p', '', `শনাক্ত সমস্যা: ${data.issue}`),
     safeText('p', '', `পণ্য: ${product.productName} · ${product.supplierCompany} · ${product.activeIngredient}`),
     safeText('p', '', `মাত্রা: ${$('#prescription-dosage').value}`),

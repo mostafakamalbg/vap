@@ -235,11 +235,19 @@ const guideGrid = document.querySelector('#guide-grid');
 const emptyState = document.querySelector('#empty-state');
 const audienceNote = document.querySelector('#audience-note');
 const installHelp = document.querySelector('#install-help');
+const cropCatalogGrid = document.querySelector('#crop-catalog');
+const cropCatalogEmpty = document.querySelector('#crop-catalog-empty');
+const cropCatalogError = document.querySelector('#crop-catalog-error');
 let currentAudience = 'farmer';
 let installPrompt = null;
+let cropCatalog = [];
 
 function populateFilters() {
-  const crops = [...new Set(guides.map((guide) => guide.crop).filter((crop) => crop !== 'সব ফসল'))]
+  const catalogCrops = cropCatalog.flatMap((category) => category.crops.map((crop) => crop.name));
+  const crops = [...new Set([
+    ...catalogCrops,
+    ...guides.map((guide) => guide.crop).filter((crop) => crop !== 'সব ফসল')
+  ])]
     .sort((a, b) => a.localeCompare(b, 'bn'));
   const seasons = [...new Set(guides.flatMap((guide) => guide.season.split(' · ')))].sort((a, b) => a.localeCompare(b, 'bn'));
   for (const crop of crops) {
@@ -354,9 +362,42 @@ function renderDirectory() {
   document.querySelector('#directory-empty').hidden = filtered.length !== 0;
 }
 
+function renderCropCatalog() {
+  const query = searchInput.value.trim().toLocaleLowerCase('bn-BD');
+  const fragment = document.createDocumentFragment();
+  let visibleCount = 0;
+  for (const category of cropCatalog) {
+    const crops = category.crops.filter((crop) => {
+      const matchesCrop = !cropSelect.value || crop.name === cropSelect.value;
+      const searchable = `${crop.name} ${crop.varieties.join(' ')}`.toLocaleLowerCase('bn-BD');
+      return matchesCrop && (!query || searchable.includes(query));
+    });
+    if (!crops.length) continue;
+
+    const section = document.createElement('article');
+    section.className = 'crop-category-card';
+    const heading = document.createElement('h3');
+    heading.textContent = category.category;
+    const list = document.createElement('dl');
+    for (const crop of crops) {
+      const name = document.createElement('dt');
+      name.textContent = crop.name;
+      const varieties = document.createElement('dd');
+      varieties.textContent = crop.varieties.join(' · ');
+      list.append(name, varieties);
+      visibleCount += 1;
+    }
+    section.append(heading, list);
+    fragment.append(section);
+  }
+  cropCatalogGrid.replaceChildren(fragment);
+  cropCatalogEmpty.hidden = visibleCount !== 0 || !cropCatalog.length;
+}
+
 function renderAllResults() {
   renderGuides();
   renderDirectory();
+  renderCropCatalog();
 }
 
 for (const control of [cropSelect, seasonSelect, typeSelect]) {
@@ -424,9 +465,22 @@ for (const button of document.querySelectorAll('[data-install]')) {
 }
 
 document.querySelector('#year').textContent = String(new Date().getFullYear());
-populateFilters();
 renderDirectory();
 renderGuides();
+fetch('./data/crops.json')
+  .then((response) => {
+    if (!response.ok) throw new Error(`Crop catalog request failed: ${response.status}`);
+    return response.json();
+  })
+  .then((data) => {
+    cropCatalog = data;
+    populateFilters();
+    renderAllResults();
+  })
+  .catch((error) => {
+    console.error('Fosol crop catalog failed to load:', error instanceof Error ? error.message : 'UnknownError');
+    cropCatalogError.hidden = false;
+  });
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', () => {

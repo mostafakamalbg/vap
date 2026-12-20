@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fosol-surokkha-shell-v6';
+const CACHE_NAME = 'fosol-surokkha-shell-v7';
 const CORE_FILES = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const CORE_FILES = [
   './officer.css',
   './officer.js',
   './app.js',
+  './data/crops.json',
   './dealer.js',
   './manifest.webmanifest',
   './favicon.svg',
@@ -16,7 +17,7 @@ const CORE_FILES = [
   './icons/fosol-surokkha-512.png',
   './icons/fosol-surokkha.svg'
 ];
-const STATIC_FILE_PATTERN = /\.(?:css|html|ico|js|png|svg|webmanifest|woff2?)$/i;
+const STATIC_FILE_PATTERN = /\.(?:css|html|ico|js|json|png|svg|webmanifest|woff2?)$/i;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
