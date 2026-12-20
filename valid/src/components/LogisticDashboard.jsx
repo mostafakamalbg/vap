@@ -19,7 +19,7 @@ import SoldProductCartonSummary from './SoldProductCartonSummary';
 const cards = [
   { key: 'stockInChallanCount', label: 'স্টক-ইন চালান', icon: ArrowDownToLine },
   { key: 'incomingPackages', label: 'মোট আগত কার্টুন/বস্তা', icon: Package, unit: 'কার্টুন/বস্তা' },
-  { key: 'dispatchChallanCount', label: 'স্টক-আউট / বিক্রয় চালান', icon: ClipboardList },
+  { key: 'dispatchChallanCount', label: 'মোট বিক্রয় চালান', detailKey: 'returnChallanCount', icon: ClipboardList },
   { key: 'dispatchPackages', label: 'মোট পাঠানো কার্টুন/বস্তা', icon: ArrowUpFromLine, unit: 'কার্টুন/বস্তা' },
   { key: 'currentStockPackages', label: 'বর্তমান লাইভ স্টক', icon: Package, unit: 'কার্টুন/বস্তা' },
   { key: 'lowStockCount', label: 'স্বল্প স্টক (২০ বা কম)', icon: AlertTriangle, unit: 'আইটেম' },
@@ -104,8 +104,11 @@ export default function LogisticDashboard({ onNavigate }) {
       {error && <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
 
       <section aria-label="লজিস্টিক KPI" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ key, label, icon: Icon, unit, currency }) => {
+        {cards.map(({ key, label, detailKey, icon: Icon, unit, currency }) => {
           const value = values[key];
+          const detail = detailKey
+            ? `মোট ফেরত চালান: ${formatBDNumber(values[detailKey] ?? 0)}`
+            : '';
           const displayValue = value == null
             ? loading ? 'লোড হচ্ছে…' : '—'
             : currency
@@ -119,6 +122,7 @@ export default function LogisticDashboard({ onNavigate }) {
               <div>
                 <p className="text-xs font-semibold text-slate-500">{label}</p>
                 <p className="mt-1 text-xl font-black text-slate-900">{displayValue}</p>
+                {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
               </div>
             </article>
           );

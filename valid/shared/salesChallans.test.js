@@ -3,7 +3,9 @@ import test from 'node:test';
 import {
   INVOICE_CANCELLATION_DATES,
   INVOICE_CANCELLATION_FLAGS,
+  getChallanCounts,
   isValidSalesChallan,
+  isValidReturnChallan,
   NON_SALES_CHALLAN_TYPES
 } from './salesChallans.js';
 
@@ -33,4 +35,16 @@ test('sales challan validity fields are shared with report aggregation filters',
     'deleted'
   ]);
   assert.deepEqual(INVOICE_CANCELLATION_DATES, ['cancelledAt', 'canceledAt', 'deletedAt']);
+});
+
+test('challan counts separate active sales and returns and default missing counts to zero', () => {
+  assert.deepEqual(getChallanCounts([
+    { invoiceType: 'regular' },
+    { invoiceType: 'dealer_return' },
+    { invoiceType: 'dealer_return', status: 'cancelled' },
+    { invoiceType: 'factory_damage' }
+  ]), { salesChallanCount: 1, returnChallanCount: 1 });
+  assert.deepEqual(getChallanCounts(), { salesChallanCount: 0, returnChallanCount: 0 });
+  assert.equal(isValidReturnChallan({ invoiceType: 'dealer_return' }), true);
+  assert.equal(isValidReturnChallan({ invoiceType: 'dealer_return', deletedAt: '2026-01-01' }), false);
 });

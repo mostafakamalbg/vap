@@ -38,7 +38,7 @@ import { isSalesOfficerRole } from '../../shared/roles';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
 import { getCompanyBranding } from '../../shared/companyBranding';
 import SoldProductCartonSummary, { getInvoiceDealerKey } from './SoldProductCartonSummary';
-import { isValidSalesChallan } from '../../shared/salesChallans';
+import { getChallanCounts, isValidSalesChallan } from '../../shared/salesChallans';
 
 async function requestJson(url, options) {
   return readJsonResponse(await fetch(url, { cache: 'no-store', ...options }));
@@ -311,6 +311,7 @@ export default function OfficerDashboard() {
   );
   const officerPeriodInvoices = scopedPeriodInvoices.filter(matchesCurrentOfficer);
   const filteredSalesInvoices = officerPeriodInvoices.filter(isValidSalesChallan);
+  const challanCounts = getChallanCounts(officerPeriodInvoices);
   const officerStockSummary = getInventoryStockSummary(products);
   const targetSalesInvoices = periodInvoices.filter((invoice) => (
     !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
@@ -547,7 +548,13 @@ export default function OfficerDashboard() {
     { label: 'টোটাল বার্ষিক টার্গেট ও অর্জন', value: formatMoney(yearlyTarget), detail: `অর্জন ${formatMoney(yearlySalesAmount)} • ${yearlyAchievement}%`, Icon: Target }
   ];
   const transactionSummaryCards = [
-    { label: 'মোট বিক্রয় চালান', value: formatBDNumber(filteredSalesInvoices.length), Icon: ClipboardList },
+    {
+      label: 'মোট বিক্রয় চালান',
+      value: formatBDNumber(challanCounts.salesChallanCount),
+      detail: `মোট ফেরত চালান: ${formatBDNumber(challanCounts.returnChallanCount)}`,
+      detailClassName: 'text-slate-500',
+      Icon: ClipboardList
+    },
     { label: 'মোট বিক্রয় মূল্য', value: formatMoney(financeSummary.salesAmount), Icon: TrendingUp },
     { label: 'মোট ফেরত মূল্য', value: formatMoney(financeSummary.returnAmount), Icon: TrendingUp },
     { label: 'মোট নিট বিক্রয়', value: formatMoney(financeSummary.totalNetSales), Icon: TrendingUp },

@@ -21,6 +21,7 @@ import {
 } from '../../../shared/depots';
 import { isDataWriterRole } from '../../../shared/roles';
 import { roundCurrency } from '../../../shared/invoiceTotals';
+import { getChallanCounts } from '../../../shared/salesChallans';
 
 const today = new Date().toISOString().slice(0, 10);
 const currentMonth = today.slice(0, 7);
@@ -158,6 +159,7 @@ export default function CashDashboard() {
       (item.productKey || item.productId || item.sku || item.productName) === selectedProduct
     )))
   )), [invoices, selectedOfficer, selectedDealer, selectedProduct]);
+  const challanCounts = getChallanCounts(filteredInvoices);
 
   const metrics = useMemo(() => filteredInvoices.reduce((summary, invoice) => ({
     sales: roundCurrency(summary.sales + finiteAmount(invoice.cashSales)),
@@ -173,18 +175,20 @@ export default function CashDashboard() {
         key,
         name: invoice.officerName || 'অফিসার নির্ধারিত নয়',
         code: invoice.officerCode || '',
-        invoiceCount: 0,
+        invoices: [],
         sales: 0,
         received: 0,
         due: 0
       };
-      group.invoiceCount += 1;
+      group.invoices.push(invoice);
       group.sales = roundCurrency(group.sales + finiteAmount(invoice.cashSales));
       group.received = roundCurrency(group.received + finiteAmount(invoice.received));
       group.due = roundCurrency(group.due + finiteAmount(invoice.unpaidCashDue));
       grouped.set(key, group);
     });
-    return [...grouped.values()].sort((left, right) => right.sales - left.sales);
+    return [...grouped.values()]
+      .map((group) => ({ ...group, ...getChallanCounts(group.invoices) }))
+      .sort((left, right) => right.sales - left.sales);
   }, [filteredInvoices]);
 
   const submitCashInvoicePayment = async (form, invoice) => {
@@ -366,11 +370,16 @@ export default function CashDashboard() {
       )}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          ['ক্যাশ ইনভয়েস সংখ্যা', formatBDNumber(filteredInvoices.length), FileText],
+          [
+            'মোট বিক্রয় চালান',
+            formatBDNumber(challanCounts.salesChallanCount),
+            FileText,
+            `মোট ফেরত চালান: ${formatBDNumber(challanCounts.returnChallanCount)}`
+          ],
           ['ক্যাশ বিক্রয়', amount(metrics.sales), TrendingUp],
           ['প্রাপ্ত পেমেন্ট', amount(metrics.received), Wallet],
           ['অনাদায়ী ক্যাশ বকেয়া', amount(metrics.due), Wallet]
-        ].map(([label, total, Icon]) => (
+        ].map(([label, total, Icon, detail]) => (
           <article key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <Icon className="h-5 w-5" />
@@ -378,6 +387,7 @@ export default function CashDashboard() {
             <div>
               <p className="text-xs font-semibold text-slate-500">{label}</p>
               <p className="text-xl font-black text-slate-900">{loading ? '—' : total}</p>
+              {detail && <p className="text-[11px] font-semibold text-slate-500">{loading ? 'মোট ফেরত চালান: 0' : detail}</p>}
             </div>
           </article>
         ))}
@@ -393,7 +403,7 @@ export default function CashDashboard() {
             <thead className="bg-slate-50 text-xs font-bold text-slate-600">
               <tr>
                 <th className="px-3 py-2">অফিসার</th>
-                <th className="px-3 py-2">ইনভয়েস</th>
+                <th className="px-3 py-2">মোট বিক্রয় চালান</th>
                 <th className="px-3 py-2">ক্যাশ বিক্রয়</th>
                 <th className="px-3 py-2">প্রাপ্ত</th>
                 <th className="px-3 py-2">বকেয়া</th>
@@ -403,7 +413,10 @@ export default function CashDashboard() {
               {!loading && officerSales.map((officer) => (
                 <tr key={officer.key}>
                   <td className="px-3 py-2 font-semibold">{officer.name}{officer.code ? ` (${officer.code})` : ''}</td>
-                  <td className="px-3 py-2">{formatBDNumber(officer.invoiceCount)}</td>
+                  <td className="px-3 py-2">
+                    <p>{formatBDNumber(officer.salesChallanCount)}</p>
+                    <p className="text-[10px] text-slate-500">মোট ফেরত চালান: {formatBDNumber(officer.returnChallanCount)}</p>
+                  </td>
                   <td className="px-3 py-2">{amount(officer.sales)}</td>
                   <td className="px-3 py-2">{amount(officer.received)}</td>
                   <td className="px-3 py-2">{amount(officer.due)}</td>

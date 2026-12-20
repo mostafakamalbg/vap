@@ -8,21 +8,13 @@ import {
 } from './paymentMethods.js';
 import { normalizeOfficerCode } from './codes.js';
 import { normalizeOfficerName } from './officerIdentity.js';
+import { getChallanCounts, isActiveChallan } from './salesChallans.js';
 
 const NON_DISPATCH_INVOICE_TYPES = new Set([
   'dealer_return',
   'depot_factory_return',
   'factory_damage'
 ]);
-const INVOICE_CANCELLATION_FLAGS = [
-  'isCancelled',
-  'isCanceled',
-  'cancelled',
-  'canceled',
-  'isDeleted',
-  'deleted'
-];
-const INVOICE_CANCELLATION_DATES = ['cancelledAt', 'canceledAt', 'deletedAt'];
 const MINIMUM_STOCK_LEVEL = 20;
 const LOGISTIC_ID_FIELDS = [
   'logisticOfficerId',
@@ -88,13 +80,6 @@ export function matchesLogisticsOfficerRecord(record, officer) {
   ));
 }
 
-function isCancelledInvoice(invoice) {
-  return /cancel|void|delete|বাতিল/i.test(
-    `${invoice.status || ''} ${invoice.invoiceStatus || ''}`
-  ) || INVOICE_CANCELLATION_FLAGS.some((field) => invoice[field] === true)
-    || INVOICE_CANCELLATION_DATES.some((field) => Boolean(invoice[field]));
-}
-
 export function getLogisticsKpis({
   products = [],
   stockInLogs = [],
@@ -105,9 +90,10 @@ export function getLogisticsKpis({
     .filter((group) => group.activeEntries.length > 0);
   const dispatchInvoices = invoices.filter((invoice) => (
     invoice
-    && !isCancelledInvoice(invoice)
+    && isActiveChallan(invoice)
     && !NON_DISPATCH_INVOICE_TYPES.has(invoice.invoiceType)
   ));
+  const challanCounts = getChallanCounts(invoices);
   let currentStockPackages = 0;
   let lowStockCount = 0;
 
@@ -145,7 +131,8 @@ export function getLogisticsKpis({
       ),
       0
     ),
-    dispatchChallanCount: dispatchInvoices.length,
+    dispatchChallanCount: challanCounts.salesChallanCount,
+    returnChallanCount: challanCounts.returnChallanCount,
     dispatchPackages: dispatchInvoices.reduce(
       (total, invoice) => total + safeNumber(getInvoiceCartons(invoice)),
       0
@@ -162,7 +149,7 @@ export function getLogisticsReportSummary({
   invoices = []
 } = {}) {
   const activeInvoices = invoices.filter((invoice) => (
-    invoice && !isCancelledInvoice(invoice)
+    isActiveChallan(invoice)
   ));
   const dispatchInvoices = activeInvoices.filter((invoice) => (
     !NON_DISPATCH_INVOICE_TYPES.has(invoice.invoiceType)
@@ -170,6 +157,7 @@ export function getLogisticsReportSummary({
   const returnedInvoices = activeInvoices.filter((invoice) => (
     invoice.invoiceType === 'dealer_return'
   ));
+  const challanCounts = getChallanCounts(invoices);
   const currentStockPackages = products.reduce((total, product) => (
     total + (product.variants || []).reduce((productTotal, variant) => (
       productTotal + getStockPackageCount({
@@ -214,6 +202,7 @@ export function getLogisticsReportSummary({
         }) * Math.max(0, safeNumber(variant.cartonPrice))
       ), 0)
     ), 0),
-    dispatchCount: dispatchInvoices.length
+    dispatchCount: challanCounts.salesChallanCount,
+    returnChallanCount: challanCounts.returnChallanCount
   };
 }

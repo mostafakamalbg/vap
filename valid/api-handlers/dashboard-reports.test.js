@@ -63,18 +63,26 @@ test('dashboard officer filtering returns logistics users as their own report ro
   );
 });
 
-test('sales challan report count excludes return and damage invoices after validity filtering', () => {
+test('sales challan report counts separate sales from returns after validity filtering', () => {
   const pipeline = invoicePipeline({});
-  const countExpression = pipeline.find((stage) => stage.$group)
-    .$group.invoiceCount;
+  const counts = pipeline.find((stage) => stage.$group).$group;
   const matchExpression = JSON.stringify(pipeline[0].$match);
 
-  assert.deepEqual(countExpression, {
+  assert.deepEqual(counts.salesChallanCount, {
     $sum: {
       $cond: [
         { $in: ['$invoiceType', NON_SALES_CHALLAN_TYPES] },
         0,
         1
+      ]
+    }
+  });
+  assert.deepEqual(counts.returnChallanCount, {
+    $sum: {
+      $cond: [
+        { $eq: ['$invoiceType', 'dealer_return'] },
+        1,
+        0
       ]
     }
   });

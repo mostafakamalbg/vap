@@ -23,6 +23,7 @@ import { LOGISTIC_OFFICER_ROLE, SUPER_ADMIN_ROLE, isAdminRole } from '../../../s
 import { resolveRecordDepotId } from '../../../shared/depots';
 import { getBanglaPaymentMethodLabel, normalizePaymentMethod } from '../../../shared/paymentMethods';
 import { useSessionCatalog } from '../../context/SessionCatalogContext';
+import { getChallanCounts } from '../../../shared/salesChallans';
 
 function getInvoiceSequence(invoice) {
   return parseInvoiceNumber(invoice.invoiceNo || invoice.id);
@@ -182,6 +183,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
     ].some((value) => String(value || '').toLowerCase().includes(term)));
   }, [historyRecords, search]);
   const listedInvoices = filteredRecords.filter(({ type }) => type === 'invoice').map(({ record }) => record);
+  const challanCounts = getChallanCounts(listedInvoices);
   const totalRegularAmount = listedInvoices.filter((invoice) => (
     !invoice.invoiceType || invoice.invoiceType === 'regular'
   )).reduce((sum, invoice) => sum + getInvoiceSalesAmount(invoice), 0);
@@ -249,7 +251,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">ইনভয়েস তালিকা</h1>
-          <p className="mt-1 text-sm text-slate-500">মোট ইনভয়েস: {toBn(listedInvoices.length)} • মোট রেগুলার চালান: {toBn(listedInvoices.filter((invoice) => !invoice.invoiceType || invoice.invoiceType === 'regular').length)} • মোট ফেরত চালান: {toBn(listedInvoices.filter((invoice) => invoice.invoiceType === 'dealer_return').length)} • ডেমেজ: {toBn(damageLogs.length)}</p>
+          <p className="mt-1 text-sm text-slate-500">মোট বিক্রয় চালান: {toBn(challanCounts.salesChallanCount)} • মোট ফেরত চালান: {toBn(challanCounts.returnChallanCount)} • ডেমেজ: {toBn(damageLogs.length)}</p>
         </div>
         <div className="no-print flex gap-2">
           <button type="button" onClick={printInvoiceList} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700">
@@ -265,16 +267,21 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         {[
-          ['মোট ইনভয়েস (চালান সংখ্যা)', listedInvoices.length],
+          [
+            'মোট বিক্রয় চালান',
+            challanCounts.salesChallanCount,
+            `মোট ফেরত চালান: ${toBn(challanCounts.returnChallanCount)}`
+          ],
           ['মোট রেগুলার ইনভয়েস (৳)', `৳${toBnCurrency(totalRegularAmount)}`],
           ['মোট ফেরত ইনভয়েস (৳)', `৳${toBnCurrency(totalReturnAmount)}`],
           ['নিট সেলস', `৳${toBnCurrency(totalNetSales)}`],
           ['মোট কার্টুন/বস্তা', totalPackages],
           ['বকেয়া', `৳${toBnCurrency(totalDue)}`]
-        ].map(([label, value]) => (
+        ].map(([label, value, detail]) => (
           <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
             <p className="text-xs font-semibold text-slate-500">{label}</p>
             <p className="mt-1 text-lg font-black text-slate-900">{typeof value === 'number' ? toBn(value) : value}</p>
+            {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
           </div>
         ))}
       </section>

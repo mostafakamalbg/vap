@@ -30,7 +30,7 @@ import CompanyLetterhead from './CompanyLetterhead';
 import StockInApprovalDetails from './StockInApprovalDetails';
 import { formatBDNumber } from '../../utils/bengali';
 import SoldProductCartonSummary from '../SoldProductCartonSummary';
-import { isValidSalesChallan } from '../../../shared/salesChallans';
+import { getChallanCounts, isValidSalesChallan } from '../../../shared/salesChallans';
 import {
   isAdminRole,
   LOGISTIC_OFFICER_ROLE,
@@ -533,10 +533,9 @@ export default function DashboardReports({ onNavigate }) {
     stockInLogs: logisticPeriodStockInLogs,
     invoices: logisticDealerInvoices
   });
-  const soldProductInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
+  const scopedDashboardInvoices = (Array.isArray(dashboardInvoices) ? dashboardInvoices : [])
     .filter((invoice) => (
-      isValidSalesChallan(invoice)
-      && matchesDashboardPeriod(invoice, {
+      matchesDashboardPeriod(invoice, {
         period,
         value,
         startSession,
@@ -571,6 +570,8 @@ export default function DashboardReports({ onNavigate }) {
         invoice.mobileNo
       ].some((value) => selectedDealerAliases.has(normalizeDealerFilterValue(value)));
     });
+  const challanCounts = getChallanCounts(scopedDashboardInvoices);
+  const soldProductInvoices = scopedDashboardInvoices.filter(isValidSalesChallan);
   const selectedPartyTotals = selectedParties.reduce((sum, party) => ({
     previousDue: sum.previousDue + numeric(party.previousDue),
     sales: sum.sales + numeric(party.sales),
@@ -616,7 +617,6 @@ export default function DashboardReports({ onNavigate }) {
     received: 0, dues: 0, cashAmount: 0, nonCashAmount: 0,
     salesDues: 0
   });
-  const invoiceCountTotal = soldProductInvoices.length;
   const julyDecemberTargetSummary = targetReports.julyDecember2026 || { target: 0, achievement: 0 };
   const januaryJuneTargetSummary = targetReports.januaryJune2027 || { target: 0, achievement: 0 };
   const targetSummaryCards = [
@@ -802,15 +802,24 @@ export default function DashboardReports({ onNavigate }) {
               ['মোট ফেরত মূল্য', amount(logisticSummary.returnValue), TrendingUp],
               ['মোট নিট সেলস', amount(logisticSummary.salesValue - logisticSummary.returnValue), ClipboardList],
               ['স্টক-ইন / আগত কার্টুন/বস্তা', `${number(logisticSummary.incomingPackages)} কার্টুন/বস্তা`, ArrowDownToLine],
-              ['ডিসপ্যাচ চালান', number(logisticSummary.dispatchCount), ClipboardList],
+              [
+                'মোট বিক্রয় চালান',
+                number(logisticSummary.dispatchCount),
+                ClipboardList,
+                `মোট ফেরত চালান: ${number(logisticSummary.returnChallanCount)}`
+              ],
               ['ডিসপ্যাচ / পাঠানো কার্টুন/বস্তা', `${number(logisticSummary.dispatchPackages)} কার্টুন/বস্তা`, ArrowUpFromLine],
               ['ফেরত / রিটার্ন কার্টুন/বস্তা', `${number(logisticSummary.returnPackages)} কার্টুন/বস্তা`, ArrowDownToLine],
               ['অবশিষ্ট / বর্তমান মজুদ', `${number(logisticSummary.currentStockPackages)} কার্টুন/বস্তা`, Package],
               ['বর্তমান মজুদমূল্য (বিক্রয়দর)', amount(logisticSummary.currentStockValue), Wallet]
-            ].map(([label, total, Icon]) => (
+            ].map(([label, total, Icon, detail]) => (
               <article key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
-                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-lg font-black text-slate-900">{total}</p></div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">{label}</p>
+                  <p className="text-lg font-black text-slate-900">{total}</p>
+                  {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
+                </div>
               </article>
             ))}
           </div>
@@ -842,15 +851,24 @@ export default function DashboardReports({ onNavigate }) {
           <h2 className="mb-2 text-sm font-black text-slate-800">লেনদেন সারসংক্ষেপ</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {[
-              ['মোট বিক্রয় চালান', number(invoiceCountTotal), ClipboardList],
+              [
+                'মোট বিক্রয় চালান',
+                number(challanCounts.salesChallanCount),
+                ClipboardList,
+                `মোট ফেরত চালান: ${number(challanCounts.returnChallanCount)}`
+              ],
               ['মোট বিক্রয় মূল্য', amount(totals.sales), TrendingUp],
               ['মোট ফেরত মূল্য', amount(totals.returns), TrendingUp],
               ['মোট নিট বিক্রয়', amount(totals.netSales), TrendingUp],
               ['মোট বকেয়া', amount(totals.dues), Wallet]
-            ].map(([label, total, Icon]) => (
+            ].map(([label, total, Icon, detail]) => (
               <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
-                <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
+                <div>
+                  <p className="text-xs font-semibold text-slate-500">{label}</p>
+                  <p className="text-xl font-black text-slate-900">{total}</p>
+                  {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
+                </div>
               </div>
             ))}
           </div>

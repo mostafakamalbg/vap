@@ -63,6 +63,7 @@ export default function OfficerPerformance() {
   const totalCompanyExpenses = officerSummaries.reduce((acc, curr) => acc + (curr?.totalExpenses || 0), 0);
   const tableTotals = filteredOfficers.reduce((totals, officer) => ({
     invoices: totals.invoices + officer.invoiceCount,
+    returnsCount: totals.returnsCount + (officer.returnChallanCount || 0),
     cartons: totals.cartons + officer.totalCartonsSold,
     sales: totals.sales + officer.salesAmount,
     returns: totals.returns + officer.returnAmount,
@@ -78,7 +79,7 @@ export default function OfficerPerformance() {
     expenses: totals.expenses + officer.totalExpenses,
     due: totals.due + officer.totalAmountDues
   }), {
-    invoices: 0, cartons: 0, sales: 0, returns: 0, netSales: 0, annualSalesTarget: 0, collected: 0,
+    invoices: 0, returnsCount: 0, cartons: 0, sales: 0, returns: 0, netSales: 0, annualSalesTarget: 0, collected: 0,
     officePayment: 0, salary: 0, fare: 0, lc: 0, expenses: 0, due: 0
   });
 
@@ -243,7 +244,7 @@ export default function OfficerPerformance() {
                 <th className="px-1.5 py-1">নাম ও পদবী</th>
                 <th className="px-1.5 py-1">টেরিটরি / জোন</th>
                 <th className="px-1.5 py-1">মোবাইল নম্বর</th>
-                <th className="px-1.5 py-1 text-center">চালান সংখ্যা</th>
+                <th className="px-1.5 py-1 text-center">মোট বিক্রয় চালান</th>
                 <th className="px-1.5 py-1 text-center">মোট কার্টুন বিক্রয়</th>
                 <th className="px-1.5 py-1 text-right">মোট সেলস (৳)</th>
                 <th className="px-1.5 py-1 text-right">মোট ফেরত (৳)</th>
@@ -308,8 +309,9 @@ export default function OfficerPerformance() {
                     {off.phone}
                   </td>
 
-                  <td className="px-1.5 py-1 text-center font-bold text-slate-700 font-mono">
-                    {off.invoiceCount} টি
+                  <td className="px-1.5 py-1 text-center font-mono">
+                    <p className="font-bold text-slate-700">{formatBDNumber(off.invoiceCount)} টি</p>
+                    <p className="text-[9px] font-semibold text-slate-500">মোট ফেরত চালান: {formatBDNumber(off.returnChallanCount || 0)}</p>
                   </td>
 
                   {/* DISPLAY CARTONS ONLY */}
@@ -371,7 +373,10 @@ export default function OfficerPerformance() {
             <tfoot className="bg-emerald-50 font-black text-slate-900">
               <tr>
                 <td colSpan="5" className="px-1.5 py-1 text-right">মোট</td>
-                <td className="px-1.5 py-1 text-center">{tableTotals.invoices}</td>
+                <td className="px-1.5 py-1 text-center">
+                  <p>{formatBDNumber(tableTotals.invoices)}</p>
+                  <p className="text-[9px] text-slate-500">মোট ফেরত চালান: {formatBDNumber(tableTotals.returnsCount)}</p>
+                </td>
                 <td className="px-1.5 py-1 text-center">{Math.round(tableTotals.cartons)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.sales)}</td>
                 <td className="px-1.5 py-1 text-right">৳{formatBDNumber(tableTotals.returns)}</td>

@@ -32,6 +32,7 @@ test('logistics KPIs count only active stock-in and dispatch records', () => {
   assert.equal(result.stockInChallanCount, 1);
   assert.equal(result.incomingPackages, 7);
   assert.equal(result.dispatchChallanCount, 1);
+  assert.equal(result.returnChallanCount, 1);
   assert.equal(result.dispatchPackages, 5);
   assert.equal(result.currentStockPackages, 27);
   assert.equal(result.lowStockCount, 1);
@@ -78,6 +79,7 @@ test('filtered logistics report summarizes dispatch, returns, stock-in, and rema
   assert.equal(result.currentStockPackages, 3);
   assert.equal(result.currentStockValue, 600);
   assert.equal(result.dispatchCount, 1);
+  assert.equal(result.returnChallanCount, 1);
 });
 
 test('logistics records match by receiver identity without matching unrelated sales officers', () => {

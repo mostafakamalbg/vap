@@ -71,7 +71,7 @@ import {
 import {
   INVOICE_CANCELLATION_DATES,
   INVOICE_CANCELLATION_FLAGS,
-  NON_SALES_CHALLAN_TYPES
+  getChallanCountExpressions
 } from '../shared/salesChallans.js';
 
 export { buildReportOwnerMatch };
@@ -405,15 +405,7 @@ export function invoicePipeline(match, { openingBalance = false } = {}) {
             ]
           }
         },
-        invoiceCount: {
-          $sum: {
-            $cond: [
-              { $in: ['$invoiceType', NON_SALES_CHALLAN_TYPES] },
-              0,
-              1
-            ]
-          }
-        },
+        ...getChallanCountExpressions(),
         recordedPreviousDue: { $first: { $ifNull: ['$previousDue', 0] } }
       }
     }
@@ -1211,7 +1203,8 @@ export default async function handler(req, res) {
           sales: 0,
           returns: 0,
           invoicePaid: 0,
-          invoiceCount: 0,
+          salesChallanCount: 0,
+          returnChallanCount: 0,
           salary: 0,
           officePayment: 0,
           fare: 0,
@@ -1224,7 +1217,8 @@ export default async function handler(req, res) {
           party.sales += roundAmount(row.salesAmount);
           party.returns += roundAmount(row.returnAmount);
           party.invoicePaid += roundAmount(row.invoicePaid);
-          party.invoiceCount += roundAmount(row.invoiceCount);
+          party.salesChallanCount += roundAmount(row.salesChallanCount);
+          party.returnChallanCount += roundAmount(row.returnChallanCount);
         }
         partyMap.set(key, party);
       };
@@ -1243,7 +1237,8 @@ export default async function handler(req, res) {
             sales: 0,
             returns: 0,
             invoicePaid: 0,
-            invoiceCount: 0,
+            salesChallanCount: 0,
+            returnChallanCount: 0,
             salary: 0,
             officePayment: 0,
             fare: 0,
@@ -1302,7 +1297,8 @@ export default async function handler(req, res) {
           sales: 0,
           returns: 0,
           invoicePaid: 0,
-          invoiceCount: 0,
+          salesChallanCount: 0,
+          returnChallanCount: 0,
           salary: 0,
           officePayment: 0,
           fare: 0,
@@ -1320,6 +1316,7 @@ export default async function handler(req, res) {
         const totalCollection = expensesForParty;
         return {
           ...party,
+          invoiceCount: party.salesChallanCount,
           slNo: partyIndex + 1,
           sales: roundAmount(party.sales),
           returns: roundAmount(party.returns),
@@ -1409,7 +1406,18 @@ export default async function handler(req, res) {
           && Number.isFinite(totalReceivedAmount)
           ? roundAmount(totalReceivedAmount / previousPlusNetSales * 100)
           : 0,
-        invoiceCount: parties.reduce((sum, party) => sum + party.invoiceCount, 0),
+        salesChallanCount: parties.reduce(
+          (sum, party) => sum + party.salesChallanCount,
+          0
+        ),
+        returnChallanCount: parties.reduce(
+          (sum, party) => sum + party.returnChallanCount,
+          0
+        ),
+        invoiceCount: parties.reduce(
+          (sum, party) => sum + party.salesChallanCount,
+          0
+        ),
         orderCount: officerOrders.length,
         pendingOrderCount: officerOrders.filter((order) => (
           ['pending', 'pending_approval'].includes(String(order.status || '').toLowerCase())

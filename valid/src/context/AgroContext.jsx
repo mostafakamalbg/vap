@@ -53,6 +53,7 @@ import {
 import { readJsonResponse } from '../utils/api';
 import { sortProductsByCode } from '../../shared/productSorting';
 import { getCompanyBranding } from '../../shared/companyBranding';
+import { getChallanCounts } from '../../shared/salesChallans';
 
 const AgroContext = createContext();
 const protectedLocalStorageKeys = new Set();
@@ -1314,6 +1315,7 @@ export function AgroProvider({ children }) {
     );
     const officerInvoices = filterOfficerRecordsByPeriod(allInvoices, filters);
     const officerPayments = filterOfficerRecordsByPeriod(allPayments, filters);
+    const challanCounts = getChallanCounts(officerInvoices);
     const totalCartonsSold = officerInvoices
       .filter(isSalesInvoice)
       .reduce((sum, invoice) => sum + getInvoicePackageCount(invoice), 0);
@@ -1339,7 +1341,8 @@ export function AgroProvider({ children }) {
 
     return {
       ...officer,
-      invoiceCount: officerInvoices.filter(isSalesInvoice).length,
+      invoiceCount: challanCounts.salesChallanCount,
+      returnChallanCount: challanCounts.returnChallanCount,
       totalSalesAmount: financials.totalNetSales,
       totalCartonsSold,
       totalCollected: financials.totalReceivedAmount,
