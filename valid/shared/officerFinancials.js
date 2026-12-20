@@ -86,11 +86,11 @@ export function calculateOfficerFinancials({
   const totalPaymentAchievement = roundCurrency(
     paymentAndExpense.officePayment
       + paymentAndExpense.fare
-      + paymentAndExpense.salary
-      + paymentAndExpense.lc
   );
   const salaryAndLcExpenses = roundCurrency(paymentAndExpense.salary + paymentAndExpense.lc);
-  const adjustedPaymentAmount = roundCurrency(totalPaymentAchievement - salaryAndLcExpenses);
+  const totalExpense = salaryAndLcExpenses;
+  const adjustedPaymentAmount = totalPaymentAchievement;
+  const paymentAchievementExceedsExpense = totalPaymentAchievement > totalExpense;
   const salesDenominator = Number(totalNetSales) || 0;
   const totalReceivedAmount = roundCurrency(invoiceReceipts + totalExpenses);
   const previousPlusNetSales = roundCurrency(lastSessionDue) + totalNetSales;
@@ -104,6 +104,8 @@ export function calculateOfficerFinancials({
     totalReceivedAmount,
     totalCollectedAmount,
     totalPaymentAchievement,
+    totalExpense,
+    paymentAchievementExceedsExpense,
     salaryAndLcExpenses,
     adjustedPaymentAmount,
     totalAmountDues: previousPlusNetSales - totalReceivedAmount,

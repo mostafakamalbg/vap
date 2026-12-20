@@ -30,7 +30,9 @@ test('officer summary deducts return invoices and classifies payment categories'
   assert.equal(summary.totalAmountDues, 6880);
   assert.equal(summary.totalSalesDues, -1380);
   assert.equal(summary.totalExpenses, 2500);
-  assert.equal(summary.totalPaymentAchievement, 2500);
+  assert.equal(summary.totalPaymentAchievement, 1900);
+  assert.equal(summary.totalExpense, 600);
+  assert.equal(summary.paymentAchievementExceedsExpense, true);
   assert.equal(summary.salaryAndLcExpenses, 600);
   assert.equal(summary.adjustedPaymentAmount, 1900);
   assert.equal(summary.totalCollectedAmount, 3000);
@@ -144,6 +146,8 @@ test('payment percentage remains zero for zero or negative receivables', () => {
   assert.equal(zeroReceivable.collectionPercentage, 0);
   assert.equal(negativeReceivable.collectionPercentage, 0);
   assert.equal(zeroReceivable.salaryAndLcExpensePercentage, 0);
+  assert.equal(zeroReceivable.totalExpense, 0);
+  assert.equal(zeroReceivable.paymentAchievementExceedsExpense, true);
 });
 
 test('session collection and expense percentages use each selected session net sales', () => {
@@ -172,12 +176,16 @@ test('session collection and expense percentages use each selected session net s
   assert.equal(firstSession.collectionPercentage, 20);
   assert.equal(firstSession.expensePercentage, 45);
   assert.equal(firstSession.salaryAndLcExpensePercentage, 15);
-  assert.equal(firstSession.totalPaymentAchievement, 90);
+  assert.equal(firstSession.totalPaymentAchievement, 60);
+  assert.equal(firstSession.totalExpense, 30);
+  assert.equal(firstSession.paymentAchievementExceedsExpense, true);
   assert.equal(firstSession.adjustedPaymentAmount, 60);
   assert.equal(nextSession.collectionPercentage, 20);
   assert.equal(nextSession.expensePercentage, 30);
   assert.equal(nextSession.salaryAndLcExpensePercentage, 0);
   assert.equal(nextSession.totalPaymentAchievement, 30);
+  assert.equal(nextSession.totalExpense, 0);
+  assert.equal(nextSession.paymentAchievementExceedsExpense, true);
   assert.equal(nextSession.adjustedPaymentAmount, 30);
 });
 

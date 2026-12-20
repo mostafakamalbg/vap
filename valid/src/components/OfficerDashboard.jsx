@@ -546,18 +546,28 @@ export default function OfficerDashboard() {
     { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp }
   ];
   const paymentSummaryCards = [
-    { label: 'মোট পেমেন্ট অর্জন', value: formatMoney(financeSummary.totalPaymentAchievement), Icon: TrendingUp },
-    { label: 'সমন্বিত পেমেন্ট', value: formatMoney(financeSummary.adjustedPaymentAmount), Icon: TrendingUp },
+    {
+      label: 'মোট পেমেন্ট অর্জন',
+      value: formatMoney(financeSummary.totalPaymentAchievement),
+      detail: financeSummary.paymentAchievementExceedsExpense
+        ? 'মোট খরচের চেয়ে বেশি'
+        : 'মোট খরচের চেয়ে বেশি নয়',
+      detailClassName: financeSummary.paymentAchievementExceedsExpense
+        ? 'text-emerald-700'
+        : 'text-slate-500',
+      Icon: TrendingUp
+    },
+    { label: 'মোট খরচ', value: formatMoney(financeSummary.totalExpense), Icon: TrendingUp },
     { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
     { label: 'মোট খরচ%', value: `${financeSummary.salaryAndLcExpensePercentage}%`, Icon: Target }
   ];
-  const renderSummaryCards = (cards) => cards.map(({ label, value, detail, Icon }) => (
+  const renderSummaryCards = (cards) => cards.map(({ label, value, detail, detailClassName, Icon }) => (
     <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
       <div>
         <p className="text-xs font-semibold text-slate-500">{label}</p>
         <p className="text-xl font-black text-slate-900">{value}</p>
-        {detail && <p className="text-[11px] font-semibold text-emerald-700">{detail}</p>}
+        {detail && <p className={`text-[11px] font-semibold ${detailClassName || 'text-emerald-700'}`}>{detail}</p>}
       </div>
     </div>
   ));
