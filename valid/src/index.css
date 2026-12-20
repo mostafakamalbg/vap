@@ -2745,6 +2745,7 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
 .officer-master-frame {
   width: 100%;
   max-width: 100%;
+  overflow-x: auto;
   isolation: isolate;
   overscroll-behavior-inline: contain;
   -webkit-overflow-scrolling: touch;
@@ -2777,22 +2778,13 @@ html[data-theme="dark"] .officer-master-table thead th {
   min-width: 10rem;
 }
 
-.officer-master-table thead th.sticky {
-  background-color: #f1f5f9 !important;
-}
-
-.officer-master-table tbody td.sticky {
-  background-color: inherit;
-}
-
 @media print {
   .report-print .officer-master-frame {
     overflow: visible !important;
     max-height: none !important;
   }
 
-  .report-print .officer-master-table thead th,
-  .report-print .officer-master-table tbody td.sticky {
+  .report-print .officer-master-table thead th {
     position: static !important;
     left: auto !important;
     top: auto !important;

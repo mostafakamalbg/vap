@@ -984,8 +984,8 @@ export default function DashboardReports({ onNavigate }) {
           <table className="officer-master-table w-full min-w-[1500px] border-separate border-spacing-0 text-right text-[10px]">
             <thead className="sticky top-0 z-10">
               <tr>
-                <th rowSpan="2" className="sticky left-0 z-30 w-14 min-w-14 border-r border-slate-200 px-2 py-1 text-center font-semibold text-slate-900">SL</th>
-                <th rowSpan="2" className="sticky left-14 z-30 min-w-[10rem] border-r border-slate-200 px-2 py-1 text-left font-semibold text-slate-900">Officer Name</th>
+                <th rowSpan="2" className="w-14 min-w-14 border-r border-slate-200 px-2 py-1 text-center font-semibold text-slate-900">SL</th>
+                <th rowSpan="2" className="min-w-[10rem] border-r border-slate-200 px-2 py-1 text-left font-semibold text-slate-900">Officer Name</th>
                 <th rowSpan="2" className="px-2 py-1">{period === 'year' ? 'Yearly' : 'Session'} Sales Target</th>
                 <th rowSpan="2" className="px-2 py-1">Session Due / Last Due</th>
                 <th rowSpan="2" className="px-2 py-1">Sales Amount (Tk)</th>
@@ -1008,8 +1008,8 @@ export default function DashboardReports({ onNavigate }) {
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {officers.map((officer, index) => (
                 <tr key={officer.officerId || officer.officerCode || officer.officerName} className="odd:bg-white even:bg-slate-50 hover:bg-emerald-50">
-                  <td className="sticky left-0 z-10 w-14 min-w-14 border-r border-slate-200 bg-inherit px-2 py-1 text-center font-bold">{index + 1}</td>
-                  <td className="sticky left-14 z-10 min-w-[10rem] border-r border-slate-200 bg-inherit px-2 py-1 text-left font-bold text-slate-900">{officer.officerName}<span className="block text-[10px] font-normal text-slate-500">{officer.officerCode}</span></td>
+                  <td className="w-14 min-w-14 border-r border-slate-200 bg-inherit px-2 py-1 text-center font-bold">{index + 1}</td>
+                  <td className="min-w-[10rem] border-r border-slate-200 bg-inherit px-2 py-1 text-left font-bold text-slate-900">{officer.officerName}<span className="block text-[10px] font-normal text-slate-500">{officer.officerCode}</span></td>
                   <td className="px-2 py-1">{amount(period === 'year' ? officer.yearlyTarget : officer.sessionTarget)}</td><td className="px-2 py-1">{amount(officer.lastDue)}</td>
                   <td className="px-2 py-1">{amount(officer.salesAmount)}</td><td className="px-2 py-1">{amount(officer.returnAmount)}</td>
                   <td className="px-2 py-1">{amount(officer.totalNetSales)}</td>
@@ -1024,7 +1024,7 @@ export default function DashboardReports({ onNavigate }) {
                 </tr>
               ))}
               <tr className="sticky bottom-0 bg-slate-100 font-black text-slate-900">
-                <td colSpan="2" className="sticky left-0 bg-slate-100 px-2 py-1 text-left">TOTAL</td>
+                <td colSpan="2" className="bg-slate-100 px-2 py-1 text-left">TOTAL</td>
                 <td className="px-2 py-1">{amount(totals.target)}</td><td className="px-2 py-1">{amount(totals.lastDue)}</td>
                 <td className="px-2 py-1">{amount(totals.sales)}</td><td className="px-2 py-1">{amount(totals.returns)}</td>
                 <td className="px-2 py-1">{amount(totals.netSales)}</td>
