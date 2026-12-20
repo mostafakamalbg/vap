@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   getInventoryStockQuantity,
-  getInventoryStockSummary
+  getInventoryStockSummary,
+  isGypsumProduct
 } from './quantityUnits.js';
+
+test('Gypsum identification uses product names and generics without classifying magnesium as gypsum', () => {
+  assert.equal(isGypsumProduct({ productName: 'মহাশক্তি প্লাস জিপসাম' }), true);
+  assert.equal(isGypsumProduct({ generic: 'Gypsum fertilizer' }), true);
+  assert.equal(isGypsumProduct({ productName: 'মহা ম্যাগ' }), false);
+});
 
 test('inventory stock quantities use bags for Gypsum and cartons for carton products', () => {
   assert.equal(getInventoryStockQuantity({

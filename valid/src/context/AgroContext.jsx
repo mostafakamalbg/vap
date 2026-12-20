@@ -26,6 +26,7 @@ import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
   DEPOTS,
+  applyGypsumStockBalances,
   getProductsForDepot,
   HEAD_OFFICE_DEPOT_ID,
   isValidDepotId,
@@ -220,6 +221,8 @@ export function AgroProvider({ children }) {
   const [cloudError, setCloudError] = useState('');
   const [cloudReady, setCloudReady] = useState(false);
   const [dataCompanyId, setDataCompanyId] = useState('');
+  const [gypsumStockBalances, setGypsumStockBalances] = useState([]);
+  const [gypsumStockBalanceKey, setGypsumStockBalanceKey] = useState('');
 
   // Version 5 storage keys for continuous serial 1 to 83 dealer codes and 26 products
   const [products, setProducts] = useState(() => {
@@ -270,10 +273,20 @@ export function AgroProvider({ children }) {
     && !canAccessHeadOfficeStock(currentUser?.role)
     ? DEFAULT_DEPOT_ID
     : selectedDepotId;
-  const productsForSelectedDepot = useMemo(
-    () => getProductsForDepot(products, invoices, stockInLogs, activeDepotId),
-    [products, invoices, stockInLogs, activeDepotId]
-  );
+  const productsForSelectedDepot = useMemo(() => {
+    const locallyScopedProducts = getProductsForDepot(products, invoices, stockInLogs, activeDepotId);
+    const companyId = currentUser?.companyId || legacyCompanyId;
+    if (gypsumStockBalanceKey !== `${companyId}:${activeDepotId}`) return locallyScopedProducts;
+    return applyGypsumStockBalances(locallyScopedProducts, gypsumStockBalances);
+  }, [
+    products,
+    invoices,
+    stockInLogs,
+    activeDepotId,
+    currentUser,
+    gypsumStockBalances,
+    gypsumStockBalanceKey
+  ]);
   const depotInvoices = useMemo(
     () => invoices.filter((record) => resolveRecordDepotId(record) === activeDepotId),
     [invoices, activeDepotId]
@@ -558,6 +571,8 @@ export function AgroProvider({ children }) {
     setDamageLogs([]);
     setPayments([]);
     setSalesAgreements([]);
+    setGypsumStockBalances([]);
+    setGypsumStockBalanceKey('');
     setDataCompanyId('');
     setCloudReady(false);
     setPresenceError('');
@@ -742,6 +757,47 @@ export function AgroProvider({ children }) {
     loadSharedRecords();
     return () => { cancelled = true; };
   }, [currentUser]);
+
+  useEffect(() => {
+    if (
+      !currentUser
+      || currentUser.role === DEALER_ROLE
+      || !cloudReady
+      || dataCompanyId !== (currentUser.companyId || legacyCompanyId)
+    ) return undefined;
+
+    let cancelled = false;
+    const companyId = currentUser.companyId || legacyCompanyId;
+    const balanceKey = `${companyId}:${activeDepotId}`;
+    setGypsumStockBalanceKey('');
+    const loadDepotStockBalances = async () => {
+      try {
+        const response = await fetch(
+          `/api/records?type=gypsumStockBalances&depotId=${encodeURIComponent(activeDepotId)}`,
+          { cache: 'no-store' }
+        );
+        const balances = await readJsonResponse(response);
+        if (!Array.isArray(balances)) throw new Error('জিপসাম স্টক ব্যালেন্সের তথ্য সঠিক নয়।');
+        if (!cancelled) {
+          setGypsumStockBalances(balances);
+          setGypsumStockBalanceKey(balanceKey);
+          updateCloudError('gypsumStockBalances', '');
+        }
+      } catch (error) {
+        if (!cancelled) updateCloudError('gypsumStockBalances', error.message);
+      }
+    };
+    loadDepotStockBalances();
+    return () => { cancelled = true; };
+  }, [
+    currentUser,
+    cloudReady,
+    dataCompanyId,
+    activeDepotId,
+    products,
+    invoices,
+    stockInLogs
+  ]);
 
   useEffect(() => {
     if (!isDataWriterRole(currentUser?.role) || !cloudReady

@@ -55,6 +55,7 @@ import { sortProductsByCode } from '../shared/productSorting.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getGypsumStockBalances,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -67,7 +68,8 @@ const recordTypes = new Set([
   'stockInLogs',
   'damageLogs',
   'payments',
-  'salesAgreements'
+  'salesAgreements',
+  'gypsumStockBalances'
 ]);
 const databaseModels = {
   products: Product,
@@ -115,8 +117,11 @@ export default async function handler(req, res) {
   if (req.method === 'PUT' && type === 'invoices') {
     return res.status(405).json({ error: 'ইনভয়েস সংরক্ষণ, সম্পাদনা ও মুছতে নির্দিষ্ট ইনভয়েস অপশন ব্যবহার করুন।' });
   }
+  if (req.method === 'PUT' && type === 'gypsumStockBalances') {
+    return res.status(405).json({ error: 'স্টক ব্যালেন্স শুধু পড়া যাবে।' });
+  }
   if (user.role === LOGISTIC_OFFICER_ROLE
-    && !['products', 'officers', 'dealers', 'invoices', 'payments', 'stockInLogs', 'damageLogs'].includes(type)) {
+    && !['products', 'officers', 'dealers', 'invoices', 'payments', 'stockInLogs', 'damageLogs', 'gypsumStockBalances'].includes(type)) {
     return res.status(403).json({ error: 'এই রেকর্ড দেখার অনুমতি নেই।' });
   }
 
@@ -148,6 +153,28 @@ export default async function handler(req, res) {
           }
           : { depotId: requestedDepotId }
         : null;
+      if (type === 'gypsumStockBalances') {
+        const depotId = requestedDepotId || DEFAULT_DEPOT_ID;
+        if (
+          !isAdminRole(user.role)
+          && !isLogisticOfficerRole(user.role)
+          && depotId !== DEFAULT_DEPOT_ID
+        ) {
+          return res.status(403).json({ error: 'এই ডিপোর স্টক দেখার অনুমতি নেই।' });
+        }
+        const [products, invoices, stockInRecords] = await Promise.all([
+          Product.find({}).lean(),
+          Invoice.find({}).lean(),
+          BusinessRecord.find({ type: 'stockInLogs' }).select('recordId data').lean()
+        ]);
+        const stockInLogs = stockInRecords.map((record) => ({
+          ...record.data,
+          id: record.data?.id || record.recordId
+        }));
+        return res.status(200).json(
+          getGypsumStockBalances(products, invoices, stockInLogs, depotId)
+        );
+      }
       if (type === 'dealers') {
         const { officers, dealers } = await getDealersWithOfficerCodes();
         if (isAdminRole(user.role)) return res.status(200).json(dealers);

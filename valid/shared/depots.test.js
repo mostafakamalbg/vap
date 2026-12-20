@@ -4,7 +4,9 @@ import {
   DEFAULT_DEPOT_ID,
   DEPOTS,
   HEAD_OFFICE_DEPOT_ID,
+  applyGypsumStockBalances,
   canAccessHeadOfficeStock,
+  getGypsumStockBalances,
   getProductsForDepot,
   resolveRecordDepotId
 } from './depots.js';
@@ -88,6 +90,47 @@ test('legacy gypsum stock-in movements count bags instead of multiplying by pack
     getProductsForDepot(products, [], stockInLogs, DEFAULT_DEPOT_ID)[0].variants[0],
     { ...products[0].variants[0], stock: 99, stockCartons: 7, damageStock: 0 }
   );
+});
+
+test('Rangpur gypsum stock includes net movement from another depot', () => {
+  const products = [{
+    id: 'gypsum',
+    name: 'মহাশক্তি প্লাস জিপসাম',
+    variants: [{ sku: 'bag', stock: -107, stockCartons: -107, packPerBox: 6 }]
+  }, {
+    id: 'other',
+    name: 'অন্য পণ্য',
+    variants: [{ sku: 'other-sku', stock: 30, stockCartons: 2, packPerBox: 12 }]
+  }];
+  const stockInLogs = [{
+    id: 'rajshahi-gypsum-stock-in',
+    date: '2026-10-09',
+    depotId: 'rajshahi',
+    productId: 'gypsum',
+    sku: 'bag',
+    cartons: 20
+  }];
+  const invoices = [{
+    id: 'rajshahi-gypsum-sale',
+    date: '2026-10-10',
+    depotId: 'rajshahi',
+    invoiceType: 'regular',
+    items: [{
+      productId: 'gypsum',
+      productName: 'মহাশক্তি প্লাস জিপসাম',
+      sku: 'bag',
+      cartons: 10,
+      packPerBox: 6
+    }]
+  }];
+
+  const adminSnapshot = getGypsumStockBalances(products, invoices, stockInLogs, DEFAULT_DEPOT_ID);
+  const officerBalance = getProductsForDepot(products, [], [], DEFAULT_DEPOT_ID);
+  const correctedOfficerBalance = applyGypsumStockBalances(officerBalance, adminSnapshot);
+
+  assert.equal(officerBalance[0].variants[0].stock, -107);
+  assert.equal(correctedOfficerBalance[0].variants[0].stock, -117);
+  assert.equal(correctedOfficerBalance[1].variants[0].stock, 30);
 });
 
 test('Head Office stock access is limited to admin, general admin, and super admin roles', () => {

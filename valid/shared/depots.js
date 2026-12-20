@@ -1,6 +1,6 @@
 import { getInvoiceStockChanges } from './invoiceStock.js';
 import { STOCK_RECONCILIATION_START_DATE } from './stockReconciliation.js';
-import { getPackageQuantityUnit } from './quantityUnits.js';
+import { getPackageQuantityUnit, isGypsumProduct } from './quantityUnits.js';
 import { isSuperAdminRole, normalizeRole } from './roles.js';
 
 export const DEFAULT_DEPOT_ID = 'rangpur';
@@ -157,4 +157,39 @@ export function getProductsForDepot(products, invoices = [], stockInLogs = [], d
       };
     })
   }));
+}
+
+export function getGypsumStockBalances(products, invoices, stockInLogs, depotId) {
+  return getProductsForDepot(
+    (products || []).filter(isGypsumProduct),
+    invoices,
+    stockInLogs,
+    depotId
+  ).map((product) => ({
+    productId: product.id,
+    variants: (product.variants || []).map((variant) => ({
+      sku: variant.sku,
+      stock: variant.stock,
+      stockCartons: variant.stockCartons,
+      damageStock: variant.damageStock
+    }))
+  }));
+}
+
+export function applyGypsumStockBalances(products, balances) {
+  const balancesByProduct = new Map((balances || []).map((product) => [
+    String(product.productId),
+    new Map((product.variants || []).map((variant) => [String(variant.sku), variant]))
+  ]));
+  return (products || []).map((product) => {
+    const balancesBySku = balancesByProduct.get(String(product.id));
+    if (!balancesBySku) return product;
+    return {
+      ...product,
+      variants: (product.variants || []).map((variant) => {
+        const balance = balancesBySku.get(String(variant.sku));
+        return balance ? { ...variant, ...balance } : variant;
+      })
+    };
+  });
 }
