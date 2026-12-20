@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, Eye, EyeOff, KeyRound, ShieldCheck, UserRound, UserRoundPlus } from 'lucide-react';
 import { useAgro } from '../context/AgroContext';
 import { useUiPreferences } from '../context/UiPreferencesContext';
+import PwaInstallTrigger from './PwaInstallTrigger';
+import { getCompanyBranding } from '../../shared/companyBranding';
 import {
   ADMIN_ROLE,
   ASM_ROLE,
@@ -32,6 +34,7 @@ function saveDeviceOwnerEmail(email) {
 export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuccess }) {
   const { login, registerOfficer, tenantBranding } = useAgro();
   const { t } = useUiPreferences();
+  const company = getCompanyBranding(tenantBranding);
   const [deviceOwnerEmail, setDeviceOwnerEmail] = useState(getStoredDeviceOwnerEmail);
   const [role, setRole] = useState(initialRole.startsWith('officer') ? OFFICER_ROLE : ADMIN_ROLE);
   const [isRegistering, setIsRegistering] = useState(initialRole === 'officer-register');
@@ -318,6 +321,10 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
             {busy ? t('auth.wait') : isRegistering ? t('auth.registerSubmit') : t('auth.loginSubmit')}
           </button>
           </form>
+        )}
+
+        {!isRegistering && !showAdminHelp && (
+          <PwaInstallTrigger variant="login" isDefaultCompany={company.isDefaultCompany} />
         )}
 
         <div className="mt-5 border-t border-slate-100 pt-4 text-center">

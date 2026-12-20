@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useAgro } from '../context/AgroContext';
 import { UI_THEMES, useUiPreferences } from '../context/UiPreferencesContext';
+import PwaInstallTrigger from './PwaInstallTrigger';
 import { getCompanyBranding } from '../../shared/companyBranding';
 import {
   DEALER_ROLE,
@@ -136,6 +137,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <PwaInstallTrigger variant="header" isDefaultCompany={company.isDefaultCompany} />
             <a
               href={`tel:${company.hotline}`}
               className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"

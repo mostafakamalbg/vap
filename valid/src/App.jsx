@@ -14,6 +14,7 @@ import DealerAccess from './components/DealerAccess';
 import DealerLedgerPortal from './components/DealerLedgerPortal';
 import DamageReturns from './components/admin/DamageReturns';
 import { UiPreferencesProvider } from './context/UiPreferencesContext';
+import { PwaInstallProvider } from './context/PwaInstallContext';
 import { SessionCatalogProvider } from './context/SessionCatalogContext';
 
 // Admin / ERP Modules
@@ -454,7 +455,9 @@ export default function App() {
     return (
       <AgroProvider>
         <SessionCatalogProvider>
-          <AppContent />
+          <PwaInstallProvider>
+            <AppContent />
+          </PwaInstallProvider>
         </SessionCatalogProvider>
       </AgroProvider>
     );
@@ -463,7 +466,9 @@ export default function App() {
   return (
     <AgroProvider>
       <SessionCatalogProvider>
-        <AppContent />
+        <PwaInstallProvider>
+          <AppContent />
+        </PwaInstallProvider>
       </SessionCatalogProvider>
     </AgroProvider>
   );
