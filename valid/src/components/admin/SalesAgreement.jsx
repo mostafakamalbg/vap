@@ -6,7 +6,10 @@ import {
   mergeSessionOptions,
   normalizeSessionText
 } from '../../../shared/sessions';
-import { parseSessionDateRange } from '../../../shared/reportDateFilters';
+import {
+  getSalesAgreementMetrics,
+  matchesAgreementSessionFilter
+} from '../../../shared/salesAgreementMetrics';
 import { toBn, toBnDate } from '../../utils/bengali';
 import { useAgro } from '../../context/AgroContext';
 import SearchableRecordSelect from './SearchableRecordSelect';
@@ -71,27 +74,6 @@ function getAddressParts(address = '') {
   };
 }
 
-function getSessionRange(session) {
-  const years = String(session).match(/[০-৯]+/g) || [];
-  const year = Number(years[0]?.replace(/[০-৯]/g, (digit) => (
-    String('০১২৩৪৫৬৭৮৯'.indexOf(digit))
-  )));
-  if (!year) return null;
-  return session.includes('জানুয়ারি')
-    ? { start: `${year}-01-01`, end: `${year}-06-30` }
-    : { start: `${year}-07-01`, end: `${year}-12-31` };
-}
-
-function getAgreementRange(agreement) {
-  const startSession = agreement.sessionStart || agreement.session || '';
-  const endSession = agreement.sessionEnd || agreement.session || startSession;
-  const startRange = getSessionRange(startSession);
-  const endRange = getSessionRange(endSession);
-  return startRange && endRange
-    ? { start: startRange.start, end: endRange.end }
-    : null;
-}
-
 function amount(value) {
   return `৳${formatBDNumber(value)}`;
 }
@@ -146,23 +128,6 @@ function amountInBengaliWords(value) {
   return parts.join(' ');
 }
 
-function getAgreementMetrics(agreement, invoices, payments) {
-  const range = getAgreementRange(agreement);
-  const withinRange = (date) => date >= agreement.date
-    && (!range || (date >= range.start && date <= range.end));
-  const sales = invoices
-    .filter((invoice) => (
-      invoice.dealerId === agreement.dealerId
-      && withinRange(invoice.date)
-    ))
-    .reduce((sum, invoice) => sum + Number(invoice.totalAmount ?? invoice.grandTotal ?? 0), 0);
-  const collection = payments
-    .filter((payment) => payment.dealerId === agreement.dealerId && withinRange(payment.date))
-    .reduce((sum, payment) => sum + Number(payment.amount || 0), 0);
-  const target = Number(agreement.annualSalesTarget) || 0;
-  return { sales, collection, target, remaining: Math.max(0, target - sales) };
-}
-
 export default function SalesAgreement() {
   const { sessions: catalogSessions, error: sessionCatalogError, addSession } = useSessionCatalog();
   const {
@@ -215,18 +180,15 @@ export default function SalesAgreement() {
   );
   const visibleAgreements = useMemo(() => {
     if (agreementSessionFilter === 'ALL') return agreements;
-    const filterRange = parseSessionDateRange(agreementSessionFilter);
-    if (!filterRange) return agreements;
-    return agreements.filter((agreement) => {
-      const range = getAgreementRange(agreement);
-      return range && range.start < filterRange.end && range.end >= filterRange.start;
-    });
+    return agreements.filter((agreement) => (
+      matchesAgreementSessionFilter(agreement, agreementSessionFilter)
+    ));
   }, [agreementSessionFilter, agreements]);
 
   const metrics = useMemo(
     () => new Map(agreements.map((agreement) => [
       agreement.id,
-      getAgreementMetrics(agreement, invoices, payments)
+      getSalesAgreementMetrics(agreement, invoices, payments)
     ])),
     [agreements, invoices, payments]
   );
@@ -331,7 +293,7 @@ export default function SalesAgreement() {
   };
 
   const currentMetrics = form.id
-    ? getAgreementMetrics(form, invoices, payments)
+    ? getSalesAgreementMetrics(form, invoices, payments)
     : { sales: 0, collection: 0, target: Number(form.annualSalesTarget) || 0, remaining: Number(form.annualSalesTarget) || 0 };
   const agreementSessionRange = toBn(
     `${form.sessionStart || '____________'} থেকে ${form.sessionEnd || '____________'}`
