@@ -62,7 +62,15 @@ function printDashboardSection(sectionId) {
 }
 
 export default function OfficerDashboard() {
-  const { currentUser, invoices, allProductVariants, dealers, officers, products } = useAgro();
+  const {
+    currentUser,
+    selectedDepotId,
+    invoices,
+    allProductVariants,
+    dealers,
+    officers,
+    products
+  } = useAgro();
   const { sessions: catalogSessions } = useSessionCatalog();
   const company = getCompanyBranding(currentUser);
   const { t, language } = useUiPreferences();
@@ -191,10 +199,12 @@ export default function OfficerDashboard() {
     const query = new URLSearchParams();
     if (sessionFilter !== 'ALL') query.set('sessionCode', sessionFilter);
     if (monthFilter !== 'ALL') query.set('month', monthFilter);
+    const invoiceQuery = new URLSearchParams(query);
+    invoiceQuery.set('depotId', selectedDepotId);
     setPeriodInvoices([]);
     setPeriodPayments([]);
     const loadPeriodRecords = () => Promise.all([
-      requestJson(`/api/invoices?${query}`),
+      requestJson(`/api/invoices?${invoiceQuery}`),
       requestJson(`/api/records?type=payments&${query}`),
       requestJson('/api/records?type=dealers')
     ]).then(([invoiceRecords, paymentRecords, dealerRecords]) => {
@@ -215,7 +225,7 @@ export default function OfficerDashboard() {
       cancelled = true;
       window.clearInterval(intervalId);
     };
-  }, [monthFilter, sessionFilter]);
+  }, [monthFilter, selectedDepotId, sessionFilter]);
 
   const isOfficerInvoice = matchesCurrentOfficer;
   const officerInvoices = useMemo(
@@ -300,7 +310,7 @@ export default function OfficerDashboard() {
     { session: sessionFilter, month: monthFilter }
   );
   const officerPeriodInvoices = scopedPeriodInvoices.filter(matchesCurrentOfficer);
-  const filteredSalesInvoices = scopedPeriodInvoices.filter(isValidSalesChallan);
+  const filteredSalesInvoices = officerPeriodInvoices.filter(isValidSalesChallan);
   const officerStockSummary = getInventoryStockSummary(products);
   const targetSalesInvoices = periodInvoices.filter((invoice) => (
     !['factory_damage', 'depot_factory_return'].includes(invoice.invoiceType)
@@ -598,24 +608,6 @@ export default function OfficerDashboard() {
         <div><h2 className="mb-2 text-sm font-black text-slate-800">পেমেন্ট ও খরচ সারাংশ</h2><div className="grid gap-4 sm:grid-cols-2">{renderSummaryCards(paymentSummaryCards)}</div></div>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="স্টক সামারি">
-        <h2 className="font-black text-slate-900">স্টক সামারি</h2>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-lg border border-emerald-100 bg-emerald-50 p-4">
-            <p className="text-sm font-semibold text-slate-700">অবশিষ্ট স্টক</p>
-            <p className="mt-1 text-xl font-black text-emerald-800">
-              {formatBDNumber(officerStockSummary.remaining)} কার্টুন/বস্তা
-            </p>
-          </div>
-          <div className="rounded-lg border border-rose-100 bg-rose-50 p-4">
-            <p className="text-sm font-semibold text-slate-700">মাইনাস স্টক</p>
-            <p className="mt-1 text-xl font-black text-rose-800">
-              {formatBDNumber(officerStockSummary.minus)} কার্টুন/বস্তা
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-6">
           <div data-dashboard-print="sales-history" className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
@@ -827,6 +819,17 @@ export default function OfficerDashboard() {
             <div className="border-b border-slate-100 px-5 py-4">
               <h2 className="font-black text-slate-900">ডিপোতে পণ্যের মজুদ ও অর্ডার ঘাটতি</h2>
               <p className="text-xs text-slate-500">প্রতিটি প্যাক সাইজের বর্তমান মজুদ এবং আপনার অর্ডারে যত একক কম আছে</p>
+              <div className="mt-2 flex flex-wrap gap-1.5" aria-label="স্টক সামারি">
+                <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">
+                  স্টক সামারি
+                </span>
+                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
+                  অবশিষ্ট স্টক: {formatBDNumber(officerStockSummary.remaining)} কার্টুন/বস্তা
+                </span>
+                <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-800">
+                  মাইনাস স্টক: {formatBDNumber(officerStockSummary.minus)} কার্টুন/বস্তা
+                </span>
+              </div>
             </div>
             <div className="max-h-80 overflow-auto">
               <table className="w-full min-w-[460px] text-left text-xs">

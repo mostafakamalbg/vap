@@ -262,7 +262,7 @@ export default function StockManagement({
       };
     })
   );
-  const stockSummary = getInventoryStockSummary(filteredProducts);
+  const stockSummary = getInventoryStockSummary(products);
 
   // Calculate total stock value & pieces
   let totalStockValue = 0;
@@ -720,7 +720,7 @@ export default function StockManagement({
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold text-slate-500 uppercase">স্টক সামারি (ফিল্টার অনুযায়ী)</p>
+            <p className="text-xs font-semibold text-slate-500 uppercase">স্টক সামারি (নির্বাচিত ডিপো)</p>
             <p className="mt-1 text-sm font-bold text-emerald-700">
               অবশিষ্ট স্টক: {formatBDNumber(stockSummary.remaining)} কার্টুন/বস্তা
             </p>

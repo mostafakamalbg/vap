@@ -616,10 +616,7 @@ export default function DashboardReports({ onNavigate }) {
     received: 0, dues: 0, cashAmount: 0, nonCashAmount: 0,
     salesDues: 0
   });
-  const invoiceCountTotal = officers.reduce(
-    (sum, officer) => sum + numeric(officer.invoiceCount),
-    0
-  );
+  const invoiceCountTotal = soldProductInvoices.length;
   const julyDecemberTargetSummary = targetReports.julyDecember2026 || { target: 0, achievement: 0 };
   const januaryJuneTargetSummary = targetReports.januaryJune2027 || { target: 0, achievement: 0 };
   const targetSummaryCards = [

@@ -1,5 +1,6 @@
 import { getInvoiceStockChanges } from './invoiceStock.js';
 import { STOCK_RECONCILIATION_START_DATE } from './stockReconciliation.js';
+import { getPackageQuantityUnit } from './quantityUnits.js';
 import { isSuperAdminRole, normalizeRole } from './roles.js';
 
 export const DEFAULT_DEPOT_ID = 'rangpur';
@@ -53,21 +54,33 @@ export function canAccessHeadOfficeStock(role) {
 }
 
 function addMovement(movements, productId, sku, change) {
-  const key = `${productId}\u0000${sku}`;
-  const current = movements.get(key) || { productId, sku, cartons: 0, pieces: 0, damagePieces: 0 };
+  const normalizedProductId = String(productId || '').trim();
+  const normalizedSku = String(sku || '').trim();
+  const key = `${normalizedProductId}\u0000${normalizedSku}`;
+  const current = movements.get(key) || {
+    productId: normalizedProductId,
+    sku: normalizedSku,
+    cartons: 0,
+    pieces: 0,
+    damagePieces: 0
+  };
   current.cartons += Number(change.cartons) || 0;
   current.pieces += Number(change.pieces) || 0;
   current.damagePieces += Number(change.damagePieces) || 0;
   movements.set(key, current);
 }
 
-function getDepotMovements(invoices, stockInLogs, depotId, includeOtherDepots = false) {
+function getDepotMovements(products, invoices, stockInLogs, depotId, includeOtherDepots = false) {
   const includesDepot = (record) => (
     includeOtherDepots
       ? resolveRecordDepotId(record) !== depotId
       : resolveRecordDepotId(record) === depotId
   );
   const movements = new Map();
+  const productsById = new Map((products || []).map((product) => [
+    String(product.id || '').trim(),
+    product
+  ]));
   stockInLogs.forEach((entry) => {
     if (
       entry?.deletedAt
@@ -75,8 +88,22 @@ function getDepotMovements(invoices, stockInLogs, depotId, includeOtherDepots = 
       || !includesDepot(entry)
     ) return;
     const cartons = Math.trunc(Number(entry.cartons ?? entry.quantity) || 0);
-    const pieces = Number(entry.quantityPieces)
-      || cartons * (Number(entry.packPerBox) || 1);
+    const product = productsById.get(String(entry.productId || '').trim());
+    const variant = product?.variants?.find((item) => (
+      String(item.sku || '').trim() === String(entry.sku || '').trim()
+    ));
+    const quantityUnit = getPackageQuantityUnit({
+      ...entry,
+      productName: product?.name || entry.productName,
+      generic: product?.generic,
+      size: entry.size || variant?.size
+    });
+    const storedPieces = Number(entry.quantityPieces);
+    const pieces = Number.isFinite(storedPieces) && storedPieces > 0
+      ? storedPieces
+      : cartons * (quantityUnit === 'কার্টুন'
+        ? Number(entry.packPerBox || variant?.packPerBox) || 1
+        : 1);
     addMovement(movements, entry.productId, entry.sku, {
       cartons,
       pieces,
@@ -99,13 +126,13 @@ function getDepotMovements(invoices, stockInLogs, depotId, includeOtherDepots = 
 export function getProductsForDepot(products, invoices = [], stockInLogs = [], depotId = DEFAULT_DEPOT_ID) {
   const isLegacyDepot = depotId === DEFAULT_DEPOT_ID;
   const otherDepotMovements = isLegacyDepot
-    ? getDepotMovements(invoices, stockInLogs, DEFAULT_DEPOT_ID, true)
-    : getDepotMovements(invoices, stockInLogs, depotId);
+    ? getDepotMovements(products, invoices, stockInLogs, DEFAULT_DEPOT_ID, true)
+    : getDepotMovements(products, invoices, stockInLogs, depotId);
 
   return products.map((product) => ({
     ...product,
     variants: (product.variants || []).map((variant) => {
-      const key = `${product.id}\u0000${variant.sku}`;
+      const key = `${String(product.id || '').trim()}\u0000${String(variant.sku || '').trim()}`;
       const movement = otherDepotMovements.get(key);
       if (!movement) {
         return isLegacyDepot

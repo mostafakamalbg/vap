@@ -65,6 +65,31 @@ test('Head Office balance counts only explicit Head Office stock-in and invoice 
   assert.deepEqual(products[0].variants[0], { sku: 's1', stock: 120, stockCartons: 10 });
 });
 
+test('legacy gypsum stock-in movements count bags instead of multiplying by pack size', () => {
+  const products = [{
+    id: 'gypsum',
+    name: 'মহাশক্তি প্লাস জিপসাম',
+    variants: [{ sku: 'bag', stock: 100, stockCartons: 8, packPerBox: 20 }]
+  }];
+  const stockInLogs = [{
+    date: '2026-10-09',
+    depotId: 'dhaka',
+    productId: ' gypsum ',
+    sku: ' bag ',
+    cartons: 1,
+    packPerBox: 20
+  }];
+
+  assert.deepEqual(
+    getProductsForDepot(products, [], stockInLogs, 'dhaka')[0].variants[0],
+    { ...products[0].variants[0], stock: 1, stockCartons: 1, damageStock: 0 }
+  );
+  assert.deepEqual(
+    getProductsForDepot(products, [], stockInLogs, DEFAULT_DEPOT_ID)[0].variants[0],
+    { ...products[0].variants[0], stock: 99, stockCartons: 7, damageStock: 0 }
+  );
+});
+
 test('Head Office stock access is limited to admin, general admin, and super admin roles', () => {
   assert.equal(canAccessHeadOfficeStock('Admin'), true);
   assert.equal(canAccessHeadOfficeStock('General Admin'), true);
