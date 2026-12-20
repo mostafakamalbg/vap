@@ -552,8 +552,8 @@ export default function OfficerDashboard() {
   ];
   const paymentSummaryCards = [
     {
-      label: 'মোট পেমেন্ট অর্জন',
-      value: formatMoney(financeSummary.totalPaymentAchievement),
+      label: 'মোট অফিস পেমেন্ট',
+      value: formatMoney(financeSummary.totalOfficePayment),
       detail: financeSummary.paymentAchievementExceedsExpense
         ? 'মোট খরচের চেয়ে বেশি'
         : 'মোট খরচের চেয়ে বেশি নয়',

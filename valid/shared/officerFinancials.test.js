@@ -30,7 +30,8 @@ test('officer summary deducts return invoices and classifies payment categories'
   assert.equal(summary.totalAmountDues, 6880);
   assert.equal(summary.totalSalesDues, -1380);
   assert.equal(summary.totalExpenses, 2500);
-  assert.equal(summary.totalPaymentAchievement, 1900);
+  assert.equal(summary.totalPaymentAchievement, 2500);
+  assert.equal(summary.totalOfficePayment, 1900);
   assert.equal(summary.totalExpense, 600);
   assert.equal(summary.paymentAchievementExceedsExpense, true);
   assert.equal(summary.salaryAndLcExpenses, 600);
@@ -176,7 +177,8 @@ test('session collection and expense percentages use each selected session net s
   assert.equal(firstSession.collectionPercentage, 20);
   assert.equal(firstSession.expensePercentage, 45);
   assert.equal(firstSession.salaryAndLcExpensePercentage, 15);
-  assert.equal(firstSession.totalPaymentAchievement, 60);
+  assert.equal(firstSession.totalPaymentAchievement, 90);
+  assert.equal(firstSession.totalOfficePayment, 60);
   assert.equal(firstSession.totalExpense, 30);
   assert.equal(firstSession.paymentAchievementExceedsExpense, true);
   assert.equal(firstSession.adjustedPaymentAmount, 60);
@@ -184,9 +186,47 @@ test('session collection and expense percentages use each selected session net s
   assert.equal(nextSession.expensePercentage, 30);
   assert.equal(nextSession.salaryAndLcExpensePercentage, 0);
   assert.equal(nextSession.totalPaymentAchievement, 30);
+  assert.equal(nextSession.totalOfficePayment, 30);
   assert.equal(nextSession.totalExpense, 0);
   assert.equal(nextSession.paymentAchievementExceedsExpense, true);
   assert.equal(nextSession.adjustedPaymentAmount, 30);
+});
+
+test('payment breakdown and office-payment summary use their specified totals', () => {
+  const summary = calculateOfficerFinancials({
+    payments: [
+      { paymentType: 'office_payment', amount: 20000 },
+      { paymentType: 'vehicle_rent', amount: 71010 },
+      { paymentType: 'salary', amount: 75510 },
+      { paymentType: 'lc_commission', amount: 0 }
+    ]
+  });
+
+  assert.equal(summary.totalPaymentAchievement, 166520);
+  assert.equal(summary.totalOfficePayment, 91010);
+  assert.equal(summary.totalExpense, 75510);
+});
+
+test('payment totals default missing and invalid amount fields to zero', () => {
+  const summary = calculateOfficerFinancials({
+    payments: [
+      { paymentType: 'office_payment', amount: null, totalAmount: undefined },
+      { paymentType: 'vehicle_rent', amount: undefined },
+      { paymentType: 'salary', amount: 'invalid' },
+      { paymentType: 'lc_commission', amount: null }
+    ]
+  });
+
+  assert.deepEqual(summary.paymentAndExpense, {
+    officePayment: 0,
+    fare: 0,
+    salary: 0,
+    lc: 0
+  });
+  assert.equal(summary.totalPaymentAchievement, 0);
+  assert.equal(summary.totalOfficePayment, 0);
+  assert.equal(summary.totalExpense, 0);
+  assert.equal(Number.isNaN(summary.totalReceivedAmount), false);
 });
 
 test('unknown payment categories are not silently counted as dealer collections', () => {
