@@ -563,7 +563,7 @@ export default function OfficerDashboard() {
   ));
 
   return (
-    <div className="officer-dashboard-print mx-auto max-w-7xl space-y-8 px-4 py-8">
+    <div className="officer-dashboard-print min-w-0 mx-auto max-w-7xl space-y-8 px-4 py-8">
       <header className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-700 p-6 text-white shadow-lg sm:p-8">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">{company.displayName}</p>

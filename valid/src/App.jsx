@@ -94,6 +94,15 @@ function AppContent() {
   const [stockInHistoryOnOpen, setStockInHistoryOnOpen] = useState(false);
   const [stockInHistoryRefreshError, setStockInHistoryRefreshError] = useState('');
   const isAuthPage = ['admin-login', 'officer-login', 'officer-register'].includes(activeTab);
+  const dashboardRole = isLogisticOfficerRole(currentUser?.role)
+    ? 'logistic'
+    : currentUser?.role === DEALER_ROLE
+      ? 'dealer'
+      : [OFFICER_ROLE, SO_ROLE].includes(currentUser?.role)
+        ? 'officer'
+        : [RSM_ROLE, ASM_ROLE].includes(currentUser?.role)
+          ? 'sales-manager'
+          : '';
   const showSaraLanding = !currentUser
     && authResolved
     && window.location.pathname === '/'
@@ -369,7 +378,11 @@ function AppContent() {
 
   return (
     <UiPreferencesProvider>
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+      <div
+        data-app="valid"
+        data-dashboard-role={dashboardRole || undefined}
+        className="dashboard-shell min-h-screen min-w-0 overflow-x-hidden flex flex-col bg-slate-50 text-slate-800"
+      >
         {!authResolved && !currentUser ? (
           <main className="flex flex-grow items-center justify-center px-4">
             <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">

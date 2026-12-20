@@ -61,7 +61,7 @@ export default function DealerLedgerPortal() {
   }, [ledger]);
 
   return (
-    <main className="mx-auto max-w-6xl space-y-5 px-4 py-8">
+    <main className="dealer-ledger-dashboard mx-auto min-w-0 max-w-6xl space-y-5 px-4 py-8">
       <header className="rounded-2xl bg-emerald-900 p-6 text-white shadow-lg">
         <p className="text-xs font-bold text-emerald-200">ডিলার অ্যাকাউন্ট</p>
         <h1 className="mt-1 text-2xl font-black">{ledger?.dealer?.shopName || 'আপনার লেজার'}</h1>
@@ -89,7 +89,7 @@ export default function DealerLedgerPortal() {
               <h2 className="font-black text-slate-900">আপনার বিক্রয় ও আদায় লেজার</h2>
               <p className="mt-1 text-xs text-slate-500">এই তালিকায় কেবল আপনার ডিলার অ্যাকাউন্টের রেকর্ড রয়েছে।</p>
             </div>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" aria-label="ডিলার লেনদেন তালিকা; মোবাইলে ডানে-বামে স্ক্রল করুন" tabIndex="0">
               <table className="w-full min-w-[640px] text-left text-sm">
                 <thead className="bg-slate-50 text-xs text-slate-600"><tr>
                   <th className="p-3">তারিখ</th><th className="p-3">বিবরণ</th><th className="p-3 text-right">ডেবিট</th><th className="p-3 text-right">ক্রেডিট / আদায়</th><th className="p-3 text-right">ব্যালেন্স</th>
@@ -97,11 +97,11 @@ export default function DealerLedgerPortal() {
                 <tbody className="divide-y divide-slate-100">
                   {summary.transactions.map((transaction) => (
                     <tr key={transaction.id}>
-                      <td className="p-3">{transaction.date ? toBnDate(transaction.date) : '—'}</td>
-                      <td className="p-3">{transaction.description} {transaction.reference ? `• ${transaction.reference}` : ''}</td>
-                      <td className="p-3 text-right">৳{toBnCurrency(transaction.debit)}</td>
-                      <td className="p-3 text-right">৳{toBnCurrency(transaction.credit)}</td>
-                      <td className="p-3 text-right font-bold">৳{toBnCurrency(transaction.balance)}</td>
+                      <td data-label="তারিখ" className="p-3">{transaction.date ? toBnDate(transaction.date) : '—'}</td>
+                      <td data-label="বিবরণ" className="p-3">{transaction.description} {transaction.reference ? `• ${transaction.reference}` : ''}</td>
+                      <td data-label="ডেবিট" className="p-3 text-right">৳{toBnCurrency(transaction.debit)}</td>
+                      <td data-label="ক্রেডিট / আদায়" className="p-3 text-right">৳{toBnCurrency(transaction.credit)}</td>
+                      <td data-label="ব্যালেন্স" className="p-3 text-right font-bold">৳{toBnCurrency(transaction.balance)}</td>
                     </tr>
                   ))}
                   {!summary.transactions.length && <tr><td colSpan="5" className="p-8 text-center text-slate-500">এখনো কোনো লেনদেন নেই।</td></tr>}

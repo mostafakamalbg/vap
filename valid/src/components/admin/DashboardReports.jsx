@@ -667,7 +667,7 @@ export default function DashboardReports({ onNavigate }) {
   };
 
   return (
-    <main className="report-print mx-auto max-w-[96rem] space-y-6 px-4 py-8">
+    <main className="report-print min-w-0 mx-auto max-w-[96rem] space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>

@@ -83,7 +83,7 @@ export default function LogisticDashboard({ onNavigate }) {
   const values = { ...kpis, pendingStockInCount };
 
   return (
-    <main className="mx-auto max-w-7xl space-y-6 px-4 py-8">
+    <main className="logistic-dashboard min-w-0 mx-auto max-w-7xl space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-950 to-emerald-800 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
