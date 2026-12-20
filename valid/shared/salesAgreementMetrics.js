@@ -46,7 +46,7 @@ export function getAgreementSessionRange(agreement) {
 
   const agreementDate = String(agreement?.date || '').slice(0, 10);
   return {
-    start: agreementDate >= startRange.start && agreementDate < startRange.end
+    start: /^\d{4}-\d{2}-\d{2}$/.test(agreementDate)
       ? agreementDate
       : startRange.start,
     end: endRange.end

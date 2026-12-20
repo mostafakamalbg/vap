@@ -26,6 +26,14 @@ test('agreement ranges support short codes and legacy Bengali labels', () => {
     end: '2028-01-01'
   });
   assert.deepEqual(getAgreementSessionRange({
+    date: '2026-10-01',
+    sessionStartCode: '2027-H1',
+    sessionEndCode: '2027-H2'
+  }), {
+    start: '2026-10-01',
+    end: '2028-01-01'
+  });
+  assert.deepEqual(getAgreementSessionRange({
     date: '2027-01-01',
     sessionStartCode: 'legacy-code',
     sessionStart: 'জানুয়ারি - জুন ২০২৭',
@@ -229,4 +237,34 @@ test('agreement metrics stay associated with each agreement when IDs collide', (
 
   assert.equal(metrics.get(first).sales, 100);
   assert.equal(metrics.get(second).sales, 200);
+});
+
+test('metrics include transactions from the agreement date before its start session', () => {
+  const agreement = {
+    dealerId: 'dealer-1',
+    date: '2026-10-01',
+    sessionStartCode: '2027-H1',
+    sessionEndCode: '2027-H2'
+  };
+  const invoices = [{
+    id: 'before-session-start',
+    dealerId: 'dealer-1',
+    date: '2026-11-15',
+    session: '2026-H2',
+    grandTotal: 1250
+  }];
+  const payments = [{
+    id: 'before-session-start-payment',
+    dealerId: 'dealer-1',
+    date: '2026-12-01',
+    session: '2026-H2',
+    amount: 500
+  }];
+
+  assert.deepEqual(getSalesAgreementMetrics(agreement, invoices, payments), {
+    sales: 1250,
+    collection: 500,
+    target: 0,
+    remaining: 0
+  });
 });
