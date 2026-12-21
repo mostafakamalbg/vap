@@ -125,7 +125,7 @@ export default function ProductCatalog({
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedCategory === cat.value
                   ? 'bg-emerald-700 text-white shadow'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  : 'border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
               {cat.label} ({language === 'bn' ? toBn(cat.count) : cat.count})
@@ -143,7 +143,7 @@ export default function ProductCatalog({
           >
             <div>
               <div className="flex justify-between items-start gap-2 mb-2">
-                <span className="bg-emerald-50 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                <span className="bg-emerald-50 text-emerald-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
                   {categories.find((category) => belongsToCategory(prod.category, category))?.label || prod.category}
                 </span>
                 <span className="text-slate-400 font-mono text-xs">#{idx + 1}</span>
@@ -162,10 +162,10 @@ export default function ProductCatalog({
                   {prod.variants.map((v) => (
                     <div
                       key={v.sku}
-                      className="bg-slate-50 border border-slate-200/80 rounded p-1.5 text-[11px] flex justify-between items-center"
+                      className="bg-slate-100 border border-slate-300 rounded p-1.5 text-[11px] flex justify-between items-center"
                     >
                       <span className="font-bold text-slate-800">{v.size}</span>
-                      <span className="text-slate-500 font-mono">× {formatBDNumber(v.packPerBox)} {t('catalog.units')}</span>
+                      <span className="text-slate-700 font-mono">× {formatBDNumber(v.packPerBox)} {t('catalog.units')}</span>
                     </div>
                   ))}
                 </div>
@@ -220,7 +220,7 @@ export default function ProductCatalog({
               <div>
                 <span className="text-[11px] font-bold text-emerald-700 uppercase">{activeModalProduct.category}</span>
                 <h3 className="text-xl font-black text-slate-900">{activeModalProduct.name}</h3>
-                <p className="text-xs text-slate-600 font-medium">{activeModalProduct.generic}</p>
+                <p className="text-xs text-slate-700 font-medium">{activeModalProduct.generic}</p>
               </div>
               <button
                 onClick={() => setActiveModalProduct(null)}

@@ -300,7 +300,7 @@ export default function Home({ onNavigate }) {
               <div className="pt-2">
                 <button
                   onClick={() => onNavigate('inventory')}
-                  className="w-full py-2.5 bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-bold rounded-lg text-xs transition text-center shadow"
+                  className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs transition text-center shadow"
                 >
                   ডিপো স্টক ও ইনভেন্টরি দেখুন →
                 </button>
@@ -386,7 +386,7 @@ export default function Home({ onNavigate }) {
                   <span className="bg-emerald-50 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
                     {prod.category}
                   </span>
-                  <span className="text-[11px] text-slate-400 font-mono">
+                  <span className="text-[11px] text-slate-700 font-mono">
                     {prod.variants.length} টি প্যাক সাইজ
                   </span>
                 </div>
@@ -404,7 +404,7 @@ export default function Home({ onNavigate }) {
                   {prod.variants.map((v) => (
                     <span
                       key={v.sku}
-                      className="bg-slate-50 border border-slate-200 text-slate-700 text-[11px] px-2 py-0.5 rounded font-medium"
+                      className="bg-slate-100 border border-slate-300 text-slate-700 text-[11px] px-2 py-0.5 rounded font-medium"
                     >
                       {v.size} × {v.packPerBox}
                     </span>
@@ -414,7 +414,7 @@ export default function Home({ onNavigate }) {
 
               <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] text-slate-400 uppercase">টিপি প্রারম্ভিক</span>
+                  <span className="text-[10px] text-slate-700 uppercase">টিপি প্রারম্ভিক</span>
                   <p className="text-sm font-black text-slate-800 font-mono">
                     ৳{prod.variants[0]?.tp} - ৳{prod.variants[prod.variants.length - 1]?.tp}
                   </p>
@@ -563,7 +563,7 @@ export default function Home({ onNavigate }) {
             <div className="pt-2">
               <a
                 href={`tel:${HOTLINE_NUMBER}`}
-                className="inline-flex items-center justify-center w-full bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-bold py-2.5 rounded-lg text-xs transition"
+                className="inline-flex items-center justify-center w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-lg text-xs transition"
               >
                 ডিলার হতে কল করুন: {toBn(HOTLINE_NUMBER)}
               </a>

@@ -101,6 +101,7 @@ button[class*="bg-green-700"] {
   border-color: transparent;
   background-color: var(--ui-emerald-hover);
   background-image: none;
+  color: #fff;
   box-shadow: 0 5px 14px rgba(5, 150, 105, 0.15);
 }
 
@@ -109,6 +110,7 @@ a[class*="bg-emerald-600"],
 a[class*="bg-green-700"] {
   background-color: var(--ui-emerald-hover);
   background-image: none;
+  color: #fff;
   box-shadow: 0 5px 14px rgba(5, 150, 105, 0.15);
 }
 
@@ -153,8 +155,10 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
 
   span[class*="rounded-full"][class*="bg-emerald-50"],
   span[class*="rounded-full"][class*="bg-green-50"] {
-    background-image: linear-gradient(120deg, #ecfdf5 0%, #eff6ff 100%);
-    color: #166534;
+    border: 1px solid #a7f3d0;
+    background-color: #ecfdf5;
+    background-image: none;
+    color: #064e3b;
   }
 }
 
@@ -203,10 +207,9 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
 }
 
 .sara-accent-heading {
-  background: linear-gradient(90deg, #047857 0%, #059669 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  background: none;
+  color: var(--ui-emerald-hover);
+  -webkit-text-fill-color: var(--ui-emerald-hover);
 }
 
 .sara-public-site {
@@ -296,7 +299,7 @@ html[data-theme="dark"] .hover\:bg-slate-100:hover {
 }
 
 html:not([data-theme="dark"]) .dashboard-shell main .text-slate-400 {
-  color: #475569;
+  color: var(--ui-text-secondary);
 }
 
 html:not([data-theme="dark"]) .dashboard-shell main .text-slate-500 {
