@@ -4,13 +4,20 @@ import { MonthlySalesCollection } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { normalizeMonthlySalesReport, validateMonthlySalesReport } from '../shared/salesReports.js';
 import { sessionPrimaryCondition } from '../shared/reportDateFilters.js';
-import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  isAdminRole,
+  isLogisticOfficerRole,
+  LOGISTIC_OFFICER_ROLE
+} from '../shared/roles.js';
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter } from '../shared/hierarchy.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -48,7 +55,9 @@ export default async function handler(req, res) {
     if (req.method === 'GET') {
       const filters = [];
       const scope = await resolveHierarchyScope(user);
-      const depotId = String(req.query?.depotId || DEFAULT_DEPOT_ID);
+      const depotId = isLogisticOfficerRole(user.role)
+        ? getLogisticOfficerDepotId(user)
+        : String(req.query?.depotId || DEFAULT_DEPOT_ID);
       if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
       if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
         return res.status(403).json({ error: 'হেড অফিস রিপোর্ট দেখার অনুমতি নেই।' });
@@ -91,7 +100,10 @@ export default async function handler(req, res) {
       if (!mongoose.isValidObjectId(id)) {
         return res.status(400).json({ error: 'সঠিক রিপোর্ট নির্বাচন করুন।' });
       }
-      const existing = await MonthlySalesCollection.findById(id).lean();
+      const existingFilter = isLogisticOfficerRole(user.role)
+        ? { $and: [{ _id: id }, getDepotRecordFilter(getLogisticOfficerDepotId(user))] }
+        : { _id: id };
+      const existing = await MonthlySalesCollection.findOne(existingFilter).lean();
       if (!existing) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
       if (
         resolveRecordDepotId(existing) === 'head-office'
@@ -99,7 +111,7 @@ export default async function handler(req, res) {
       ) {
         return res.status(403).json({ error: 'হেড অফিস রিপোর্ট মুছার অনুমতি নেই।' });
       }
-      const result = await MonthlySalesCollection.deleteOne({ _id: id });
+      const result = await MonthlySalesCollection.deleteOne(existingFilter);
       if (!result.deletedCount) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
       return res.status(200).json({ deleted: true });
     }
@@ -122,7 +134,15 @@ export default async function handler(req, res) {
     if (!mongoose.isValidObjectId(report?._id)) {
       return res.status(400).json({ error: 'সঠিক রিপোর্ট নির্বাচন করুন।' });
     }
-    const existing = await MonthlySalesCollection.findById(report._id).lean();
+    const existingFilter = isLogisticOfficerRole(user.role)
+      ? {
+        $and: [
+          { _id: report._id },
+          getDepotRecordFilter(getLogisticOfficerDepotId(user))
+        ]
+      }
+      : { _id: report._id };
+    const existing = await MonthlySalesCollection.findOne(existingFilter).lean();
     if (!existing) return res.status(404).json({ error: 'রিপোর্টটি পাওয়া যায়নি।' });
     if (resolveRecordDepotId(existing) !== normalized.depotId) {
       return res.status(409).json({ error: 'রিপোর্টের ডিপো পরিবর্তন করা যাবে না।' });
@@ -133,8 +153,8 @@ export default async function handler(req, res) {
     ) {
       return res.status(403).json({ error: 'হেড অফিস রিপোর্ট সম্পাদনার অনুমতি নেই।' });
     }
-    const saved = await MonthlySalesCollection.findByIdAndUpdate(
-      report._id,
+    const saved = await MonthlySalesCollection.findOneAndUpdate(
+      existingFilter,
       { $set: normalized },
       { new: true, runValidators: true }
     );

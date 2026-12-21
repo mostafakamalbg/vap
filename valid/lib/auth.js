@@ -15,11 +15,13 @@ import {
   SUPER_ADMIN_ROLE_ALIASES,
   isActiveUserStatus,
   isAdminRole,
+  isLogisticOfficerRole,
   matchesExpectedRole,
   normalizeAdminRole,
   normalizeRole,
   normalizeUserStatus
 } from '../shared/roles.js';
+import { getLogisticOfficerDepotId } from '../shared/depots.js';
 
 const scrypt = promisify(nodeScrypt);
 const SESSION_COOKIE = 'vap_session';
@@ -235,6 +237,26 @@ export async function normalizeUser(user) {
   return user;
 }
 
+function bindLogisticDepot(body, depotId) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return body;
+  const scoped = { ...body, depotId };
+  ['invoice', 'payment', 'entry', 'invoiceDuePayment'].forEach((field) => {
+    if (scoped[field] && typeof scoped[field] === 'object' && !Array.isArray(scoped[field])) {
+      scoped[field] = { ...scoped[field], depotId };
+    }
+  });
+  ['payments', 'items'].forEach((field) => {
+    if (Array.isArray(scoped[field])) {
+      scoped[field] = scoped[field].map((record) => (
+        record && typeof record === 'object' && !Array.isArray(record)
+          ? { ...record, depotId }
+          : record
+      ));
+    }
+  });
+  return scoped;
+}
+
 export async function authorize(req, res, allowedRoles) {
   try {
     const user = await getSessionUser(req);
@@ -245,6 +267,16 @@ export async function authorize(req, res, allowedRoles) {
     if (allowedRoles && !allowedRoles.some((role) => matchesExpectedRole(role, user.role))) {
       res.status(403).json({ error: 'এই কাজের অনুমতি নেই।' });
       return null;
+    }
+    if (isLogisticOfficerRole(user.role)) {
+      const depotId = getLogisticOfficerDepotId(user);
+      if (!depotId) {
+        res.status(403).json({ error: 'আপনার অ্যাকাউন্টে বৈধ সক্রিয় ডিপো নির্ধারিত নেই।' });
+        return null;
+      }
+      req.logisticDepotId = depotId;
+      req.query = { ...(req.query || {}), depotId };
+      req.body = bindLogisticDepot(req.body, depotId);
     }
     return user;
   } catch (error) {

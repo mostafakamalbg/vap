@@ -4,11 +4,17 @@ import { Dealer, DealerSalesTarget } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
 import { parseSessionDateRange, sessionsMatch } from '../shared/reportDateFilters.js';
 import { normalizeSessionText } from '../shared/sessions.js';
-import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  isAdminRole,
+  isLogisticOfficerRole,
+  LOGISTIC_OFFICER_ROLE
+} from '../shared/roles.js';
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
 import { normalizeDealerAssignment } from '../shared/codes.js';
+import { getDepotRecordFilter, getLogisticOfficerDepotId } from '../shared/depots.js';
 
 function isValidDate(value) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -34,7 +40,12 @@ export default async function handler(req, res) {
     try {
       const scope = await resolveHierarchyScope(user);
       let filter = {};
-      if (!scope.global) {
+      if (isLogisticOfficerRole(user.role)) {
+        const dealerIds = (await Dealer.find(
+          getDepotRecordFilter(getLogisticOfficerDepotId(user))
+        ).select('id').lean()).map((dealer) => dealer.id);
+        filter = { dealerId: { $in: dealerIds } };
+      } else if (!scope.global) {
         const dealers = await Dealer.find({}).select('id code shopName officerCode assignedOfficerCode assignedOfficerId officerId').lean();
         const codes = new Set([...scope.officerCodes]
           .map((code) => normalizeOfficerCode(code))
@@ -75,7 +86,15 @@ export default async function handler(req, res) {
   }
 
   try {
-    const dealer = await Dealer.findOne({ id: dealerId }).select('id code shopName').lean();
+    const dealerFilter = isLogisticOfficerRole(user.role)
+      ? {
+        $and: [
+          { id: dealerId },
+          getDepotRecordFilter(getLogisticOfficerDepotId(user))
+        ]
+      }
+      : { id: dealerId };
+    const dealer = await Dealer.findOne(dealerFilter).select('id code shopName').lean();
     if (!dealer) return res.status(404).json({ error: 'নির্বাচিত ডিলার পাওয়া যায়নি।' });
     const existingTargets = await DealerSalesTarget.find({ dealerId: dealer.id })
       .select('id session')

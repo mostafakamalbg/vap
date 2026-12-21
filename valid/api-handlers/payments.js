@@ -30,9 +30,17 @@ import {
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
+
+function withLogisticDepotFilter(filter, user, field = 'depotId') {
+  return isLogisticOfficerRole(user?.role)
+    ? { $and: [filter, getDepotRecordFilter(getLogisticOfficerDepotId(user), field)] }
+    : filter;
+}
 
 function exactFieldMatch(record, field) {
   return record[field] === undefined
@@ -85,7 +93,9 @@ function cashInvoiceLegacyUpdateFilter(record, invoice) {
 export async function postCashInvoiceDuePayment(input, user, transactionSession = null) {
   const invoiceId = String(input?.invoiceId || '').trim();
   const invoiceNumber = String(input?.invoiceNumber || '').trim();
-  const depotId = String(input?.depotId || '').trim();
+  const depotId = isLogisticOfficerRole(user?.role)
+    ? getLogisticOfficerDepotId(user)
+    : String(input?.depotId || '').trim();
   const officerId = String(input?.officerId || '').trim();
   const amount = Number(input?.amount);
   const paymentMethod = String(input?.paymentMethod || 'cash').trim();
@@ -107,15 +117,17 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
 
   let savedInvoice;
   const applyPayment = async (session) => {
-    let invoiceQuery = Invoice.findOne({ id: invoiceId });
+    let invoiceQuery = Invoice.findOne(
+      withLogisticDepotFilter({ id: invoiceId }, user)
+    );
     if (session) invoiceQuery = invoiceQuery.session(session);
     let invoice = await invoiceQuery.lean();
     let legacyRecord = null;
     if (!invoice) {
-      let legacyQuery = BusinessRecord.findOne({
+      let legacyQuery = BusinessRecord.findOne(withLogisticDepotFilter({
         type: 'invoices',
         $or: [{ recordId: invoiceId }, { 'data.id': invoiceId }]
-      }).select('_id recordId data');
+      }, user, 'data.depotId')).select('_id recordId data');
       if (session) legacyQuery = legacyQuery.session(session);
       legacyRecord = await legacyQuery.lean();
       invoice = legacyRecord?.data || null;
@@ -173,8 +185,12 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
       throw error;
     }
 
-    let dealerQuery = Dealer.findOne({ id: String(invoice.dealerId || '') }).lean();
-    if (session) dealerQuery = Dealer.findOne({ id: String(invoice.dealerId || '') }).session(session).lean();
+    let dealerQuery = Dealer.findOne(
+      withLogisticDepotFilter({ id: String(invoice.dealerId || '') }, user)
+    ).lean();
+    if (session) dealerQuery = Dealer.findOne(
+      withLogisticDepotFilter({ id: String(invoice.dealerId || '') }, user)
+    ).session(session).lean();
     const dealer = await dealerQuery;
     const cashInvoiceRow = toCashInvoiceRow(invoice, dealer || {});
     if (!cashInvoiceRow || cashInvoiceRow.officerId !== officerId) {
@@ -192,7 +208,9 @@ export async function postCashInvoiceDuePayment(input, user, transactionSession 
     }
 
     const invoicePaymentId = `PAY-INVOICE-${invoice.id}`;
-    let existingPaymentQuery = Payment.findOne({ id: invoicePaymentId }).select('id sourceInvoiceId');
+    let existingPaymentQuery = Payment.findOne(
+      withLogisticDepotFilter({ id: invoicePaymentId }, user)
+    ).select('id sourceInvoiceId');
     if (session) existingPaymentQuery = existingPaymentQuery.session(session);
     const existingPayment = await existingPaymentQuery.lean();
     if (existingPayment && existingPayment.sourceInvoiceId !== invoice.id) {
@@ -328,11 +346,13 @@ export default async function handler(req, res) {
     if (!id) return res.status(400).json({ error: 'মুছে ফেলার জন্য পেমেন্ট নির্বাচন করুন।' });
     const superAdmin = await hasSuperAdminAccess(user);
     if (isLogisticOfficerRole(user.role)) {
-      const current = await Payment.findOne({ id }).lean();
-      const legacy = current ? null : await BusinessRecord.findOne({
+      const current = await Payment.findOne(
+        withLogisticDepotFilter({ id }, user)
+      ).lean();
+      const legacy = current ? null : await BusinessRecord.findOne(withLogisticDepotFilter({
         type: 'payments',
         $or: [{ recordId: id }, { 'data.id': id }]
-      }).select('recordId data updatedAt').lean();
+      }, user, 'data.depotId')).select('recordId data updatedAt').lean();
       const existing = current || legacy?.data;
       if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
       if (resolveRecordDepotId(existing) === 'head-office'
@@ -387,11 +407,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'পেমেন্টের পরিমাণ সঠিকভাবে দিন।' });
     }
     try {
-      const currentPayment = await Payment.findOne({ id }).lean();
-      const legacyRecord = currentPayment ? null : await BusinessRecord.findOne({
+      const currentPayment = await Payment.findOne(
+        withLogisticDepotFilter({ id }, user)
+      ).lean();
+      const legacyRecord = currentPayment ? null : await BusinessRecord.findOne(withLogisticDepotFilter({
         type: 'payments',
         $or: [{ recordId: id }, { 'data.id': id }]
-      }).select('recordId data updatedAt').lean();
+      }, user, 'data.depotId')).select('recordId data updatedAt').lean();
       const existing = currentPayment || legacyRecord?.data;
       const originalUpdatedAt = currentPayment?.updatedAt || legacyRecord?.updatedAt || null;
       if (!existing) return res.status(404).json({ error: 'পেমেন্ট পাওয়া যায়নি।' });
@@ -435,7 +457,9 @@ export default async function handler(req, res) {
       if (existing.sourceInvoiceId) {
         let savedPayment;
         await withTransactionFallback(async (session) => {
-          const invoiceQuery = Invoice.findOne({ id: existing.sourceInvoiceId });
+          const invoiceQuery = Invoice.findOne(
+            withLogisticDepotFilter({ id: existing.sourceInvoiceId }, user)
+          );
           if (session) invoiceQuery.session(session);
           const invoice = await invoiceQuery.lean();
           if (!invoice) {
@@ -444,7 +468,7 @@ export default async function handler(req, res) {
             throw error;
           }
           const updatedInvoice = await Invoice.findOneAndUpdate(
-            { id: invoice.id },
+            withLogisticDepotFilter({ id: invoice.id }, user),
             {
               $set: {
                 date: proposed.date,
@@ -461,14 +485,14 @@ export default async function handler(req, res) {
             throw error;
           }
           await syncInvoicePayment(updatedInvoice, session);
-          const paymentQuery = Payment.findOne({ id });
+          const paymentQuery = Payment.findOne(withLogisticDepotFilter({ id }, user));
           if (session) paymentQuery.session(session);
           savedPayment = await paymentQuery.lean();
           if (!savedPayment) {
-            const legacyQuery = BusinessRecord.findOne({
+            const legacyQuery = BusinessRecord.findOne(withLogisticDepotFilter({
               type: 'payments',
               $or: [{ recordId: id }, { 'data.id': id }]
-            });
+            }, user, 'data.depotId'));
             if (session) legacyQuery.session(session);
             savedPayment = (await legacyQuery.lean())?.data;
           }
@@ -480,7 +504,7 @@ export default async function handler(req, res) {
       let saved;
       await withTransactionFallback(async (session) => {
         if (currentPayment) {
-          const filter = { id };
+          const filter = withLogisticDepotFilter({ id }, user);
           if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
           let updateQuery = Payment.findOneAndUpdate(
             filter,
@@ -499,17 +523,20 @@ export default async function handler(req, res) {
             throw error;
           }
           await BusinessRecord.updateMany(
-            {
+            withLogisticDepotFilter({
               type: 'payments',
               $or: [{ recordId: id }, { 'data.id': id }]
-            },
+            }, user, 'data.depotId'),
             { $set: { data: saved } },
             transactionOptions(session)
           );
           return;
         }
 
-        const filter = { type: 'payments', recordId: legacyRecord.recordId };
+        const filter = withLogisticDepotFilter({
+          type: 'payments',
+          recordId: legacyRecord.recordId
+        }, user, 'data.depotId');
         if (originalUpdatedAt) filter.updatedAt = originalUpdatedAt;
         let legacyQuery = BusinessRecord.findOneAndUpdate(
           filter,
@@ -581,7 +608,10 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'পেমেন্টের আইডি পুনরাবৃত্তি হয়েছে।' });
     }
     const dealerIds = [...new Set(values.map(({ dealerId }) => dealerId))];
-    const dealers = await Dealer.find({ id: { $in: dealerIds } }).select('id shopName').lean();
+    const dealers = await Dealer.find(withLogisticDepotFilter(
+      { id: { $in: dealerIds } },
+      user
+    )).select('id shopName').lean();
     if (dealers.length !== dealerIds.length) {
       return res.status(400).json({ error: 'নির্বাচিত ডিলার ডেটাবেজে পাওয়া যায়নি।' });
     }
@@ -590,7 +620,10 @@ export default async function handler(req, res) {
       payment.dealerName = dealerNames.get(payment.dealerId) || payment.dealerName;
     });
 
-    const existing = await Payment.find({ id: { $in: values.map(({ id }) => id) } }).lean();
+    const existing = await Payment.find(withLogisticDepotFilter(
+      { id: { $in: values.map(({ id }) => id) } },
+      user
+    )).lean();
     const existingById = new Map(existing.map((payment) => [payment.id, payment]));
     const conflicts = values.filter((payment) => {
       const saved = existingById.get(payment.id);

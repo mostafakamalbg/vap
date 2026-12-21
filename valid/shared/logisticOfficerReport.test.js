@@ -102,7 +102,8 @@ test('assigned logistic depot never falls back to the selectable/default depot',
     selectedDepotId: 'rangpur'
   }), 'dhaka');
   assert.equal(getAssignedLogisticDepotId({ selectedDepotId: 'rangpur' }), '');
-  assert.equal(getAssignedLogisticDepotId({ depotIds: ['rangpur'] }), 'rangpur');
+  assert.equal(getAssignedLogisticDepotId({ depotIds: ['rangpur'] }), '');
+  assert.equal(getAssignedLogisticDepotId({ depot: { id: 'rangpur' } }), '');
 });
 
 test('logistic report totals and targets are scoped to assigned depot', () => {

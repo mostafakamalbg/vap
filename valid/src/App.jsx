@@ -52,6 +52,19 @@ function getStoredActiveTab(user) {
   try {
     const key = `vap_active_tab_${window.location.hostname}_${user?.id || ''}`;
     const stored = window.sessionStorage.getItem(key);
+    if (isLogisticOfficerRole(user?.role)) {
+      const allowedTabs = [
+        'logistic-dashboard',
+        'admin-access',
+        'inventory',
+        'invoice-list',
+        'new-invoice',
+        'dealer-ledger',
+        'damage-returns',
+        'cash-dashboard'
+      ];
+      return allowedTabs.includes(stored) ? stored : getLandingTab(user);
+    }
     return stored && !['admin-login', 'officer-login', 'officer-register', 'create-company', 'portal-admin'].includes(stored)
       ? stored
       : getLandingTab(user);

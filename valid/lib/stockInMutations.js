@@ -11,6 +11,7 @@ import {
   calculateStockInRevisionDeltas
 } from '../shared/stockInRevisions.js';
 import { normalizeProductDisplayNames } from '../shared/productNames.js';
+import { getDepotRecordFilter } from '../shared/depots.js';
 
 function fail(statusCode, message) {
   const error = new Error(message);
@@ -25,11 +26,14 @@ function recordData(record) {
   };
 }
 
-export async function loadStockInChallan(id, session) {
-  const anchorQuery = BusinessRecord.findOne({
+export async function loadStockInChallan(id, session, depotId = '') {
+  const anchorMatch = {
     type: 'stockInLogs',
     $or: [{ recordId: id }, { 'data.id': id }]
-  }).select('recordId data updatedAt');
+  };
+  const anchorQuery = BusinessRecord.findOne(depotId
+    ? { $and: [anchorMatch, getDepotRecordFilter(depotId, 'data.depotId')] }
+    : anchorMatch).select('recordId data updatedAt');
   if (session) anchorQuery.session(session);
   const anchor = await anchorQuery.lean();
   if (!anchor) return null;
@@ -37,7 +41,10 @@ export async function loadStockInChallan(id, session) {
   const dateFilter = anchor.data?.date == null
     ? { 'data.date': { $exists: false } }
     : { 'data.date': anchor.data.date };
-  const groupQuery = BusinessRecord.find({ type: 'stockInLogs', ...dateFilter })
+  const groupMatch = { type: 'stockInLogs', ...dateFilter };
+  const groupQuery = BusinessRecord.find(depotId
+    ? { $and: [groupMatch, getDepotRecordFilter(depotId, 'data.depotId')] }
+    : groupMatch)
     .select('recordId data updatedAt')
     .sort({ createdAt: 1, recordId: 1 });
   if (session) groupQuery.session(session);

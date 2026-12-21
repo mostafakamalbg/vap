@@ -27,6 +27,7 @@ import {
   isLogisticOfficerRole,
   isSuperAdminRole
 } from '../shared/roles.js';
+import { getDepotRecordFilter } from '../shared/depots.js';
 
 function fail(statusCode, message) {
   const error = new Error(message);
@@ -327,13 +328,38 @@ export default async function handler(req, res) {
           && !await hasSuperAdminAccess(user)) {
           return res.status(403).json({ error: 'এই অনুমোদন সারাংশ দেখার অনুমতি নেই।' });
         }
-        const pendingStockInCount = await BusinessRecord.countDocuments({
+        const pendingFilter = {
           type: 'approvalRequests',
           'data.requestType': { $in: ['stock_in_update', 'stock_in_delete'] },
           'data.status': {
             $in: ['pending_super_admin_approval', 'processing_super_admin_approval']
           }
-        });
+        };
+        if (isLogisticOfficerRole(user.role)) {
+          pendingFilter.$and = [{
+            $or: [
+              {
+                $and: [
+                  { 'data.requestType': 'stock_in_update' },
+                  getDepotRecordFilter(
+                    req.logisticDepotId,
+                    'data.proposed.entries.depotId'
+                  )
+                ]
+              },
+              {
+                $and: [
+                  { 'data.requestType': 'stock_in_delete' },
+                  getDepotRecordFilter(
+                    req.logisticDepotId,
+                    'data.original.data.depotId'
+                  )
+                ]
+              }
+            ]
+          }];
+        }
+        const pendingStockInCount = await BusinessRecord.countDocuments(pendingFilter);
         return res.status(200).json({ pendingStockInCount });
       }
 

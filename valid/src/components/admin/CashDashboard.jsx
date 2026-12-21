@@ -19,7 +19,7 @@ import {
   HEAD_OFFICE_DEPOT_ID,
   isValidDepotId
 } from '../../../shared/depots';
-import { isDataWriterRole } from '../../../shared/roles';
+import { isDataWriterRole, isLogisticOfficerRole } from '../../../shared/roles';
 import { roundCurrency } from '../../../shared/invoiceTotals';
 import { getChallanCounts } from '../../../shared/salesChallans';
 
@@ -41,6 +41,7 @@ export default function CashDashboard() {
   const { sessions: catalogSessions } = useSessionCatalog();
   const company = getCompanyBranding(currentUser);
   const canViewHeadOffice = canAccessHeadOfficeStock(currentUser?.role);
+  const isLogistic = isLogisticOfficerRole(currentUser?.role);
   const canPostCashDue = isDataWriterRole(currentUser?.role);
   const initialDepotId = canViewHeadOffice && isValidDepotId(selectedDepotId)
     ? selectedDepotId
@@ -312,16 +313,18 @@ export default function CashDashboard() {
             <span className="mt-1 block rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">সকল সেশন</span>
           )}
         </label>
-        <label className="text-xs font-bold text-slate-600">
-          ডিপো
-          <select
-            value={depotId}
-            onChange={(event) => setDepotId(event.target.value)}
-            className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-          >
-            {depots.map((depot) => <option key={depot.id} value={depot.id}>{depot.name}</option>)}
-          </select>
-        </label>
+        {!isLogistic && (
+          <label className="text-xs font-bold text-slate-600">
+            ডিপো
+            <select
+              value={depotId}
+              onChange={(event) => setDepotId(event.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+            >
+              {depots.map((depot) => <option key={depot.id} value={depot.id}>{depot.name}</option>)}
+            </select>
+          </label>
+        )}
         <label className="text-xs font-bold text-slate-600">
           পণ্য
           <select

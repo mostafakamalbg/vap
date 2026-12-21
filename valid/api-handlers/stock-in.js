@@ -9,7 +9,8 @@ import { getInvoiceSessionForDate } from '../shared/sessions.js';
 import {
   ADMIN_ROLES,
   LOGISTIC_OFFICER_ROLE,
-  isGeneralAdminRole
+  isGeneralAdminRole,
+  isLogisticOfficerRole
 } from '../shared/roles.js';
 import { createApprovalRequest } from '../lib/approvalRequests.js';
 import {
@@ -25,6 +26,7 @@ import { getStockInRevisionChanges } from '../shared/stockInRevisions.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getLogisticOfficerDepotId,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -215,6 +217,9 @@ export default async function handler(req, res) {
   }
   const user = await authorize(req, res, [...ADMIN_ROLES, LOGISTIC_OFFICER_ROLE]);
   if (!user) return;
+  const logisticDepotId = isLogisticOfficerRole(user.role)
+    ? getLogisticOfficerDepotId(user)
+    : '';
   if (isGeneralAdminRole(user.role) && ['PATCH', 'DELETE'].includes(req.method)) {
     return res.status(403).json({ error: 'জেনারেল অ্যাডমিন সরাসরি স্টক-ইন সম্পাদনা বা মুছতে পারবেন না।' });
   }
@@ -248,7 +253,7 @@ export default async function handler(req, res) {
       if (!directAccess && !await verifyCurrentPassword(req.body?.password)) {
         return res.status(401).json({ error: 'সঠিক অ্যাডমিন পাসওয়ার্ড দিন।' });
       }
-      const loaded = await loadStockInChallan(id);
+      const loaded = await loadStockInChallan(id, null, logisticDepotId);
       if (!loaded) return res.status(404).json({ error: 'স্টক-ইন চালান পাওয়া যায়নি।' });
       if (
         resolveRecordDepotId(loaded.anchor.data) === 'head-office'
@@ -313,7 +318,7 @@ export default async function handler(req, res) {
       if (directAccess) {
         let savedEntries = [];
         await withTransactionFallback(async (session) => {
-          const current = await loadStockInChallan(id, session);
+          const current = await loadStockInChallan(id, session, logisticDepotId);
           if (!current || current.anchor.data?.deletedAt) {
             const error = new Error('স্টক-ইন চালানটি আর সক্রিয় নেই।');
             error.statusCode = 409;
@@ -378,7 +383,7 @@ export default async function handler(req, res) {
       if (!directAccess && !await verifyCurrentPassword(req.body?.password)) {
         return res.status(401).json({ error: 'সঠিক অ্যাডমিন পাসওয়ার্ড দিন।' });
       }
-      const loaded = await loadStockInChallan(id);
+      const loaded = await loadStockInChallan(id, null, logisticDepotId);
       if (!loaded) return res.status(404).json({ error: 'স্টক-ইন চালান পাওয়া যায়নি।' });
       if (
         resolveRecordDepotId(loaded.anchor.data) === 'head-office'
@@ -407,7 +412,7 @@ export default async function handler(req, res) {
       assertStockInSnapshot(loaded.records, originalEntries);
       if (directAccess) {
         await withTransactionFallback(async (session) => {
-          const current = await loadStockInChallan(id, session);
+          const current = await loadStockInChallan(id, session, logisticDepotId);
           if (!current || current.anchor.data?.deletedAt) {
             const error = new Error('স্টক-ইন চালানটি আর সক্রিয় নেই।');
             error.statusCode = 409;

@@ -8,6 +8,8 @@ import {
   canAccessHeadOfficeStock,
   getActiveDepot,
   getActiveDepots,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   getGypsumStockBalances,
   getProductsForDepot,
   resolveRecordDepotId
@@ -24,6 +26,35 @@ test('legacy records without a depot remain mapped to Rangpur without changing e
   assert.equal(resolveRecordDepotId({}), DEFAULT_DEPOT_ID);
   assert.equal(resolveRecordDepotId({ depotId: null }), DEFAULT_DEPOT_ID);
   assert.equal(resolveRecordDepotId({ depotId: 'dhaka' }), 'dhaka');
+});
+
+test('logistic depot scope trusts only the authenticated profile depot and fails closed', () => {
+  assert.equal(getLogisticOfficerDepotId({
+    role: 'logistic_officer',
+    depotId: 'dhaka',
+    depotIds: ['rangpur']
+  }), 'dhaka');
+  assert.equal(getLogisticOfficerDepotId({
+    role: 'logistic_officer',
+    depotIds: ['rangpur']
+  }), '');
+  assert.equal(getLogisticOfficerDepotId({
+    role: 'logistic_officer',
+    depotId: HEAD_OFFICE_DEPOT_ID
+  }), '');
+  assert.equal(getLogisticOfficerDepotId({ role: 'Admin', depotId: 'dhaka' }), '');
+});
+
+test('depot filters include only legacy Rangpur records for the Rangpur scope', () => {
+  assert.deepEqual(getDepotRecordFilter(DEFAULT_DEPOT_ID, 'data.depotId'), {
+    $or: [
+      { 'data.depotId': DEFAULT_DEPOT_ID },
+      { 'data.depotId': { $exists: false } },
+      { 'data.depotId': null },
+      { 'data.depotId': '' }
+    ]
+  });
+  assert.deepEqual(getDepotRecordFilter('dhaka'), { depotId: 'dhaka' });
 });
 
 test('legacy global stock stays in Rangpur and Head Office and other depots start empty', () => {

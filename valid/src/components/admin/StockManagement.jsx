@@ -14,7 +14,7 @@ import {
   Trash2
 } from 'lucide-react';
 import { useAgro } from '../../context/AgroContext';
-import { LOGISTIC_OFFICER_ROLE, isAdminRole } from '../../../shared/roles';
+import { LOGISTIC_OFFICER_ROLE, isAdminRole, isLogisticOfficerRole } from '../../../shared/roles';
 import {
   getInventoryStockQuantity,
   getInventoryStockSummary,
@@ -145,6 +145,7 @@ export default function StockManagement({
   } = useCompanySettings(currentUser?.companyId || 'valid-agro');
   const canManageProducts = isAdminRole(currentUser?.role)
     || currentUser?.role === LOGISTIC_OFFICER_ROLE;
+  const isLogistic = isLogisticOfficerRole(currentUser?.role);
   const canReceiveStock = (canManageProducts || currentUser?.role === LOGISTIC_OFFICER_ROLE)
     && (selectedDepotId !== HEAD_OFFICE_DEPOT_ID || canAccessHeadOfficeStock(currentUser?.role));
   const visibleDepots = depots.filter((depot) => (
@@ -626,18 +627,20 @@ export default function StockManagement({
 
         {/* Action Buttons to Switch Mode */}
         <div className="flex flex-wrap items-center gap-2">
-          <label className="text-xs font-bold text-slate-600">
-            ডিপো
-            <select
-              value={selectedDepotId}
-              onChange={(event) => selectDepot(event.target.value)}
-              className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-            >
-              {visibleDepots.map((depot) => (
-                <option key={depot.id} value={depot.id}>{depot.name}</option>
-              ))}
-            </select>
-          </label>
+          {!isLogistic && (
+            <label className="text-xs font-bold text-slate-600">
+              ডিপো
+              <select
+                value={selectedDepotId}
+                onChange={(event) => selectDepot(event.target.value)}
+                className="ml-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+              >
+                {visibleDepots.map((depot) => (
+                  <option key={depot.id} value={depot.id}>{depot.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
 
           <button
             onClick={() => setActiveTab('inventory')}

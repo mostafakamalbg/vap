@@ -41,6 +41,7 @@ import {
   HIERARCHY_ROLE_VALUES,
   LOGISTIC_OFFICER_ROLE,
   LOGISTIC_OFFICER_ROLE_ALIASES,
+  isLogisticOfficerRole,
   normalizeRole,
   RSM_ROLE
 } from '../shared/roles.js';
@@ -66,6 +67,8 @@ import {
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   isValidDepotId
 } from '../shared/depots.js';
 import {
@@ -866,7 +869,9 @@ export default async function handler(req, res) {
   if (!user) return;
 
   const requestedPeriod = String(req.query?.period || 'all');
-  const depotId = String(req.query?.depotId || DEFAULT_DEPOT_ID);
+  const depotId = isLogisticOfficerRole(user.role)
+    ? getLogisticOfficerDepotId(user)
+    : String(req.query?.depotId || DEFAULT_DEPOT_ID);
   if (!isValidDepotId(depotId)) return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
   if (depotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
     return res.status(403).json({ error: 'হেড অফিস রিপোর্ট দেখার অনুমতি নেই।' });
@@ -887,7 +892,10 @@ export default async function handler(req, res) {
     const scope = await resolveHierarchyScope(user);
     const dealerSource = await settleReportSources([[
       'dealerRecords',
-      Dealer.find(scope.global ? {} : buildDealerOwnerFilter(scope))
+      Dealer.find(combineMatches(
+        scope.global ? {} : buildDealerOwnerFilter(scope),
+        isLogisticOfficerRole(user.role) ? getDepotRecordFilter(depotId) : {}
+      ))
         .select('id code shopName phone mobile officerId assignedOfficerId officerCode assignedOfficerCode officerName assignedOfficerName salesOfficerId officerUserId soId soCode asmId asmCode rsmId rsmCode openingDue lastSessionDue previousDue previousDueDate previousDueSession previousDueOfficerId previousDueHistory')
         .lean()
     ]]);
@@ -985,13 +993,14 @@ export default async function handler(req, res) {
       ))
       : scope.users;
     const userRosterQuery = scope.global
-      ? User.find({
+      ? User.find(combineMatches({
           $or: [
             { role: { $regex: HIERARCHY_ROLE_REGEX } },
             { role: { $in: [LOGISTIC_OFFICER_ROLE, ...LOGISTIC_OFFICER_ROLE_ALIASES] } }
           ],
           status: { $regex: ACTIVE_USER_STATUS_REGEX }
-        }).select('_id id userId name role officerId officerCode phone territory asmId rsmId depotId assignedDepotId primaryDepotId logisticDepotId depotIds depot').lean()
+        }, isLogisticOfficerRole(user.role) ? getDepotRecordFilter(depotId) : {}))
+        .select('_id id userId name role officerId officerCode phone territory asmId rsmId depotId assignedDepotId primaryDepotId logisticDepotId depotIds depot').lean()
       : Promise.resolve(scope.users);
     const periodMatch = period === 'all'
       ? reportOwnerMatch
@@ -1152,7 +1161,10 @@ export default async function handler(req, res) {
     const roster = mergeOfficerRecords([
       ...officerRecords,
       ...salesOfficerRecords,
-      ...activityRoster,
+      ...activityRoster.map((officer) => ({
+        ...officer,
+        ...(isLogisticOfficerRole(user.role) ? { depotId } : {})
+      })),
       ...userRoster.map((entry) => ({
         id: String(entry.officerId || entry.id || entry.userId || entry._id || ''),
         userId: String(entry.userId || entry._id || entry.id || ''),
@@ -1178,7 +1190,19 @@ export default async function handler(req, res) {
     const filteredRoster = roster
       .filter((officer) => !isRemovedOfficerRosterEntry(officer))
       .filter((officer) => (
-      matchesOfficerScope({
+      (!isLogisticOfficerRole(user.role) || (
+        !isLogisticOfficerRole(officer.role || officer.designation)
+        && [
+          officer.depotId,
+          officer.assignedDepotId,
+          officer.primaryDepotId,
+          officer.logisticDepotId,
+          ...(Array.isArray(officer.depotIds) ? officer.depotIds : []),
+          typeof officer.depot === 'string' ? officer.depot : officer.depot?.id,
+          officer.depot?.depotId
+        ].some((value) => String(value || '').trim() === depotId)
+      ))
+      && matchesOfficerScope({
         officerId: officer.id || officer.officerId,
         officerCode: officer.code || officer.officerCode,
         officerName: officer.name || officer.officerName

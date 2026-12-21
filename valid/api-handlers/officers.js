@@ -10,6 +10,7 @@ import {
   HIERARCHY_ROLE_REGEX,
   HIERARCHY_ROLE_VALUES,
   isAdminRole,
+  isLogisticOfficerRole,
   LOGISTIC_OFFICER_ROLE,
   normalizeRole
 } from '../shared/roles.js';
@@ -18,6 +19,7 @@ import { matchesOfficerScope } from '../shared/hierarchy.js';
 import { mergeOfficerRecords, isRemovedOfficerRosterEntry } from '../shared/officerIdentity.js';
 import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { getOfficerSalesTarget } from '../shared/officerSalesTargets.js';
+import { getLogisticOfficerDepotId } from '../shared/depots.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -86,8 +88,23 @@ export default async function handler(req, res) {
         ...officer,
         annualSalesTarget: getOfficerSalesTarget(officer, 'ALL')
       }));
-    if (isAdminRole(user.role) || user.role === LOGISTIC_OFFICER_ROLE) {
+    if (isAdminRole(user.role)) {
       return res.status(200).json(officers);
+    }
+    if (isLogisticOfficerRole(user.role)) {
+      const depotId = getLogisticOfficerDepotId(user);
+      return res.status(200).json(officers.filter((officer) => (
+        !isLogisticOfficerRole(officer.role || officer.designation)
+        && [
+          officer.depotId,
+          officer.assignedDepotId,
+          officer.primaryDepotId,
+          officer.logisticDepotId,
+          ...(Array.isArray(officer.depotIds) ? officer.depotIds : []),
+          typeof officer.depot === 'string' ? officer.depot : officer.depot?.id,
+          officer.depot?.depotId
+        ].some((value) => String(value || '').trim() === depotId)
+      )));
     }
     const scope = await resolveHierarchyScope(user);
     return res.status(200).json(officers.filter((officer) => matchesOfficerScope({

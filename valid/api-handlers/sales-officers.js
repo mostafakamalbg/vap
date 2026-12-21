@@ -15,7 +15,12 @@ import {
   parseSessionDateRange
 } from '../shared/reportDateFilters.js';
 import { normalizeSessionText } from '../shared/sessions.js';
-import { ADMIN_ROLES, isAdminRole, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  isAdminRole,
+  isLogisticOfficerRole,
+  LOGISTIC_OFFICER_ROLE
+} from '../shared/roles.js';
 import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
 import { buildOfficerOwnerFilter, matchesOfficerScope } from '../shared/hierarchy.js';
@@ -27,6 +32,7 @@ import {
 import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
 import { LEGACY_PAYMENT_RECORD_TYPES } from '../shared/paymentMethods.js';
 import { getOfficerPreviousDueTotal } from '../shared/officerLedger.js';
+import { getDepotRecordFilter, getLogisticOfficerDepotId } from '../shared/depots.js';
 
 const numericFields = [
   'salesTargetJulyDec2026',
@@ -175,6 +181,9 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === 'GET') {
+      const logisticDepotId = isLogisticOfficerRole(user.role)
+        ? getLogisticOfficerDepotId(user)
+        : '';
       const session = String(req.query?.sessionCode ?? req.query?.session ?? 'ALL');
       const month = String(req.query?.month || 'ALL');
       const date = String(req.query?.date || 'ALL');
@@ -195,6 +204,11 @@ export default async function handler(req, res) {
 
       const scope = await resolveHierarchyScope(user);
       const ownerFilter = buildOfficerOwnerFilter(scope);
+      const depotScopedFilter = (filter, field = 'depotId') => (
+        logisticDepotId
+          ? { $and: [filter, getDepotRecordFilter(logisticDepotId, field)] }
+          : filter
+      );
       const withPeriodFilters = (filter, conditions) => (
         conditions.length ? { $and: [filter, ...conditions] } : filter
       );
@@ -205,11 +219,13 @@ export default async function handler(req, res) {
         SalesOfficer.find(ownerFilter)
           .sort({ slNo: 1 }).lean(),
         getOfficerDirectoryRecords(),
-        Dealer.find({}).lean(),
-        Invoice.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
-        Payment.find(withPeriodFilters(ownerFilter, periodFilters)).lean(),
-        BusinessRecord.find(withPeriodFilters(
+        Dealer.find(logisticDepotId ? getDepotRecordFilter(logisticDepotId) : {}).lean(),
+        Invoice.find(withPeriodFilters(depotScopedFilter(ownerFilter), periodFilters)).lean(),
+        Payment.find(withPeriodFilters(depotScopedFilter(ownerFilter), periodFilters)).lean(),
+        BusinessRecord.find(withPeriodFilters(depotScopedFilter(
           { type: { $in: LEGACY_PAYMENT_RECORD_TYPES } },
+          'data.depotId'
+        ),
           legacyPeriodFilters
         ))
           .select('data')
@@ -259,7 +275,19 @@ export default async function handler(req, res) {
           || record.rsmCode
           || record.code,
         officerName: record.assignedOfficerName || record.officerName || record.name
-      }, scope));
+      }, scope))
+        .filter((record) => !logisticDepotId || (
+          !isLogisticOfficerRole(record.role || record.designation)
+          && [
+            record.depotId,
+            record.assignedDepotId,
+            record.primaryDepotId,
+            record.logisticDepotId,
+            ...(Array.isArray(record.depotIds) ? record.depotIds : []),
+            typeof record.depot === 'string' ? record.depot : record.depot?.id,
+            record.depot?.depotId
+          ].some((value) => String(value || '').trim() === logisticDepotId)
+        ));
 
       return summaries.map((record, index) => {
         const matchesOfficer = (entry) => officerRecordsMatch({
@@ -314,6 +342,9 @@ export default async function handler(req, res) {
       });
     }
 
+    if (isLogisticOfficerRole(user.role)) {
+      return res.status(403).json({ error: 'অফিসার টার্গেট বা সারাংশ পরিবর্তনের অনুমতি নেই।' });
+    }
     if (!isAdminRole(user.role) && user.role !== LOGISTIC_OFFICER_ROLE) {
       return res.status(403).json({ error: 'টার্গেট পরিবর্তনের অনুমতি নেই।' });
     }

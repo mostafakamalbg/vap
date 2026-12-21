@@ -12,11 +12,13 @@ import { getCashInvoiceDue, isCashInvoice } from '../shared/cashInvoiceDue.js';
 import {
   ADMIN_ROLES,
   HIERARCHY_ROLE_VALUES,
-  LOGISTIC_OFFICER_ROLE
+  LOGISTIC_OFFICER_ROLE,
+  isLogisticOfficerRole
 } from '../shared/roles.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getLogisticOfficerDepotId,
   isValidDepotId
 } from '../shared/depots.js';
 import {
@@ -221,7 +223,9 @@ export default async function handler(req, res) {
   );
   if (!periodRange) return res.status(400).json({ error: 'রিপোর্টের সময়সীমা সঠিক নয়।' });
 
-  const depotId = String(req.query?.depotId || DEFAULT_DEPOT_ID);
+  const depotId = isLogisticOfficerRole(user.role)
+    ? getLogisticOfficerDepotId(user)
+    : String(req.query?.depotId || DEFAULT_DEPOT_ID);
   if (!isValidDepotId(depotId)) {
     return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
   }
@@ -269,7 +273,8 @@ export default async function handler(req, res) {
     const dealerMatch = invoiceDealerIds.length
       ? combineMatches(
         { id: { $in: invoiceDealerIds } },
-        scope.global ? {} : buildOfficerOwnerFilter(scope)
+        scope.global ? {} : buildOfficerOwnerFilter(scope),
+        isLogisticOfficerRole(user.role) ? depotMatch(depotId) : {}
       )
       : { _id: null };
     const dealerProfiles = invoiceDealerIds.length

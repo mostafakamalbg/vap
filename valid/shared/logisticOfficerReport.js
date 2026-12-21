@@ -75,22 +75,10 @@ function isAssignedToDepot(record, depotId) {
 }
 
 export function getAssignedLogisticDepotId(user) {
-  const preferred = [
-    user?.depotId,
-    user?.assignedDepotId,
-    user?.primaryDepotId,
-    user?.logisticDepotId,
-    user?.depot && typeof user.depot === 'object' ? user.depot.id : user?.depot,
-    user?.depot && typeof user.depot === 'object' ? user.depot.depotId : ''
-  ].map((value) => String(value || '').trim());
-  const directDepot = preferred.find((value) => (
-    value && value !== HEAD_OFFICE_DEPOT_ID && isValidDepotId(value)
-  ));
-  if (directDepot) return directDepot;
-
-  const assignedDepots = [...new Set(depotAssignmentValues(user)
-    .filter((value) => value !== HEAD_OFFICE_DEPOT_ID && isValidDepotId(value)))];
-  return assignedDepots.length === 1 ? assignedDepots[0] : '';
+  const depotId = String(user?.depotId || '').trim();
+  return depotId !== HEAD_OFFICE_DEPOT_ID && isValidDepotId(depotId)
+    ? depotId
+    : '';
 }
 
 function officerIdentity(record, includeRecordId = true) {

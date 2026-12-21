@@ -6,9 +6,15 @@ import { getDealersWithOfficerCodes } from '../lib/dealerAssignments.js';
 import { normalizeDealerAssignment, normalizeOfficerCode } from '../shared/codes.js';
 import { getSessionCode, normalizeSessionText } from '../shared/sessions.js';
 import { parseSessionDateRange, sessionsMatch } from '../shared/reportDateFilters.js';
-import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE, isAdminRole } from '../shared/roles.js';
-import { HIERARCHY_ROLE_VALUES } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  HIERARCHY_ROLE_VALUES,
+  LOGISTIC_OFFICER_ROLE,
+  isAdminRole,
+  isLogisticOfficerRole
+} from '../shared/roles.js';
 import { resolveHierarchyScope } from '../lib/hierarchy.js';
+import { getDepotRecordFilter, getLogisticOfficerDepotId, resolveRecordDepotId } from '../shared/depots.js';
 
 export default async function handler(req, res) {
   if (!['GET', 'POST', 'PATCH'].includes(req.method)) {
@@ -25,8 +31,18 @@ export default async function handler(req, res) {
   }
   if (req.method === 'GET') {
     try {
-      const { officers, dealers } = await getDealersWithOfficerCodes();
+      const depotId = isLogisticOfficerRole(user.role)
+        ? getLogisticOfficerDepotId(user)
+        : '';
+      const { officers, dealers } = await getDealersWithOfficerCodes(
+        depotId ? getDepotRecordFilter(depotId) : {}
+      );
       if (isAdminRole(user.role)) return res.status(200).json(dealers);
+      if (isLogisticOfficerRole(user.role)) {
+        return res.status(200).json(dealers.filter((dealer) => (
+          resolveRecordDepotId(dealer) === depotId
+        )));
+      }
       const scope = await resolveHierarchyScope(user);
       const codes = new Set([...scope.officerCodes]
         .map((code) => normalizeOfficerCode(code))
@@ -105,9 +121,29 @@ export default async function handler(req, res) {
 
   if (req.method === 'POST') {
     try {
-      const { officers } = await getDealersWithOfficerCodes();
-      const dealer = normalizeDealerAssignment(req.body, officers);
+      const depotId = isLogisticOfficerRole(user.role)
+        ? getLogisticOfficerDepotId(user)
+        : '';
+      const { officers } = await getDealersWithOfficerCodes(
+        depotId ? getDepotRecordFilter(depotId) : {}
+      );
+      const depotOfficers = isLogisticOfficerRole(user.role)
+        ? officers.filter((officer) => [
+          officer.depotId,
+          officer.assignedDepotId,
+          officer.primaryDepotId,
+          officer.logisticDepotId,
+          ...(Array.isArray(officer.depotIds) ? officer.depotIds : [])
+        ].some((value) => String(value || '').trim() === depotId))
+        : officers;
+      const dealer = normalizeDealerAssignment(req.body, depotOfficers);
+      if (depotId) dealer.depotId = depotId;
       delete dealer._id;
+      if (depotId && await Dealer.findOne(
+        { id: String(req.body.id || ''), ...getDepotRecordFilter(depotId) }
+      ).select('id').lean()) {
+        return res.status(409).json({ error: 'নতুন ডিলারের আইডি ইতোমধ্যে ব্যবহৃত হয়েছে।' });
+      }
       const newDealer = await Dealer.findOneAndUpdate(
         { id: req.body.id },
         {
@@ -123,6 +159,9 @@ export default async function handler(req, res) {
       return res.status(201).json(newDealer);
     } catch (error) {
       console.error('Dealer save failed:', error);
+      if (error?.code === 11000) {
+        return res.status(409).json({ error: 'নতুন ডিলারের আইডি ইতোমধ্যে ব্যবহৃত হয়েছে।' });
+      }
       return res.status(500).json({ error: 'ডিলার সংরক্ষণ করা যায়নি।' });
     }
   }

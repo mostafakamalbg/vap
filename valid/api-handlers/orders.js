@@ -14,6 +14,7 @@ import {
   ASM_ROLE,
   LOGISTIC_OFFICER_ROLE,
   OFFICER_ROLE,
+  isLogisticOfficerRole,
   SO_ROLE,
   isSalesOfficerRole
 } from '../shared/roles.js';
@@ -24,6 +25,8 @@ import { sortProductsByCode, sortProductItemsByInventory } from '../shared/produ
 import {
   DEFAULT_DEPOT_ID,
   getDepotCode,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -99,8 +102,8 @@ export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
       const scope = await resolveHierarchyScope(user);
-      const filter = user.role === LOGISTIC_OFFICER_ROLE
-        ? {}
+      const filter = isLogisticOfficerRole(user.role)
+        ? getDepotRecordFilter(getLogisticOfficerDepotId(user))
         : buildOfficerOwnerFilter(scope);
       const [orders, products] = await Promise.all([
         Order.find(filter).sort({ createdAt: -1 }).lean(),
@@ -169,10 +172,18 @@ export default async function handler(req, res) {
     let createdInvoice;
     try {
       await session.withTransaction(async () => {
-        const pendingOrder = await Order.findOne({
+        const pendingOrderFilter = {
           id: orderId,
           status: { $in: ['pending', 'pending_approval'] }
-        }).session(session);
+        };
+        const pendingOrder = await Order.findOne(isLogisticOfficerRole(user.role)
+          ? {
+            $and: [
+              pendingOrderFilter,
+              getDepotRecordFilter(getLogisticOfficerDepotId(user))
+            ]
+          }
+          : pendingOrderFilter).session(session);
         if (!pendingOrder) {
           const error = new Error('Pending order not found.');
           error.statusCode = 404;

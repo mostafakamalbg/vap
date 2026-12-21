@@ -1,7 +1,11 @@
 import { getInvoiceStockChanges } from './invoiceStock.js';
 import { STOCK_RECONCILIATION_START_DATE } from './stockReconciliation.js';
 import { getPackageQuantityUnit, isGypsumProduct } from './quantityUnits.js';
-import { isSuperAdminRole, normalizeRole } from './roles.js';
+import {
+  isLogisticOfficerRole,
+  isSuperAdminRole,
+  normalizeRole
+} from './roles.js';
 
 export const DEFAULT_DEPOT_ID = 'rangpur';
 export const HEAD_OFFICE_DEPOT_ID = 'head-office';
@@ -47,6 +51,27 @@ export function getDepotCode(depotId) {
 
 export function isValidDepotId(depotId) {
   return DEPOT_IDS.has(String(depotId || '').trim());
+}
+
+export function getLogisticOfficerDepotId(user) {
+  if (!isLogisticOfficerRole(user?.role)) return '';
+  const depotId = String(user?.depotId || '').trim();
+  return isValidDepotId(depotId) && depotId !== HEAD_OFFICE_DEPOT_ID
+    ? depotId
+    : '';
+}
+
+export function getDepotRecordFilter(depotId, field = 'depotId') {
+  if (!isValidDepotId(depotId)) return { _id: null };
+  if (depotId !== DEFAULT_DEPOT_ID) return { [field]: depotId };
+  return {
+    $or: [
+      { [field]: depotId },
+      { [field]: { $exists: false } },
+      { [field]: null },
+      { [field]: '' }
+    ]
+  };
 }
 
 export function resolveRecordDepotId(record) {

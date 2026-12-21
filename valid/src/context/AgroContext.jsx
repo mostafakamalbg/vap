@@ -28,6 +28,7 @@ import {
   DEPOTS,
   applyGypsumStockBalances,
   getProductsForDepot,
+  getLogisticOfficerDepotId,
   HEAD_OFFICE_DEPOT_ID,
   isValidDepotId,
   resolveRecordDepotId
@@ -49,6 +50,7 @@ import {
   isAdminRole,
   isDataWriterRole,
   isGeneralAdminRole,
+  isLogisticOfficerRole,
   LOGISTIC_OFFICER_ROLE,
   SUPER_ADMIN_ROLE
 } from '../../shared/roles';
@@ -270,11 +272,18 @@ export function AgroProvider({ children }) {
   const [salesAgreements, setSalesAgreements] = useState(() => {
     return normalizeBusinessRecords('salesAgreements', readStoredArray('vap_sales_agreements_v1', []));
   });
-  const activeDepotId = selectedDepotId === HEAD_OFFICE_DEPOT_ID
-    && !canAccessHeadOfficeStock(currentUser?.role)
-    ? DEFAULT_DEPOT_ID
-    : selectedDepotId;
+  const isLockedLogisticOfficer = isLogisticOfficerRole(currentUser?.role);
+  const assignedLogisticDepotId = getLogisticOfficerDepotId(currentUser);
+  const activeDepotId = isLockedLogisticOfficer
+    ? assignedLogisticDepotId
+    : selectedDepotId === HEAD_OFFICE_DEPOT_ID
+      && !canAccessHeadOfficeStock(currentUser?.role)
+      ? DEFAULT_DEPOT_ID
+      : selectedDepotId;
   const productsForSelectedDepot = useMemo(() => {
+    if (isLockedLogisticOfficer) {
+      return cloudReady && isValidDepotId(activeDepotId) ? products : [];
+    }
     const locallyScopedProducts = getProductsForDepot(products, invoices, stockInLogs, activeDepotId);
     const companyId = currentUser?.companyId || legacyCompanyId;
     if (gypsumStockBalanceKey !== `${companyId}:${activeDepotId}`) return locallyScopedProducts;
@@ -284,6 +293,8 @@ export function AgroProvider({ children }) {
     invoices,
     stockInLogs,
     activeDepotId,
+    isLockedLogisticOfficer,
+    cloudReady,
     currentUser,
     gypsumStockBalances,
     gypsumStockBalanceKey
@@ -300,12 +311,38 @@ export function AgroProvider({ children }) {
     () => stockInLogs.filter((record) => resolveRecordDepotId(record) === activeDepotId),
     [stockInLogs, activeDepotId]
   );
+  const depotDamageLogs = useMemo(
+    () => damageLogs.filter((record) => resolveRecordDepotId(record) === activeDepotId),
+    [damageLogs, activeDepotId]
+  );
+  const depotDealers = useMemo(
+    () => dealers.filter((record) => resolveRecordDepotId(record) === activeDepotId),
+    [dealers, activeDepotId]
+  );
+  const depotOfficers = useMemo(
+    () => officers.filter((record) => (
+      !isLogisticOfficerRole(record.role || record.designation)
+      && [
+        record.depotId,
+        record.assignedDepotId,
+        record.primaryDepotId,
+        record.logisticDepotId,
+        ...(Array.isArray(record.depotIds) ? record.depotIds : []),
+        typeof record.depot === 'string' ? record.depot : record.depot?.id,
+        record.depot?.depotId
+      ].some((value) => String(value || '').trim() === activeDepotId)
+    )),
+    [officers, activeDepotId]
+  );
   const selectDepot = (depotId) => {
     if (!isValidDepotId(depotId)) throw new Error('সঠিক ডিপো নির্বাচন করুন।');
+    if (isLockedLogisticOfficer && depotId !== assignedLogisticDepotId) {
+      throw new Error('আপনার নির্ধারিত ডিপো পরিবর্তন করার অনুমতি নেই।');
+    }
     if (depotId === HEAD_OFFICE_DEPOT_ID && !canAccessHeadOfficeStock(currentUser?.role)) {
       throw new Error('হেড অফিস স্টক দেখার অনুমতি নেই।');
     }
-    setSelectedDepotId(depotId);
+    if (!isLockedLogisticOfficer) setSelectedDepotId(depotId);
   };
   const localRecordsRef = useRef({
     products,
@@ -1642,16 +1679,16 @@ export function AgroProvider({ children }) {
     <AgroContext.Provider
       value={{
         products: productsForSelectedDepot,
-        allProducts: products,
-        officers,
-        dealers,
-        invoices,
+        allProducts: isLockedLogisticOfficer ? productsForSelectedDepot : products,
+        officers: isLockedLogisticOfficer ? depotOfficers : officers,
+        dealers: isLockedLogisticOfficer ? depotDealers : dealers,
+        invoices: isLockedLogisticOfficer ? depotInvoices : invoices,
         depotInvoices,
         depotPayments,
         depotStockInLogs,
-        stockInLogs,
-        damageLogs,
-        payments,
+        stockInLogs: isLockedLogisticOfficer ? depotStockInLogs : stockInLogs,
+        damageLogs: isLockedLogisticOfficer ? depotDamageLogs : damageLogs,
+        payments: isLockedLogisticOfficer ? depotPayments : payments,
         salesAgreements,
         allProductVariants,
         createInvoice,

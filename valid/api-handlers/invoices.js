@@ -39,6 +39,8 @@ import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
   getDepotCode,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   isValidDepotId,
   resolveRecordDepotId
 } from '../shared/depots.js';
@@ -189,6 +191,28 @@ export function invoiceValues(body) {
       damageReturnSeqNumber: Number(body.damageReturnSeqNumber) || 0
     } : {})
   };
+}
+
+function withLogisticDepotFilter(filter, user) {
+  return isLogisticOfficerRole(user?.role)
+    ? { $and: [filter, getDepotRecordFilter(getLogisticOfficerDepotId(user))] }
+    : filter;
+}
+
+function isOfficerInLogisticDepot(record, user) {
+  if (!isLogisticOfficerRole(user.role)) return true;
+  if (isLogisticOfficerRole(record.role || record.designation)) return false;
+  const depotId = getLogisticOfficerDepotId(user);
+  const assignedDepotIds = [
+    record.depotId,
+    record.assignedDepotId,
+    record.primaryDepotId,
+    record.logisticDepotId,
+    ...(Array.isArray(record.depotIds) ? record.depotIds : []),
+    typeof record.depot === 'string' ? record.depot : record.depot?.id,
+    record.depot?.depotId
+  ];
+  return assignedDepotIds.some((value) => String(value || '').trim() === depotId);
 }
 
 function getInvoicePaymentValues(invoice, paymentDetails = {}) {
@@ -423,7 +447,7 @@ export default async function handler(req, res) {
       }
       const superAdmin = await hasSuperAdminAccess(user);
       if (isLogisticOfficerRole(user.role)) {
-        const invoice = await Invoice.findOne({ id: invoiceId }).lean();
+        const invoice = await Invoice.findOne(withLogisticDepotFilter({ id: invoiceId }, user)).lean();
         if (!invoice) return res.status(404).json({ error: 'ইনভয়েস পাওয়া যায়নি।' });
         if (resolveRecordDepotId(invoice) === 'head-office'
           && !canAccessHeadOfficeStock(user.role)) {
@@ -520,13 +544,16 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'হেড অফিসে ইনভয়েস সংরক্ষণের অনুমতি নেই।' });
     }
 
-    const dealer = input.dealerId ? await Dealer.findOne({ id: String(input.dealerId) }).lean() : null;
+    const dealer = input.dealerId
+      ? await Dealer.findOne(withLogisticDepotFilter({ id: String(input.dealerId) }, user)).lean()
+      : null;
     if (input.dealerId && !dealer) {
       return res.status(400).json({ error: 'নির্বাচিত ডিলার ডেটাবেজে পাওয়া যায়নি।' });
     }
     const officerRecord = input.officerId
       ? (await getOfficerDirectoryRecords()).find((record) => (
         String(record.id || record.officerId || '') === String(input.officerId)
+        && isOfficerInLogisticDepot(record, user)
       ))
       : null;
     if (input.officerId && !officerRecord) {
@@ -547,20 +574,34 @@ export default async function handler(req, res) {
     });
     if (['regular', 'dealer_return'].includes(values.invoiceType) && dealer) {
       const [dealerInvoices, dealerPayments, legacyInvoices, legacyPayments] = await Promise.all([
-        Invoice.find({ dealerId: dealer.id }).lean(),
-        Payment.find({ dealerId: dealer.id }).lean(),
+        Invoice.find(withLogisticDepotFilter({ dealerId: dealer.id }, user)).lean(),
+        Payment.find(withLogisticDepotFilter({ dealerId: dealer.id }, user)).lean(),
         BusinessRecord.find({
-          type: 'invoices',
-          $or: [
-            { 'data.dealerId': dealer.id },
-            ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+          $and: [
+            {
+              type: 'invoices',
+              $or: [
+                { 'data.dealerId': dealer.id },
+                ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+              ]
+            },
+            ...(isLogisticOfficerRole(user.role)
+              ? [getDepotRecordFilter(getLogisticOfficerDepotId(user), 'data.depotId')]
+              : [])
           ]
         }).select('data').lean(),
         BusinessRecord.find({
-          type: 'payments',
-          $or: [
-            { 'data.dealerId': dealer.id },
-            ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+          $and: [
+            {
+              type: 'payments',
+              $or: [
+                { 'data.dealerId': dealer.id },
+                ...(dealer.code ? [{ 'data.dealerCode': dealer.code }] : [])
+              ]
+            },
+            ...(isLogisticOfficerRole(user.role)
+              ? [getDepotRecordFilter(getLogisticOfficerDepotId(user), 'data.depotId')]
+              : [])
           ]
         }).select('data').lean()
       ]);
@@ -609,7 +650,9 @@ export default async function handler(req, res) {
     values.items = sortInvoiceItems(values.items, productCatalog);
     values.returnAdjustments = sortInvoiceItems(values.returnAdjustments, productCatalog);
     if (req.method === 'PATCH' && !await hasSuperAdminAccess(user)) {
-      const existingInvoice = await Invoice.findOne({ id: values.id }).lean();
+      const existingInvoice = await Invoice.findOne(
+        withLogisticDepotFilter({ id: values.id }, user)
+      ).lean();
       if (!existingInvoice) return res.status(404).json({ error: 'ইনভয়েস পাওয়া যায়নি।' });
       if (resolveRecordDepotId(existingInvoice) !== values.depotId) {
         return res.status(409).json({ error: 'ইনভয়েসের ডিপো পরিবর্তন করা যাবে না।' });
@@ -675,7 +718,9 @@ export default async function handler(req, res) {
 
     let invoice;
     await withTransactionFallback(async (session) => {
-      let existingQuery = Invoice.findOne({ id: values.id });
+      let existingQuery = Invoice.findOne(
+        withLogisticDepotFilter({ id: values.id }, user)
+      );
       if (session) existingQuery = existingQuery.session(session);
       const existingInvoice = await existingQuery.lean();
       if (!existingInvoice) {
@@ -703,7 +748,7 @@ export default async function handler(req, res) {
       }
       await applyInvoiceStockChanges(existingInvoice, values, session);
       invoice = await Invoice.findOneAndUpdate(
-        { id: values.id },
+        withLogisticDepotFilter({ id: values.id }, user),
         { $set: values },
         { ...transactionOptions(session), new: true, runValidators: true }
       ).lean();

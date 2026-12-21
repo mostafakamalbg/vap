@@ -21,6 +21,8 @@ import { useAgro } from '../context/AgroContext';
 import { UI_THEMES, useUiPreferences } from '../context/UiPreferencesContext';
 import PwaInstallTrigger from './PwaInstallTrigger';
 import { getCompanyBranding } from '../../shared/companyBranding';
+import { DEPOTS } from '../../shared/depots';
+import { getAssignedLogisticDepotId } from '../../shared/logisticOfficerReport';
 import {
   DEALER_ROLE,
   ASM_ROLE,
@@ -38,6 +40,11 @@ export default function Navbar({ activeTab, setActiveTab }) {
   const { currentUser, logout, exportBackup, tenantBranding } = useAgro();
   const { theme, setTheme, language, setLanguage, t } = useUiPreferences();
   const company = getCompanyBranding(currentUser || tenantBranding);
+  const logisticDepotId = isLogisticOfficerRole(currentUser?.role)
+    ? getAssignedLogisticDepotId(currentUser)
+    : '';
+  const logisticDepotName = DEPOTS.find((depot) => depot.id === logisticDepotId)?.name
+    || 'ডিপো নির্ধারিত নয়';
 
   const publicItems = !currentUser
     ? []
@@ -137,6 +144,11 @@ export default function Navbar({ activeTab, setActiveTab }) {
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            {isLogisticOfficerRole(currentUser?.role) && (
+              <span className="rounded-full border border-emerald-300/50 bg-emerald-800 px-3 py-1 font-bold text-white">
+                সক্রিয় ডিপো: {logisticDepotName}
+              </span>
+            )}
             <PwaInstallTrigger variant="header" isDefaultCompany={company.isDefaultCompany} />
             <a
               href={`tel:${company.hotline}`}

@@ -1,10 +1,12 @@
 import dbConnect from '../lib/mongodb.js';
 import { Product } from '../lib/models.js';
 import { authorize } from '../lib/auth.js';
+import { getLogisticDepotProducts } from '../lib/depotStock.js';
 import {
   ADMIN_ROLES,
   DEALER_ROLE,
   LOGISTIC_OFFICER_ROLE,
+  isLogisticOfficerRole,
   OFFICER_ROLE
 } from '../shared/roles.js';
 import { sortProductsByCode } from '../shared/productSorting.js';
@@ -14,19 +16,23 @@ export default async function handler(req, res) {
     return res.status(405).json({ message: 'Method Not Allowed' });
   }
   if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
+  let user;
   if (req.method === 'POST') {
-    if (!await authorize(req, res, [...ADMIN_ROLES, LOGISTIC_OFFICER_ROLE])) return;
-  } else if (!await authorize(req, res, [
-    ...ADMIN_ROLES,
-    OFFICER_ROLE,
-    LOGISTIC_OFFICER_ROLE,
-    DEALER_ROLE
-  ])) {
-    return;
+    user = await authorize(req, res, ADMIN_ROLES);
+  } else {
+    user = await authorize(req, res, [
+      ...ADMIN_ROLES,
+      OFFICER_ROLE,
+      LOGISTIC_OFFICER_ROLE,
+      DEALER_ROLE
+    ]);
   }
+  if (!user) return;
   if (req.method === 'GET') {
     try {
-      const products = await Product.find({}).lean();
+      const products = isLogisticOfficerRole(user.role)
+        ? await getLogisticDepotProducts(user)
+        : await Product.find({}).lean();
       return res.status(200).json(sortProductsByCode(products));
     } catch (error) {
       console.error('Product lookup failed:', error);

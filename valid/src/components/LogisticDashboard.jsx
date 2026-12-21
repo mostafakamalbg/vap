@@ -17,7 +17,7 @@ import {
   getLogisticsDepotSummary,
   getLogisticsKpis
 } from '../../shared/logisticsKpis';
-import { DEPOTS, getProductsForDepot, isValidDepotId, resolveRecordDepotId } from '../../shared/depots';
+import { DEPOTS, isValidDepotId, resolveRecordDepotId } from '../../shared/depots';
 import { getAssignedLogisticDepotId, getLogisticOfficerReport } from '../../shared/logisticOfficerReport';
 import { getInvoiceSessionForDate, INVOICE_SESSIONS } from '../../shared/sessions';
 import { useAgro } from '../context/AgroContext';
@@ -66,7 +66,6 @@ function ReportMetricCard({ label, value, icon: Icon, detail }) {
 export default function LogisticDashboard({ onNavigate }) {
   const {
     products: scopedProducts,
-    allProducts,
     currentUser,
     officers,
     invoices: allInvoices,
@@ -84,15 +83,10 @@ export default function LogisticDashboard({ onNavigate }) {
   const safePayments = Array.isArray(allPayments) ? allPayments : [];
   const safeStockInLogs = Array.isArray(allStockInLogs) ? allStockInLogs : [];
   const assignedProducts = useMemo(() => (
-    isValidDepotId(assignedDepotId)
-      ? getProductsForDepot(
-          Array.isArray(allProducts) ? allProducts : scopedProducts,
-          safeInvoices,
-          safeStockInLogs,
-          assignedDepotId
-        )
+    isValidDepotId(assignedDepotId) && Array.isArray(scopedProducts)
+      ? scopedProducts
       : []
-  ), [allProducts, assignedDepotId, safeInvoices, safeStockInLogs, scopedProducts]);
+  ), [assignedDepotId, scopedProducts]);
   const depotStockInLogs = useMemo(() => (
     assignedDepotId
       ? safeStockInLogs.filter((entry) => resolveRecordDepotId(entry) === assignedDepotId)
@@ -207,6 +201,9 @@ export default function LogisticDashboard({ onNavigate }) {
           <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">লজিস্টিক অপারেশন ড্যাশবোর্ড</h1>
           <p className="mt-1 text-sm text-emerald-100">নির্ধারিত ডিপোর লাইভ স্টক, চালান ও আর্থিক প্রতিবেদন</p>
+          <span className="mt-3 inline-flex rounded-full border border-emerald-300/40 bg-emerald-950/40 px-3 py-1 text-sm font-bold text-emerald-100">
+            সক্রিয় ডিপো: {depotName}
+          </span>
         </div>
         <button
           type="button"

@@ -35,6 +35,7 @@ import {
   isRemovedOfficerRosterEntry,
 } from '../shared/officerIdentity.js';
 import { getOfficerDirectoryRecords } from '../lib/officerDirectory.js';
+import { getLogisticDepotProducts } from '../lib/depotStock.js';
 import { roundCurrency } from '../shared/invoiceTotals.js';
 import { getInvoiceSessionForDate, normalizeSessionText } from '../shared/sessions.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
@@ -55,6 +56,8 @@ import { sortProductsByCode } from '../shared/productSorting.js';
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getDepotRecordFilter,
+  getLogisticOfficerDepotId,
   getGypsumStockBalances,
   isValidDepotId,
   resolveRecordDepotId
@@ -129,29 +132,23 @@ export default async function handler(req, res) {
     const Model = databaseModels[type];
     if (req.method === 'GET') {
       const scope = await resolveHierarchyScope(user);
-      let requestedDepotId = '';
+      let requestedDepotId = isLogisticOfficerRole(user.role)
+        ? getLogisticOfficerDepotId(user)
+        : '';
       if (req.query?.depotId != null) {
-        requestedDepotId = String(req.query.depotId);
-        if (!isValidDepotId(requestedDepotId)) {
+        const queryDepotId = String(req.query.depotId);
+        if (!isValidDepotId(queryDepotId)) {
           return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
         }
-        if (requestedDepotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
+        if (queryDepotId === 'head-office' && !canAccessHeadOfficeStock(user.role)) {
           return res.status(403).json({ error: 'হেড অফিসের রেকর্ড দেখার অনুমতি নেই।' });
         }
+        if (!isLogisticOfficerRole(user.role)) requestedDepotId = queryDepotId;
       } else if (!canAccessHeadOfficeStock(user.role)) {
-        requestedDepotId = DEFAULT_DEPOT_ID;
+        requestedDepotId ||= DEFAULT_DEPOT_ID;
       }
       const depotFilter = requestedDepotId
-        ? requestedDepotId === DEFAULT_DEPOT_ID
-          ? {
-            $or: [
-              { depotId: requestedDepotId },
-              { depotId: { $exists: false } },
-              { depotId: null },
-              { depotId: '' }
-            ]
-          }
-          : { depotId: requestedDepotId }
+        ? getDepotRecordFilter(requestedDepotId)
         : null;
       if (type === 'gypsumStockBalances') {
         const depotId = requestedDepotId || DEFAULT_DEPOT_ID;
@@ -176,9 +173,15 @@ export default async function handler(req, res) {
         );
       }
       if (type === 'dealers') {
-        const { officers, dealers } = await getDealersWithOfficerCodes();
+        const { officers, dealers } = await getDealersWithOfficerCodes(
+          isLogisticOfficerRole(user.role) ? depotFilter : {}
+        );
         if (isAdminRole(user.role)) return res.status(200).json(dealers);
-        if (user.role === LOGISTIC_OFFICER_ROLE) return res.status(200).json(dealers);
+        if (isLogisticOfficerRole(user.role)) {
+          return res.status(200).json(dealers.filter((dealer) => (
+            resolveRecordDepotId(dealer) === requestedDepotId
+          )));
+        }
         const codes = new Set([...scope.officerCodes].map((code) => normalizeOfficerCode(code)).filter(Boolean));
         const ids = scope.officerIds;
         const visible = dealers.filter((dealer) => (
@@ -201,7 +204,20 @@ export default async function handler(req, res) {
         return res.status(200).json(visible);
       }
       if (type === 'officers') {
-        return res.status(200).json(await getOfficerDirectoryRecords());
+        const records = await getOfficerDirectoryRecords();
+        if (!isLogisticOfficerRole(user.role)) return res.status(200).json(records);
+        const assignedToDepot = (record) => [
+          record?.depotId,
+          record?.assignedDepotId,
+          record?.primaryDepotId,
+          record?.logisticDepotId,
+          ...(Array.isArray(record?.depotIds) ? record.depotIds : []),
+          typeof record?.depot === 'string' ? record.depot : record?.depot?.id,
+          record?.depot?.depotId
+        ].some((value) => String(value || '').trim() === requestedDepotId);
+        return res.status(200).json(records.filter((record) => (
+          assignedToDepot(record) && !isLogisticOfficerRole(record.role || record.designation)
+        )));
       }
       if (type === 'payments') {
         const conditions = [];
@@ -228,7 +244,14 @@ export default async function handler(req, res) {
         const filter = conditions.length > 1 ? { $and: conditions } : conditions[0] || {};
         const [typed, legacyRecords] = await Promise.all([
           Payment.find(filter).sort({ date: -1 }).lean(),
-          BusinessRecord.find({ type: { $in: LEGACY_PAYMENT_RECORD_TYPES } })
+          BusinessRecord.find(requestedDepotId
+            ? {
+              $and: [
+                { type: { $in: LEGACY_PAYMENT_RECORD_TYPES } },
+                getDepotRecordFilter(requestedDepotId, 'data.depotId')
+              ]
+            }
+            : { type: { $in: LEGACY_PAYMENT_RECORD_TYPES } })
             .select('data')
             .lean()
         ]);
@@ -275,7 +298,9 @@ export default async function handler(req, res) {
         const query = Model.find(filter);
         if (type === 'invoices') query.sort({ createdAt: -1 });
         if (type === 'products') query.sort({ id: 1 });
-        const records = await query.lean();
+        const records = type === 'products' && isLogisticOfficerRole(user.role)
+          ? await getLogisticDepotProducts(user)
+          : await query.lean();
         return res.status(200).json(type === 'products'
           ? sortProductsByCode(records)
           : type === 'invoices'

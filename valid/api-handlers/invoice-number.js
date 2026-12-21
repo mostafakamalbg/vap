@@ -7,9 +7,14 @@ import {
 import {
   canAccessHeadOfficeStock,
   DEFAULT_DEPOT_ID,
+  getLogisticOfficerDepotId,
   isValidDepotId
 } from '../shared/depots.js';
-import { ADMIN_ROLES, LOGISTIC_OFFICER_ROLE } from '../shared/roles.js';
+import {
+  ADMIN_ROLES,
+  isLogisticOfficerRole,
+  LOGISTIC_OFFICER_ROLE
+} from '../shared/roles.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -19,9 +24,11 @@ export default async function handler(req, res) {
   if (!user) return;
 
   const requestedDepotId = req.body?.depotId;
-  const depotId = requestedDepotId == null || String(requestedDepotId).trim() === ''
-    ? DEFAULT_DEPOT_ID
-    : String(requestedDepotId).trim();
+  const depotId = isLogisticOfficerRole(user.role)
+    ? getLogisticOfficerDepotId(user)
+    : requestedDepotId == null || String(requestedDepotId).trim() === ''
+      ? DEFAULT_DEPOT_ID
+      : String(requestedDepotId).trim();
   if (!isValidDepotId(depotId)) {
     return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });
   }
