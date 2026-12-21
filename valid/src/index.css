@@ -379,14 +379,14 @@ html[data-theme="dark"] body {
 
 html[data-theme="agro-green"] {
   color-scheme: dark;
-  --bg: #0B5D3B;
-  --surface: #11734A;
-  --surface-subtle: #178758;
+  --bg: #063826;
+  --surface: #14764C;
+  --surface-subtle: #0C5336;
   --text: #FFFFFF;
-  --text-muted: #E6F6EE;
-  --border: #34A874;
-  --accent: #22C55E;
-  --accent-hover: #4ADE80;
+  --text-muted: #E2F7EC;
+  --border: rgba(110, 231, 183, 0.28);
+  --accent: #16A34A;
+  --accent-hover: #65A30D;
   --ui-emerald: var(--accent-hover);
   --ui-emerald-hover: var(--accent);
   --ui-forest: var(--bg);
@@ -397,10 +397,10 @@ html[data-theme="agro-green"] {
   --ui-border-neutral: var(--border);
   --ui-text-primary: var(--text);
   --ui-text-secondary: var(--text-muted);
-  --ui-focus-ring: var(--accent-hover);
+  --ui-focus-ring: #A7F3D0;
   --ui-accent-soft: var(--surface-subtle);
   --ui-accent-text: var(--text-muted);
-  --ui-accent-contrast: var(--bg);
+  --ui-accent-contrast: #FFFFFF;
   --ui-banner: var(--surface);
   --ui-banner-text: var(--text);
   --ui-danger-surface: #3c2029;
@@ -3140,4 +3140,160 @@ html[data-theme="dark"] .officer-master-table thead th {
   .report-print .officer-master-table tbody tr:last-child td {
     background: #f1f5f9 !important;
   }
+}
+
+@media screen {
+html[data-theme="agro-green"] body,
+html[data-theme="agro-green"] .dashboard-shell {
+  background-color: #063826 !important;
+  background-image: linear-gradient(135deg, #063826 0%, #0B5D3B 52%, #12734A 100%) !important;
+}
+
+html[data-theme="agro-green"] body.bg-slate-50,
+html[data-theme="agro-green"] .dashboard-shell.bg-slate-50 {
+  background-image: linear-gradient(135deg, #063826 0%, #0B5D3B 52%, #12734A 100%) !important;
+}
+
+html[data-theme="agro-green"] main [class*="rounded-"][class*="border"][class*="bg-white"],
+html[data-theme="agro-green"] .bg-white,
+html[data-theme="agro-green"] input:not([type="checkbox"]):not([type="radio"]),
+html[data-theme="agro-green"] select,
+html[data-theme="agro-green"] textarea {
+  border-color: var(--border) !important;
+  background-color: var(--surface) !important;
+  background-image: linear-gradient(160deg, rgba(20, 118, 76, 0.96) 0%, rgba(12, 83, 54, 0.98) 100%) !important;
+}
+
+html[data-theme="agro-green"] .bg-slate-50,
+html[data-theme="agro-green"] .bg-slate-100,
+html[data-theme="agro-green"] .bg-gray-50,
+html[data-theme="agro-green"] .bg-gray-100,
+html[data-theme="agro-green"] .bg-emerald-50,
+html[data-theme="agro-green"] .bg-emerald-100,
+html[data-theme="agro-green"] .bg-green-50,
+html[data-theme="agro-green"] .bg-green-100 {
+  border-color: var(--border) !important;
+  background-color: #0C5336 !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] :is([class~="bg-slate-200"], [class~="hover:bg-slate-200"], [class~="bg-gray-200"], [class~="bg-emerald-200"], [class~="bg-green-200"]) {
+  border-color: var(--border) !important;
+  background-color: #0C5336 !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] [class~="bg-emerald-50/70"] {
+  border-color: var(--border) !important;
+  background-color: #0C5336 !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] .bg-rose-50,
+html[data-theme="agro-green"] .bg-rose-100,
+html[data-theme="agro-green"] .bg-red-50,
+html[data-theme="agro-green"] .bg-red-100 {
+  border-color: #FDA4AF !important;
+  background-color: #7F1D1D !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] .bg-amber-50,
+html[data-theme="agro-green"] .bg-amber-100,
+html[data-theme="agro-green"] .bg-yellow-50,
+html[data-theme="agro-green"] .bg-yellow-100,
+html[data-theme="agro-green"] .bg-orange-50,
+html[data-theme="agro-green"] .bg-orange-100 {
+  border-color: #FDE68A !important;
+  background-color: #713F12 !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] :is([class~="bg-amber-500"], [class~="bg-amber-600"], [class~="hover:bg-amber-600"], [class~="bg-yellow-500"], [class~="bg-yellow-600"], [class~="bg-orange-500"], [class~="bg-orange-600"]) {
+  border-color: #FDE68A !important;
+  background-color: #713F12 !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] .bg-blue-50,
+html[data-theme="agro-green"] .bg-blue-100,
+html[data-theme="agro-green"] .bg-sky-50,
+html[data-theme="agro-green"] .bg-sky-100 {
+  border-color: #BFDBFE !important;
+  background-color: #1E3A8A !important;
+  background-image: none !important;
+}
+
+html[data-theme="agro-green"] :is(button, a):is([class~="bg-emerald-600"], [class~="bg-emerald-700"], [class~="bg-green-700"]),
+html[data-theme="agro-green"] button[class*="bg-slate-800"],
+html[data-theme="agro-green"] button[class*="bg-slate-900"],
+html[data-theme="agro-green"] .sara-primary-button {
+  border-color: rgba(167, 243, 208, 0.5) !important;
+  background-color: #15803D !important;
+  background-image: linear-gradient(135deg, #15803D 0%, #4D7C0F 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700;
+}
+
+html[data-theme="agro-green"] .sara-secondary-button,
+html[data-theme="agro-green"] button[class*="border"]:not([class*="bg-"]),
+html[data-theme="agro-green"] a[class*="border"]:not([class*="bg-"]) {
+  border-color: var(--border) !important;
+  background-color: rgba(20, 118, 76, 0.72) !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="agro-green"] :is(input, textarea)::placeholder {
+  color: #E2F7EC !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="agro-green"] :is(select, option) {
+  color: #FFFFFF !important;
+}
+
+html[data-theme="agro-green"] option {
+  background-color: #0C5336;
+}
+
+html[data-theme="agro-green"] :is(h1, h2, h3, h4, h5, h6, p, span, a, label, th, td, li, small, strong, em, button, input, select, textarea, [class*="text-"], [style*="color"]) {
+  color: #FFFFFF !important;
+  -webkit-text-fill-color: #FFFFFF;
+}
+
+html[data-theme="agro-green"] :is(.text-slate-400, .text-slate-500, .text-slate-600, .text-gray-400, .text-gray-500, .text-gray-600, .text-emerald-200, .text-emerald-300) {
+  color: #E2F7EC !important;
+  -webkit-text-fill-color: #E2F7EC;
+}
+
+html[data-theme="agro-green"] svg {
+  color: #FFFFFF;
+}
+
+html[data-theme="agro-green"] svg text {
+  fill: #FFFFFF !important;
+}
+
+html[data-theme="agro-green"] :disabled,
+html[data-theme="agro-green"] [aria-disabled="true"] {
+  color: #FFFFFF !important;
+  opacity: 1 !important;
+}
+
+html[data-theme="agro-green"] .dealer-ledger-dashboard tbody td::before {
+  color: #E2F7EC !important;
+}
+
+html[data-theme="agro-green"] table:not(.invoice-items-table) thead,
+html[data-theme="agro-green"] table:not(.invoice-items-table) thead th,
+html[data-theme="agro-green"] .officer-master-table thead th {
+  border-color: var(--border) !important;
+  background: #0C5336 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme="agro-green"] table:not(.invoice-items-table) tbody tr:hover {
+  background-color: rgba(20, 118, 76, 0.72) !important;
+}
 }
