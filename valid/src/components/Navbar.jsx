@@ -146,19 +146,21 @@ export default function Navbar({ activeTab, setActiveTab }) {
               <span>হটলাইন: {company.hotline}</span>
             </a>
             <span className="text-[10px] text-emerald-200">{t('brand.slogan')}</span>
-            <label className="flex items-center gap-1">
-              <span className="sr-only">{t('settings.theme')}</span>
-              <select
-                aria-label={t('settings.theme')}
-                value={theme}
-                onChange={(event) => setTheme(event.target.value)}
-                className="max-w-28 rounded-md border border-emerald-700 bg-emerald-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
-              >
-                {UI_THEMES.map(({ value }) => (
-                  <option key={value} value={value}>{t(`settings.${value}`)}</option>
-                ))}
-              </select>
-            </label>
+            {currentUser && (
+              <label className="flex items-center gap-1">
+                <span className="sr-only">{t('settings.theme')}</span>
+                <select
+                  aria-label={t('settings.theme')}
+                  value={theme}
+                  onChange={(event) => setTheme(event.target.value)}
+                  className="max-w-28 rounded-md border border-emerald-700 bg-emerald-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
+                >
+                  {UI_THEMES.map(({ value }) => (
+                    <option key={value} value={value}>{t(`settings.${value}`)}</option>
+                  ))}
+                </select>
+              </label>
+            )}
             <label className="flex items-center gap-1">
               <span className="sr-only">{t('settings.language')}</span>
               <select

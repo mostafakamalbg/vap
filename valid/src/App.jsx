@@ -377,7 +377,7 @@ function AppContent() {
   };
 
   return (
-    <UiPreferencesProvider>
+    <UiPreferencesProvider authenticated={Boolean(currentUser)}>
       <div
         data-app="valid"
         data-dashboard-role={dashboardRole || undefined}

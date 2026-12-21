@@ -1,23 +1,31 @@
 @import "tailwindcss";
 
 :root {
-  --ui-emerald: #2d6a4f;
-  --ui-emerald-hover: #24563f;
+  --bg: #F6F8F7;
+  --surface: #FFFFFF;
+  --surface-subtle: #EEF3F0;
+  --text: #0F1F18;
+  --text-muted: #4B6358;
+  --border: #D6E0DA;
+  --accent: #15803D;
+  --accent-hover: #166534;
+  --ui-emerald: var(--accent-hover);
+  --ui-emerald-hover: var(--accent);
   --ui-forest: #0f3d2e;
-  --ui-background: #f7f5ee;
-  --ui-surface: #ffffff;
-  --ui-surface-muted: #f3f1e9;
-  --ui-surface-raised: #ffffff;
-  --ui-border-soft: #e2ddd0;
-  --ui-border-neutral: #e2ddd0;
-  --ui-focus-ring: #2d6a4f;
-  --ui-text-primary: #1c241e;
-  --ui-text-secondary: #526056;
-  --ui-accent-soft: #e8f1eb;
-  --ui-accent-text: #2d6a4f;
+  --ui-background: var(--bg);
+  --ui-surface: var(--surface);
+  --ui-surface-muted: var(--surface-subtle);
+  --ui-surface-raised: var(--surface);
+  --ui-border-soft: var(--border);
+  --ui-border-neutral: var(--border);
+  --ui-focus-ring: var(--accent);
+  --ui-text-primary: var(--text);
+  --ui-text-secondary: var(--text-muted);
+  --ui-accent-soft: var(--surface-subtle);
+  --ui-accent-text: var(--accent);
   --ui-accent-contrast: #ffffff;
-  --ui-banner: #2d6a4f;
-  --ui-banner-text: #ffffff;
+  --ui-banner: var(--surface);
+  --ui-banner-text: var(--text);
   --ui-danger-surface: #fff1f2;
   --ui-danger-hover: #ffe4e6;
   --ui-danger-border: #fecdd3;
@@ -280,22 +288,30 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
 
 html[data-theme="light"] {
   color-scheme: light;
-  --ui-emerald: #2d6a4f;
-  --ui-emerald-hover: #24563f;
+  --bg: #F6F8F7;
+  --surface: #FFFFFF;
+  --surface-subtle: #EEF3F0;
+  --text: #0F1F18;
+  --text-muted: #4B6358;
+  --border: #D6E0DA;
+  --accent: #15803D;
+  --accent-hover: #166534;
+  --ui-emerald: var(--accent-hover);
+  --ui-emerald-hover: var(--accent);
   --ui-forest: #0f3d2e;
-  --ui-background: #f7f5ee;
-  --ui-surface: #ffffff;
-  --ui-surface-muted: #f3f1e9;
-  --ui-surface-raised: #ffffff;
-  --ui-border-neutral: #e2ddd0;
-  --ui-text-primary: #1c241e;
-  --ui-text-secondary: #526056;
-  --ui-focus-ring: #2d6a4f;
-  --ui-accent-soft: #e8f1eb;
-  --ui-accent-text: #2d6a4f;
+  --ui-background: var(--bg);
+  --ui-surface: var(--surface);
+  --ui-surface-muted: var(--surface-subtle);
+  --ui-surface-raised: var(--surface);
+  --ui-border-neutral: var(--border);
+  --ui-text-primary: var(--text);
+  --ui-text-secondary: var(--text-muted);
+  --ui-focus-ring: var(--accent);
+  --ui-accent-soft: var(--surface-subtle);
+  --ui-accent-text: var(--accent);
   --ui-accent-contrast: #ffffff;
-  --ui-banner: #2d6a4f;
-  --ui-banner-text: #ffffff;
+  --ui-banner: var(--surface);
+  --ui-banner-text: var(--text);
   --ui-danger-surface: #fff1f2;
   --ui-danger-hover: #ffe4e6;
   --ui-danger-border: #fecdd3;
@@ -318,16 +334,24 @@ html[data-theme="light"] body {
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --ui-emerald: #38bdf8;
-  --ui-emerald-hover: #0ea5e9;
+  --bg: #0B0E11;
+  --surface: #151A21;
+  --surface-subtle: #1B222B;
+  --text: #F3F6FA;
+  --text-muted: #9AA6B2;
+  --border: #262F3B;
+  --accent: #38BDF8;
+  --accent-hover: #0EA5E9;
+  --ui-emerald: var(--accent);
+  --ui-emerald-hover: var(--accent-hover);
   --ui-forest: #0b0e11;
-  --ui-background: #0b0e11;
-  --ui-surface: #151a21;
-  --ui-surface-muted: #1b222b;
-  --ui-surface-raised: #151a21;
-  --ui-border-neutral: #262f3b;
-  --ui-text-primary: #f3f6fa;
-  --ui-text-secondary: #9aa6b2;
+  --ui-background: var(--bg);
+  --ui-surface: var(--surface);
+  --ui-surface-muted: var(--surface-subtle);
+  --ui-surface-raised: var(--surface);
+  --ui-border-neutral: var(--border);
+  --ui-text-primary: var(--text);
+  --ui-text-secondary: var(--text-muted);
   --ui-focus-ring: #38bdf8;
   --ui-accent-soft: #102b38;
   --ui-accent-text: #38bdf8;
@@ -355,22 +379,30 @@ html[data-theme="dark"] body {
 
 html[data-theme="agro-green"] {
   color-scheme: dark;
-  --ui-emerald: #a3e635;
-  --ui-emerald-hover: #84cc16;
-  --ui-forest: #0f3d2e;
-  --ui-background: #0f3d2e;
-  --ui-surface: #18523f;
-  --ui-surface-muted: #1e6049;
-  --ui-surface-raised: #18523f;
-  --ui-border-neutral: #2b6e57;
-  --ui-text-primary: #f2fbf6;
-  --ui-text-secondary: #c7e5d4;
-  --ui-focus-ring: #a3e635;
-  --ui-accent-soft: #245c43;
-  --ui-accent-text: #a3e635;
-  --ui-accent-contrast: #0f3d2e;
-  --ui-banner: #0f3d2e;
-  --ui-banner-text: #f2fbf6;
+  --bg: #0B5D3B;
+  --surface: #11734A;
+  --surface-subtle: #178758;
+  --text: #FFFFFF;
+  --text-muted: #E6F6EE;
+  --border: #34A874;
+  --accent: #22C55E;
+  --accent-hover: #4ADE80;
+  --ui-emerald: var(--accent-hover);
+  --ui-emerald-hover: var(--accent);
+  --ui-forest: var(--bg);
+  --ui-background: var(--bg);
+  --ui-surface: var(--surface);
+  --ui-surface-muted: var(--surface-subtle);
+  --ui-surface-raised: var(--surface);
+  --ui-border-neutral: var(--border);
+  --ui-text-primary: var(--text);
+  --ui-text-secondary: var(--text-muted);
+  --ui-focus-ring: var(--accent-hover);
+  --ui-accent-soft: var(--surface-subtle);
+  --ui-accent-text: var(--text-muted);
+  --ui-accent-contrast: var(--bg);
+  --ui-banner: var(--surface);
+  --ui-banner-text: var(--text);
   --ui-danger-surface: #3c2029;
   --ui-danger-hover: #542731;
   --ui-danger-border: #7f3444;
@@ -391,6 +423,11 @@ html[data-theme="agro-green"] body {
   color: var(--ui-text-primary);
 }
 
+html[data-theme] body,
+html[data-theme] .dashboard-shell {
+  background-color: var(--ui-background) !important;
+}
+
 html[data-theme="light"] main [class*="rounded-"][class*="border"][class*="bg-white"] {
   background-image: linear-gradient(145deg, var(--ui-surface) 0%, #fbfaf6 100%);
   box-shadow: 0 5px 18px rgba(28, 36, 30, 0.045);
@@ -408,6 +445,11 @@ html[data-theme] .bg-white {
 html[data-theme] .bg-slate-50,
 html[data-theme] .bg-slate-100 {
   background-color: var(--ui-surface-muted) !important;
+}
+
+html[data-theme] body.bg-slate-50,
+html[data-theme] .dashboard-shell.bg-slate-50 {
+  background-color: var(--ui-background) !important;
 }
 
 html[data-theme] .border-slate-100,
@@ -433,6 +475,14 @@ html[data-theme] .text-emerald-800,
 html[data-theme] .text-emerald-700,
 html[data-theme] .text-emerald-600 {
   color: var(--ui-accent-text) !important;
+}
+
+html[data-theme="agro-green"] :is(h1, h2, h3, h4, h5, h6, label, th, td) {
+  color: var(--text) !important;
+}
+
+html[data-theme="agro-green"] svg {
+  color: var(--text-muted);
 }
 
 html[data-theme] .bg-emerald-50,
@@ -535,6 +585,10 @@ html[data-theme] header.sticky > div:first-child {
   color: var(--ui-banner-text);
 }
 
+html[data-theme="light"] header.sticky > div:first-child :is(.text-emerald-200, .text-emerald-300) {
+  color: var(--ui-text-secondary) !important;
+}
+
 html[data-theme] header.sticky > div:first-child a[class*="bg-emerald-700"] {
   background-color: var(--ui-emerald-hover);
   color: var(--ui-accent-contrast);
@@ -578,7 +632,7 @@ html:not([data-theme="dark"]) .dashboard-shell main :is([class*="bg-slate-900"],
 .brand-logo-image {
   border: 1px solid var(--ui-border-neutral);
   border-radius: 0.65rem;
-  background-color: var(--ui-surface);
+  background-color: #ffffff;
   padding: 2px;
 }
 

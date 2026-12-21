@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 const UiPreferencesContext = createContext(null);
+const AUTHENTICATED_THEME_KEY = 'vap-authenticated-theme-v1';
 
 export const UI_THEMES = [
   { value: 'light', label: 'Light' },
@@ -190,33 +191,39 @@ function writeStoredValue(key, value) {
   }
 }
 
-export function UiPreferencesProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    const storedTheme = readStoredValue('vap-theme', 'agro-green', [
-      ...UI_THEMES.map(({ value }) => value),
-      'agro'
-    ]);
-    return storedTheme === 'agro' ? 'agro-green' : storedTheme;
-  });
+export function UiPreferencesProvider({ children, authenticated = false }) {
+  const [theme, setThemeState] = useState('light');
   const [language, setLanguage] = useState(() => readStoredValue('vap-language', 'bn', ['bn', 'en']));
+  const activeTheme = authenticated ? theme : 'light';
 
   useEffect(() => {
-    writeStoredValue('vap-theme', theme);
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    setThemeState(authenticated
+      ? readStoredValue(AUTHENTICATED_THEME_KEY, 'light', UI_THEMES.map(({ value }) => value))
+      : 'light');
+  }, [authenticated]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = activeTheme;
+  }, [activeTheme]);
 
   useEffect(() => {
     writeStoredValue('vap-language', language);
     document.documentElement.lang = language;
   }, [language]);
 
+  const setTheme = useCallback((nextTheme) => {
+    if (!authenticated || !UI_THEMES.some(({ value }) => value === nextTheme)) return;
+    writeStoredValue(AUTHENTICATED_THEME_KEY, nextTheme);
+    setThemeState(nextTheme);
+  }, [authenticated]);
+
   const value = useMemo(() => ({
-    theme,
+    theme: activeTheme,
     setTheme,
     language,
     setLanguage,
     t: (key) => translations[key]?.[language === 'en' ? 1 : 0] ?? key
-  }), [theme, language]);
+  }), [activeTheme, language, setTheme]);
 
   return (
     <UiPreferencesContext.Provider value={value}>
