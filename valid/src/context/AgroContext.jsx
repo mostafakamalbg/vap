@@ -1642,6 +1642,7 @@ export function AgroProvider({ children }) {
     <AgroContext.Provider
       value={{
         products: productsForSelectedDepot,
+        allProducts: products,
         officers,
         dealers,
         invoices,
