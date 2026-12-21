@@ -13,6 +13,7 @@ import {
   RSM_ROLE,
   SO_ROLE
 } from '../../shared/roles';
+import { DEFAULT_DEPOT_ID, getActiveDepot, getActiveDepots } from '../../shared/depots';
 
 function getStoredDeviceOwnerEmail() {
   try {
@@ -32,9 +33,29 @@ function saveDeviceOwnerEmail(email) {
 }
 
 export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuccess }) {
-  const { login, registerOfficer, tenantBranding } = useAgro();
+  const { login, registerOfficer, tenantBranding, currentUser, selectedDepotId } = useAgro();
   const { t } = useUiPreferences();
   const company = getCompanyBranding(tenantBranding);
+  const activeDepots = getActiveDepots();
+  const getPreferredDepotId = () => {
+    const query = new URLSearchParams(window.location.search);
+    const candidates = [
+      query.get('depotId'),
+      query.get('assignedDepotId'),
+      currentUser?.depotId,
+      currentUser?.assignedDepotId,
+      currentUser?.primaryDepotId,
+      currentUser?.logisticDepotId,
+      typeof currentUser?.depot === 'object' ? currentUser.depot?.id : currentUser?.depot,
+      currentUser?.depot?.depotId,
+      selectedDepotId
+    ];
+    const preferred = candidates.find((depotId) => getActiveDepot(depotId));
+    return getActiveDepot(preferred)?.id
+      || getActiveDepot(DEFAULT_DEPOT_ID)?.id
+      || activeDepots[0]?.id
+      || '';
+  };
   const [deviceOwnerEmail, setDeviceOwnerEmail] = useState(getStoredDeviceOwnerEmail);
   const [role, setRole] = useState(initialRole.startsWith('officer') ? OFFICER_ROLE : ADMIN_ROLE);
   const [isRegistering, setIsRegistering] = useState(initialRole === 'officer-register');
@@ -50,6 +71,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
     phone: '',
     territory: '',
     role: initialRole === 'officer-register' ? SO_ROLE : '',
+    depotId: '',
     rsmId: '',
     asmId: ''
   });
@@ -87,7 +109,13 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
   const changeForm = (event) => {
     const { name, value } = event.target;
     setForm((previous) => {
-      if (name === 'role') return { ...previous, role: value, rsmId: '', asmId: '' };
+      if (name === 'role') return {
+        ...previous,
+        role: value,
+        depotId: value === LOGISTIC_OFFICER_ROLE ? getPreferredDepotId() : '',
+        rsmId: '',
+        asmId: ''
+      };
       if (name === 'asmId') {
         const selectedAsm = supervisors.asms.find((entry) => entry.id === value);
         return { ...previous, asmId: value, rsmId: selectedAsm?.rsmId || '' };
@@ -104,6 +132,11 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
     setBusy(true);
     try {
       if (isRegistering) {
+        if (form.role === LOGISTIC_OFFICER_ROLE && !getActiveDepot(form.depotId)) {
+          throw new Error(activeDepots.length
+            ? 'লজিস্টিক অফিসারের জন্য একটি সক্রিয় ডিপো নির্বাচন করুন।'
+            : 'কোনো সক্রিয় ডিপো নেই; লজিস্টিক অফিসার নিবন্ধন করা যাবে না।');
+        }
         const result = await registerOfficer(form);
         setMessage(result.message);
         setWarning(result.warning || '');
@@ -244,6 +277,26 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
                     অভিভাবক RSM: {supervisors.rsms.find((entry) => entry.id === form.rsmId)?.name || 'ASM নির্বাচন করুন'}
                   </p>
                 </>
+              )}
+              {form.role === LOGISTIC_OFFICER_ROLE && (
+                <label className="block space-y-1">
+                  <span className="text-xs font-bold text-slate-700">নির্ধারিত ডিপো</span>
+                  {activeDepots.length ? (
+                    <>
+                      <select required name="depotId" value={form.depotId} onChange={changeForm} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm">
+                        <option value="">ডিপো নির্বাচন করুন</option>
+                        {activeDepots.map((depot) => (
+                          <option key={depot.id} value={depot.id}>{depot.name}</option>
+                        ))}
+                      </select>
+                      <span className="block text-xs text-slate-500">নিবন্ধনের আগে নির্ধারিত ডিপো যাচাই করুন।</span>
+                    </>
+                  ) : (
+                    <span role="alert" className="block rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">
+                      কোনো সক্রিয় ডিপো নেই; লজিস্টিক অফিসার নিবন্ধন করা যাবে না।
+                    </span>
+                  )}
+                </label>
               )}
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">

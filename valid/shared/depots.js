@@ -31,6 +31,15 @@ export const DEPOT_CODES = Object.freeze({
 
 const DEPOT_IDS = new Set(DEPOTS.map(({ id }) => id));
 
+export function getActiveDepots() {
+  return DEPOTS.filter(({ id }) => id !== HEAD_OFFICE_DEPOT_ID);
+}
+
+export function getActiveDepot(depotId) {
+  const depotKey = String(depotId || '').trim();
+  return getActiveDepots().find(({ id }) => id === depotKey) || null;
+}
+
 export function getDepotCode(depotId) {
   const depotKey = String(depotId || '').trim();
   return DEPOT_CODES[depotKey] || DEPOT_CODES[DEFAULT_DEPOT_ID] || 'RNG';

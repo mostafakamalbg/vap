@@ -7,6 +7,7 @@ import { normalizeOfficerCode } from '../../shared/codes.js';
 import { isRemovedOfficerRosterEntry } from '../../shared/officerIdentity.js';
 import { getOfficerDirectoryRecords } from '../../lib/officerDirectory.js';
 import { syncAdminDirectoryRecord } from '../../lib/adminDirectory.js';
+import { getActiveDepot, getActiveDepots } from '../../shared/depots.js';
 import mongoose from 'mongoose';
 import {
   ASM_ROLE,
@@ -52,6 +53,20 @@ export default async function handler(req, res) {
     }
     if (!REGISTRABLE_ROLES.includes(role)) {
       return res.status(400).json({ error: 'নিবন্ধনের জন্য সঠিক পদবি নির্বাচন করুন।' });
+    }
+    let depot = null;
+    if (role === LOGISTIC_OFFICER_ROLE) {
+      if (!getActiveDepots().length) {
+        return res.status(400).json({
+          error: 'কোনো সক্রিয় ডিপো নেই; লজিস্টিক অফিসার নিবন্ধন করা যাবে না।'
+        });
+      }
+      depot = getActiveDepot(req.body?.depotId);
+      if (!depot) {
+        return res.status(400).json({
+          error: 'লজিস্টিক অফিসারের জন্য একটি সক্রিয় ডিপো নির্বাচন করুন।'
+        });
+      }
     }
     if (password.length < 10) {
       return res.status(400).json({ error: 'পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।' });
@@ -138,6 +153,7 @@ export default async function handler(req, res) {
         : '',
       officerCode,
       territory,
+      ...(depot ? { depotId: depot.id, depotName: depot.name } : {}),
       rsmId: rsm?._id || null,
       asmId: asm?._id || null,
       phone,

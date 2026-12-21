@@ -24,6 +24,8 @@ const userSchema = new Schema({
   dealerId: { type: String, default: undefined },
   dealerCode: { type: String, default: '' },
   territory: { type: String, default: '' },
+  depotId: { type: String, default: '' },
+  depotName: { type: String, default: '' },
   rsmId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   asmId: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   phone: { type: String, default: '' },

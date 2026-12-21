@@ -276,6 +276,8 @@ export async function publicUser(user, isSuperAdmin = false) {
     dealerId: user.dealerId || '',
     dealerCode: user.dealerCode || '',
     territory: user.territory || '',
+    depotId: user.depotId || '',
+    depotName: user.depotName || '',
     companyId,
     companyName: company?.name || user?.companyName || '',
     companySecondaryName: company?.secondaryName || user?.companySecondaryName || '',

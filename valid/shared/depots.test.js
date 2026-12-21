@@ -6,10 +6,19 @@ import {
   HEAD_OFFICE_DEPOT_ID,
   applyGypsumStockBalances,
   canAccessHeadOfficeStock,
+  getActiveDepot,
+  getActiveDepots,
   getGypsumStockBalances,
   getProductsForDepot,
   resolveRecordDepotId
 } from './depots.js';
+
+test('active logistic depots exclude Head Office and resolve canonical depot names', () => {
+  assert.equal(getActiveDepots().some(({ id }) => id === HEAD_OFFICE_DEPOT_ID), false);
+  assert.deepEqual(getActiveDepot(' dhaka '), DEPOTS.find(({ id }) => id === 'dhaka'));
+  assert.equal(getActiveDepot(HEAD_OFFICE_DEPOT_ID), null);
+  assert.equal(getActiveDepot('unknown'), null);
+});
 
 test('legacy records without a depot remain mapped to Rangpur without changing explicit mappings', () => {
   assert.equal(resolveRecordDepotId({}), DEFAULT_DEPOT_ID);
