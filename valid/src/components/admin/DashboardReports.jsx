@@ -52,6 +52,26 @@ const currentYear = String(new Date().getFullYear());
 const amount = (value) => `৳${formatBDNumber(value)}`;
 const number = (value) => formatBDNumber(value);
 const numeric = (value) => Number.isFinite(Number(value)) ? Number(value) : 0;
+function compareOfficerPerformance(left, right) {
+  const netSalesDifference = numeric(right?.totalNetSales) - numeric(left?.totalNetSales);
+  if (netSalesDifference) return netSalesDifference;
+
+  const receivedDifference = numeric(right?.totalReceivedAmount) - numeric(left?.totalReceivedAmount);
+  if (receivedDifference) return receivedDifference;
+
+  const leftCode = String(left?.officerCode || left?.code || '');
+  const rightCode = String(right?.officerCode || right?.code || '');
+  const codeDifference = leftCode.localeCompare(rightCode);
+  if (codeDifference) return codeDifference;
+
+  const nameDifference = String(left?.officerName || '').localeCompare(String(right?.officerName || ''));
+  if (nameDifference) return nameDifference;
+
+  return String(left?.officerId || left?.id || '').localeCompare(
+    String(right?.officerId || right?.id || '')
+  );
+}
+
 function getOfficerDepotIds(officer) {
   const values = [
     officer?.depotId,
@@ -360,6 +380,7 @@ export default function DashboardReports({ onNavigate }) {
   }, [isSuperAdmin, refreshIndex]);
 
   const officers = Array.isArray(report?.officers) ? report.officers : [];
+  const rankedOfficers = [...officers].sort(compareOfficerPerformance);
   const asms = Array.isArray(report?.asms) ? report.asms : [];
   const targetReports = targetReportsState.scope === targetScope
     ? targetReportsState.reports
@@ -1021,7 +1042,7 @@ export default function DashboardReports({ onNavigate }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {officers.map((officer, index) => (
+              {rankedOfficers.map((officer, index) => (
                 <tr key={officer.officerId || officer.officerCode || officer.officerName} className="odd:bg-white even:bg-slate-50 hover:bg-emerald-50">
                   <td className="w-14 min-w-14 border-r border-slate-200 bg-inherit px-2 py-1 text-center font-bold">{index + 1}</td>
                   <td className="min-w-[10rem] border-r border-slate-200 bg-inherit px-2 py-1 text-left font-bold text-slate-900">{officer.officerName}<span className="block text-[10px] font-normal text-slate-500">{officer.officerCode}</span></td>
