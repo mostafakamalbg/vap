@@ -1,5 +1,16 @@
 @import "tailwindcss";
 
+:root {
+  --ui-emerald: #059669;
+  --ui-emerald-hover: #047857;
+  --ui-forest: #0b3b2e;
+  --ui-border-soft: #d1e7dd;
+  --ui-border-neutral: #e2e8f0;
+  --ui-focus-ring: #059669;
+  --ui-text-primary: #0f172a;
+  --ui-text-secondary: #334155;
+}
+
 @font-face {
   font-family: 'Nirmala UI';
   font-style: normal;
@@ -23,8 +34,8 @@
   --color-agro-200: #bbf7d0;
   --color-agro-300: #86efac;
   --color-agro-400: #4ade80;
-  --color-agro-500: #22c55e;
-  --color-agro-600: #16a34a;
+  --color-agro-500: #059669;
+  --color-agro-600: #047857;
   --color-agro-700: #15803d;
   --color-agro-800: #166534;
   --color-agro-900: #14532d;
@@ -52,7 +63,7 @@ body {
   background-image:
     radial-gradient(ellipse at 4% 0%, rgba(16, 185, 129, 0.075), transparent 34rem),
     radial-gradient(ellipse at 96% 8%, rgba(59, 130, 246, 0.055), transparent 30rem);
-  color: #1e293b;
+  color: var(--ui-text-primary);
   min-height: 100vh;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -80,47 +91,47 @@ a:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(20, 184, 166, 0.35);
-  outline-offset: 2px;
+  outline: 3px solid var(--ui-focus-ring);
+  outline-offset: 3px;
 }
 
 button[class*="bg-emerald-700"],
 button[class*="bg-emerald-600"],
-button[class*="bg-green-700"],
-button[class*="bg-blue-700"] {
+button[class*="bg-green-700"] {
   border-color: transparent;
-  background-image: linear-gradient(125deg, #0f766e 0%, #059669 58%, #2563eb 100%);
+  background-color: var(--ui-emerald-hover);
+  background-image: none;
   box-shadow: 0 5px 14px rgba(5, 150, 105, 0.15);
 }
 
 a[class*="bg-emerald-700"],
 a[class*="bg-emerald-600"],
-a[class*="bg-green-700"],
-a[class*="bg-blue-700"] {
-  background-image: linear-gradient(125deg, #0f766e 0%, #059669 58%, #2563eb 100%);
+a[class*="bg-green-700"] {
+  background-color: var(--ui-emerald-hover);
+  background-image: none;
   box-shadow: 0 5px 14px rgba(5, 150, 105, 0.15);
 }
 
 button[class*="bg-emerald-700"]:hover:not(:disabled),
 button[class*="bg-emerald-600"]:hover:not(:disabled),
-button[class*="bg-green-700"]:hover:not(:disabled),
-button[class*="bg-blue-700"]:hover:not(:disabled) {
+button[class*="bg-green-700"]:hover:not(:disabled) {
+  background-color: #065f46;
   filter: saturate(1.08) brightness(1.04);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.24);
   transform: translateY(-1px);
 }
 
 a[class*="bg-emerald-700"]:hover,
 a[class*="bg-emerald-600"]:hover,
-a[class*="bg-green-700"]:hover,
-a[class*="bg-blue-700"]:hover {
+a[class*="bg-green-700"]:hover {
+  background-color: #065f46;
   filter: saturate(1.08) brightness(1.04);
-  box-shadow: 0 8px 18px rgba(37, 99, 235, 0.2);
+  box-shadow: 0 8px 18px rgba(5, 150, 105, 0.24);
   transform: translateY(-1px);
 }
 
 html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="bg-white"] {
-  border-color: #e2e8f0;
+  border-color: var(--ui-border-neutral);
   background-image: linear-gradient(145deg, #ffffff 0%, #fbfefd 100%);
   box-shadow: 0 5px 18px rgba(15, 23, 42, 0.045);
 }
@@ -140,13 +151,6 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
     color: #164e45;
   }
 
-  main h1:not(.corporate-title) {
-    background: linear-gradient(105deg, #0f766e 0%, #047857 48%, #2563eb 100%);
-    background-clip: text;
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-  }
-
   span[class*="rounded-full"][class*="bg-emerald-50"],
   span[class*="rounded-full"][class*="bg-green-50"] {
     background-image: linear-gradient(120deg, #ecfdf5 0%, #eff6ff 100%);
@@ -154,25 +158,17 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
   }
 }
 
-@media screen and (forced-colors: active) {
-  main h1:not(.corporate-title) {
-    background: none;
-    color: CanvasText;
-    -webkit-text-fill-color: CanvasText;
-  }
-}
-
 .sara-primary-button {
   border: 1px solid transparent;
-  background: linear-gradient(135deg, #0f766e 0%, #059669 52%, #2563eb 100%);
+  background: var(--ui-emerald-hover);
   color: #fff;
   box-shadow: 0 8px 20px rgba(5, 150, 105, 0.18), inset 0 1px rgba(255, 255, 255, 0.2);
   transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
 }
 
 .sara-primary-button:hover {
-  filter: brightness(1.04) saturate(1.05);
-  box-shadow: 0 10px 24px rgba(37, 99, 235, 0.22), inset 0 1px rgba(255, 255, 255, 0.26);
+  background: #065f46;
+  box-shadow: 0 10px 24px rgba(5, 150, 105, 0.24), inset 0 1px rgba(255, 255, 255, 0.26);
   transform: translateY(-1px);
 }
 
@@ -207,7 +203,7 @@ html:not([data-theme="dark"]) main [class*="rounded-"][class*="border"][class*="
 }
 
 .sara-accent-heading {
-  background: linear-gradient(90deg, #0f766e 0%, #2563eb 55%, #7c3aed 100%);
+  background: linear-gradient(90deg, #047857 0%, #059669 100%);
   background-clip: text;
   -webkit-background-clip: text;
   color: transparent;
@@ -297,6 +293,35 @@ html[data-theme="dark"] .border-slate-300 {
 html[data-theme="dark"] .hover\:bg-slate-50:hover,
 html[data-theme="dark"] .hover\:bg-slate-100:hover {
   background-color: #334155 !important;
+}
+
+html:not([data-theme="dark"]) .dashboard-shell main .text-slate-400 {
+  color: #475569;
+}
+
+html:not([data-theme="dark"]) .dashboard-shell main .text-slate-500 {
+  color: var(--ui-text-secondary);
+}
+
+html:not([data-theme="dark"]) .dashboard-shell main :is([class*="bg-slate-900"], [class*="bg-slate-950"], [class*="bg-emerald-900"], [class*="bg-emerald-800"]) :is(.text-slate-400, .text-slate-500) {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .dashboard-shell main .text-slate-400,
+html[data-theme="dark"] .dashboard-shell main .text-slate-500 {
+  color: #cbd5e1 !important;
+}
+
+.dashboard-shell .fixed.inset-0[class*="bg-black/"],
+.dashboard-shell .fixed.inset-0[class*="bg-slate-950/"] {
+  background-color: rgba(11, 59, 46, 0.76);
+}
+
+.brand-logo-image {
+  border: 1px solid #a7f3d0;
+  border-radius: 0.65rem;
+  background-color: #ecfdf5;
+  padding: 2px;
 }
 
 .invoice-company-row {

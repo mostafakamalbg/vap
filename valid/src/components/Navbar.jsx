@@ -184,7 +184,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                 </button>
                 {backupMenuOpen && (
                   <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-xl">
-                    <p className="px-2 py-1 text-[10px] font-bold text-slate-400">{t('nav.downloadFormat')}</p>
+                    <p className="px-2 py-1 text-[10px] font-bold text-slate-600">{t('nav.downloadFormat')}</p>
                     <button onClick={() => { exportBackup('excel'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Excel (.xls)</button>
                     <button onClick={() => { exportBackup('google-docs'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Google Docs (.html)</button>
                     <button onClick={() => { exportBackup('word'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Microsoft Word (.doc)</button>
@@ -208,7 +208,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
             {company.isDefaultCompany && <img
               src="/logos/valid-logo.png"
               alt=""
-              className="h-7 w-8 sm:h-8 sm:w-9 shrink-0 object-contain"
+              className="brand-logo-image h-7 w-8 sm:h-8 sm:w-9 shrink-0 object-contain"
             />}
             <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] sm:text-xs font-black text-slate-800 tracking-tight leading-tight">
               {company.name}
@@ -218,7 +218,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
             {company.isDefaultCompany && <img
               src="/logos/mahananda-logo-transparent.png"
               alt=""
-              className="h-6 w-8 sm:h-7 sm:w-9 shrink-0 object-contain"
+              className="brand-logo-image h-6 w-8 sm:h-7 sm:w-9 shrink-0 object-contain"
             />}
             <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] text-emerald-800 leading-tight">
               {company.secondaryName}
@@ -273,7 +273,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
       {/* Collapsible navigation for all screen sizes */}
       {mobileMenuOpen && (
         <div className="border-t border-slate-200 bg-white px-4 py-3 shadow-lg">
-          <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <div className="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-slate-600">
             {currentUser ? t('nav.business') : t('nav.public')}
           </div>
           <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
@@ -306,7 +306,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
           )}
           {isAdminRole(currentUser?.role) && (
             <div className="mt-2 border-t border-slate-100 pt-2">
-              <p className="px-2 py-1 text-[10px] font-bold text-slate-400">{t('nav.backupFormat')}</p>
+              <p className="px-2 py-1 text-[10px] font-bold text-slate-600">{t('nav.backupFormat')}</p>
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
                 <button onClick={() => { exportBackup('excel'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-800 hover:bg-emerald-50"><Download className="h-4 w-4" />Excel (.xls)</button>
                 <button onClick={() => { exportBackup('google-docs'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-800 hover:bg-emerald-50"><Download className="h-4 w-4" />Google Docs</button>

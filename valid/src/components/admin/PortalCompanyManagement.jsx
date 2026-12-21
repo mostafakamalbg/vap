@@ -338,7 +338,7 @@ export default function PortalCompanyManagement() {
               <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
                 <div className="flex min-w-0 items-start gap-3">
                   {company.logoUrl
-                    ? <img src={company.logoUrl} alt="" className="h-11 w-11 rounded-lg object-contain" />
+                    ? <img src={company.logoUrl} alt="" className="brand-logo-image h-11 w-11 rounded-lg object-contain" />
                     : <div className="grid h-11 w-11 place-items-center rounded-lg bg-emerald-50 text-emerald-800"><Building2 className="h-5 w-5" /></div>}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">

@@ -25,11 +25,11 @@ export default function AboutCompany() {
         </span>
         <h1 className="company-brand-heading flex flex-col items-center gap-2 font-black text-slate-800">
           <span className="company-brand-line">
-            <img src="/logos/valid-logo.png" alt="" />
+            <img src="/logos/valid-logo.png" alt="" className="brand-logo-image" />
             <span>{t('brand.first')}</span>
           </span>
           <span className="company-brand-line text-emerald-700">
-            <img src="/logos/mahananda-logo-transparent.png" alt="" />
+            <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image" />
             <span>{t('brand.second')}</span>
           </span>
         </h1>

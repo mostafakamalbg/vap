@@ -155,7 +155,7 @@ export default function Home({ onNavigate }) {
                   aria-hidden={activeSlide !== index}
                 >
                   <img src={slide.image} alt={slide.alt} loading={index === activeSlide ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover object-center" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/85 via-emerald-950/35 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#0b3b2e]/90 via-[#0b3b2e]/65 to-[#0b3b2e]/30" />
                   <div className="absolute bottom-8 left-4 right-3 text-white sm:bottom-9 sm:left-6">
                     <p className="text-sm font-black sm:text-lg">{slide.title}</p>
                     <p className="mt-1 text-[10px] text-emerald-50 sm:text-xs">{slide.detail}</p>
@@ -199,11 +199,11 @@ export default function Home({ onNavigate }) {
 
             <h1 className="home-company-heading flex flex-col items-start gap-2 font-black tracking-tight">
               <span className="home-company-line">
-                <img src="/logos/valid-logo.png" alt="" />
+                <img src="/logos/valid-logo.png" alt="" className="brand-logo-image" />
                 <span>{t('brand.first')}</span>
               </span>
               <span className="home-company-line text-emerald-300">
-                <img src="/logos/mahananda-logo-transparent.png" alt="" />
+                <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image" />
                 <span>{t('brand.second')}</span>
               </span>
             </h1>
@@ -458,7 +458,7 @@ export default function Home({ onNavigate }) {
           ].map(([category, label, image]) => (
             <button key={category} type="button" onClick={() => onNavigate('website-products', category)} className="group relative h-36 overflow-hidden rounded-xl border border-slate-200 bg-slate-900 text-left shadow-sm">
               <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-300 group-hover:scale-105 group-hover:opacity-95" />
-              <span className="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-transparent to-transparent" />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#0b3b2e]/90 via-[#0b3b2e]/45 to-[#0b3b2e]/15" />
               <span className="absolute bottom-3 left-3 right-2 text-sm font-black text-white">{label}</span>
             </button>
           ))}

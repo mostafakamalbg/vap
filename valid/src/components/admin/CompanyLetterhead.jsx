@@ -10,7 +10,7 @@ export default function CompanyLetterhead({ className = '' }) {
     <div className={`invoice-print-company-row company-letterhead ${className}`.trim()}>
       <div className="invoice-print-company-group">
         {company.isDefaultCompany && <div className="invoice-print-logo invoice-print-logo-valid">
-          <img src="/logos/valid-logo.png" alt="" />
+          <img src="/logos/valid-logo.png" alt="" className="brand-logo-image" />
         </div>}
         <div className="invoice-company-copy">
           <h1>{company.name}</h1>
@@ -19,7 +19,7 @@ export default function CompanyLetterhead({ className = '' }) {
           <p>হটলাইন: {toBn(company.hotline)} • ঠিকানা: {toBn(company.hotlineAddress)}</p>
         </div>
         {company.isDefaultCompany && <div className="invoice-print-logo invoice-print-logo-mahananda">
-          <img src="/logos/mahananda-logo-transparent.png" alt="" />
+          <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image" />
         </div>}
       </div>
     </div>

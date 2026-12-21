@@ -26,11 +26,11 @@ export default function Footer({ onNavigate }) {
         <div className="space-y-3 md:col-span-1">
           <div className="inline-flex flex-col gap-1 bg-white/95 p-2 rounded-xl">
             <div className="flex items-center gap-2">
-              {company.isDefaultCompany && <img src="/logos/valid-logo.png" alt="" className="h-7 w-8 object-contain shrink-0" />}
+              {company.isDefaultCompany && <img src="/logos/valid-logo.png" alt="" className="brand-logo-image h-7 w-8 object-contain shrink-0" />}
               <span className="whitespace-nowrap font-bold text-slate-900 text-[10px] sm:text-xs">{company.name}</span>
             </div>
             {company.secondaryName && <div className="flex items-center gap-2">
-              {company.isDefaultCompany && <img src="/logos/mahananda-logo-transparent.png" alt="" className="h-7 w-8 object-contain shrink-0" />}
+              {company.isDefaultCompany && <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image h-7 w-8 object-contain shrink-0" />}
               <span className="whitespace-nowrap text-[10px] font-semibold text-emerald-800 sm:text-xs">{company.secondaryName}</span>
             </div>}
           </div>
@@ -112,7 +112,7 @@ export default function Footer({ onNavigate }) {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-800 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-800 text-center text-xs text-slate-300 flex flex-col sm:flex-row items-center justify-between gap-2">
         <div className="flex flex-col items-center gap-1 sm:items-start">
           <p>© {new Date().getFullYear()} {company.name}{company.secondaryName ? ` • ${company.secondaryName}` : ''}. {t('footer.rights')}</p>
           <p data-app="valid" className="flex flex-wrap items-center justify-center gap-x-1 text-[11px] sm:justify-start">

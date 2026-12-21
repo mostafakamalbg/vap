@@ -23,7 +23,7 @@ function Logo({ src, className = "h-8 w-auto", alt = "SARA ERP" }) {
     <img
       src={src}
       alt={alt}
-      className={`${className} object-contain`}
+      className={`${className} brand-logo-image object-contain`}
       onError={(event) => {
         if (event.currentTarget.src.endsWith("/logos/sara-erp-logo.jpg")) {
           event.currentTarget.src = "/logos/sara-erp-logo.png";
