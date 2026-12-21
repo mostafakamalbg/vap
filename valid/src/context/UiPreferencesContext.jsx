@@ -5,7 +5,7 @@ const UiPreferencesContext = createContext(null);
 export const UI_THEMES = [
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
-  { value: 'agro', label: 'Agro Green' }
+  { value: 'agro-green', label: 'Agro Green' }
 ];
 
 const translations = {
@@ -41,7 +41,7 @@ const translations = {
   'settings.language': ['ভাষা', 'Language'],
   'settings.light': ['লাইট', 'Light'],
   'settings.dark': ['ডার্ক', 'Dark'],
-  'settings.agro': ['এগ্রো গ্রিন', 'Agro Green'],
+  'settings.agro-green': ['এগ্রো গ্রিন', 'Agro Green'],
   'brand.address': ['হেড অফিস: নিশিন্দারা, বগুড়া সদর, বগুড়া।', 'Head Office: Nishindara, Bogura Sadar, Bogura.'],
   'brand.hotline': ['হটলাইন: ০১৭১৩৭৩৬৩২০', 'Hotline: 01713736320'],
   'brand.slogan': ['উন্নত ফসল সুরক্ষা ও বালাইনাশক', 'Advanced Crop Protection & Pesticides'],
@@ -191,7 +191,13 @@ function writeStoredValue(key, value) {
 }
 
 export function UiPreferencesProvider({ children }) {
-  const [theme, setTheme] = useState(() => readStoredValue('vap-theme', 'agro', UI_THEMES.map(({ value }) => value)));
+  const [theme, setTheme] = useState(() => {
+    const storedTheme = readStoredValue('vap-theme', 'agro-green', [
+      ...UI_THEMES.map(({ value }) => value),
+      'agro'
+    ]);
+    return storedTheme === 'agro' ? 'agro-green' : storedTheme;
+  });
   const [language, setLanguage] = useState(() => readStoredValue('vap-language', 'bn', ['bn', 'en']));
 
   useEffect(() => {
