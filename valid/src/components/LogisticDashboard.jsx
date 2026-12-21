@@ -9,7 +9,11 @@ import {
   RefreshCw,
   ShieldAlert
 } from 'lucide-react';
-import { getLogisticsKpis } from '../../shared/logisticsKpis';
+import {
+  getLogisticsDepotSummary,
+  getLogisticsKpis
+} from '../../shared/logisticsKpis';
+import { DEPOTS } from '../../shared/depots';
 import { useAgro } from '../context/AgroContext';
 import { getCompanyBranding } from '../../shared/companyBranding';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
@@ -35,23 +39,32 @@ export default function LogisticDashboard({ onNavigate }) {
   const {
     products,
     currentUser,
-    invoices: allInvoices,
+    depotInvoices: invoices,
+    selectedDepotId,
     dealers,
     depotStockInLogs: stockInLogs,
     depotPayments: payments,
     refreshSharedRecords
   } = useAgro();
   const company = getCompanyBranding(currentUser);
-  const invoices = Array.isArray(allInvoices) ? allInvoices : [];
+  const safeInvoices = Array.isArray(invoices) ? invoices : [];
   const [pendingStockInCount, setPendingStockInCount] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const kpis = useMemo(() => getLogisticsKpis({
     products,
     stockInLogs,
-    invoices,
-    payments
-  }), [invoices, payments, products, stockInLogs]);
+    invoices: safeInvoices,
+    payments,
+    depotId: selectedDepotId
+  }), [payments, products, safeInvoices, selectedDepotId, stockInLogs]);
+  const depotSummary = useMemo(() => getLogisticsDepotSummary({
+    invoices: safeInvoices,
+    payments,
+    depotId: selectedDepotId
+  }), [payments, safeInvoices, selectedDepotId]);
+  const depotName = DEPOTS.find((depot) => depot.id === selectedDepotId)?.name
+    || 'ডিপো স্কোপ পাওয়া যায়নি';
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -109,13 +122,20 @@ export default function LogisticDashboard({ onNavigate }) {
           const detail = detailKey
             ? `মোট ফেরত চালান: ${formatBDNumber(values[detailKey] ?? 0)}`
             : '';
+          const stockBreakdown = key === 'currentStockPackages'
+            ? `স্টক-ইন ${formatBDNumber(values.incomingPackages)} + ফেরত ${formatBDNumber(values.returnPackages)} − বিক্রয় ${formatBDNumber(values.dispatchPackages)} − ফ্যাক্টরি ফেরত ${formatBDNumber(values.depotFactoryReturnPackages)} = ${formatBDNumber(value ?? 0)}`
+            : '';
           const displayValue = value == null
             ? loading ? 'লোড হচ্ছে…' : '—'
             : currency
               ? formatBDT(value)
               : `${formatBDNumber(value)}${unit ? ` ${unit}` : ''}`;
           return (
-            <article key={key} className="flex min-h-28 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+            <article
+              key={key}
+              title={stockBreakdown || undefined}
+              className="flex min-h-28 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+            >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
                 <Icon className="h-5 w-5" />
               </span>
@@ -123,14 +143,36 @@ export default function LogisticDashboard({ onNavigate }) {
                 <p className="text-xs font-semibold text-slate-500">{label}</p>
                 <p className="mt-1 text-xl font-black text-slate-900">{displayValue}</p>
                 {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
+                {stockBreakdown && <p className="mt-1 text-[10px] font-semibold text-slate-500">{stockBreakdown}</p>}
               </div>
             </article>
           );
         })}
       </section>
 
+      <section aria-label="ডিপোর সংক্ষিপ্ত হিসাব" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-base font-black text-slate-900">ওই ডিপোর সংক্ষিপ্ত হিসাব</h2>
+          <p className="text-xs font-semibold text-slate-500">{depotName}</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            ['মোট সেলস (Sales)', depotSummary.salesAmount],
+            ['মোট কালেকশন / পেমেন্ট (Collection)', depotSummary.collectionAmount],
+            ['মোট খরচ / ভাড়া (Expense / Fare)', depotSummary.expenseAmount],
+            ['নেট বকেয়া / ব্যালেন্স (Net Due / Balance)', depotSummary.netDue]
+          ].map(([label, amount]) => (
+            <article key={label} className="rounded-lg bg-slate-50 px-4 py-3">
+              <p className="text-xs font-semibold text-slate-500">{label}</p>
+              <p className="mt-1 text-lg font-black text-slate-900">{formatBDT(amount)}</p>
+            </article>
+          ))}
+        </div>
+        <p className="mt-3 text-[11px] text-slate-500">নিট বকেয়া = সেলস − ফেরত − কালেকশন</p>
+      </section>
+
       <SoldProductCartonSummary
-        invoices={invoices}
+        invoices={safeInvoices}
         products={products}
         dealers={dealers}
       />

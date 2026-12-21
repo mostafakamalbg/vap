@@ -48,6 +48,7 @@ import {
   DEALER_ROLE,
   isAdminRole,
   isDataWriterRole,
+  isGeneralAdminRole,
   LOGISTIC_OFFICER_ROLE,
   SUPER_ADMIN_ROLE
 } from '../../shared/roles';
@@ -685,7 +686,8 @@ export function AgroProvider({ children }) {
       return () => { cancelled = true; };
     }
     const companyId = currentUser.companyId || legacyCompanyId;
-    const canImportLegacyLocalRecords = companyId === legacyCompanyId;
+    const canImportLegacyLocalRecords = companyId === legacyCompanyId
+      && !isGeneralAdminRole(currentUser.role);
     if (!isDataWriterRole(currentUser?.role)) {
       Object.values(setters).forEach((setter) => setter([]));
     }
@@ -800,7 +802,7 @@ export function AgroProvider({ children }) {
   ]);
 
   useEffect(() => {
-    if (!isDataWriterRole(currentUser?.role) || !cloudReady
+    if (!isAdminRole(currentUser?.role) || isGeneralAdminRole(currentUser?.role) || !cloudReady
       || dataCompanyId !== (currentUser.companyId || legacyCompanyId)) return;
     const companyId = currentUser.companyId || legacyCompanyId;
     const syncRecords = (type, records) => {

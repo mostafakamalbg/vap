@@ -1176,7 +1176,7 @@ export default function DealerLedger() {
 
         {/* Table */}
         <div className="border border-slate-200 rounded-lg overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="w-full min-w-[1200px] text-left text-xs">
             <thead className="bg-slate-100 text-slate-700 font-bold uppercase">
               <tr>
                 <th className="py-3 px-3">ডিলার কোড</th>
@@ -1188,7 +1188,7 @@ export default function DealerLedger() {
                 <th className="py-3 px-3 text-right">নিট সেলস</th>
                 <th className="py-3 px-3 text-right">মোট পরিশোধ (৳)</th>
                 <th className="py-3 px-3 text-right">বকেয়া / পাওনা (৳)</th>
-                <th className="no-print py-3 px-3 text-center">অ্যাকশন</th>
+                <th className="no-print w-[160px] min-w-[160px] py-3 px-3 text-center whitespace-nowrap">অ্যাকশন</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-200">
@@ -1251,13 +1251,13 @@ export default function DealerLedger() {
                       <span className="mt-1 block text-[10px] text-slate-500">{getBalanceLabel(d.currentDue)}</span>
                     </td>
 
-                    <td className="no-print py-3 px-3 text-center">
-                      <div className="flex items-center justify-center gap-1.5">
+                    <td className="no-print w-[160px] min-w-[160px] py-3 px-3 text-center whitespace-nowrap">
+                      <div className="flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
                         {canEditPayments && (
                           <button
                             onClick={() => handleOpenPayment(d.id)}
                             title="টাকা জমা নিন"
-                            className="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold border border-emerald-200 transition"
+                            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold border border-emerald-200 transition"
                           >
                             পেমেন্ট
                           </button>
@@ -1269,7 +1269,7 @@ export default function DealerLedger() {
                             setSelectedDealerForLedgerId(d.id);
                           }}
                           title="বিস্তারিত খতিয়ান দেখুন"
-                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs font-semibold transition"
+                          className="inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded text-xs font-semibold transition"
                         >
                           খতিয়ান
                         </button>

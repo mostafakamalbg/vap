@@ -429,7 +429,7 @@ function AppContent() {
               <Navbar activeTab={activeTab} setActiveTab={handleNavigate} />
               {cloudError && currentUser && (
                 <div role="alert" className="mx-auto mt-4 max-w-7xl rounded-lg bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-700">
-                  অনলাইন ডেটা সিঙ্ক হয়নি: {cloudError}
+                  ডেটা সিঙ্ক করা যায়নি: {cloudError}
                 </div>
               )}
               {authError && !currentUser && activeTab.includes('login') && (
