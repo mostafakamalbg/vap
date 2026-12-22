@@ -1,20 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
-  ArrowDownToLine,
-  ArrowUpFromLine,
   Building2,
   ClipboardList,
-  Package,
   Percent,
   RefreshCw,
   Target,
   TrendingUp,
   Wallet
 } from 'lucide-react';
-import {
-  getLogisticsKpis
-} from '../../shared/logisticsKpis';
+import { getLogisticsKpis } from '../../shared/logisticsKpis';
 import { DEPOTS, isValidDepotId, resolveRecordDepotId } from '../../shared/depots';
 import { getAssignedLogisticDepotId, getLogisticOfficerReport } from '../../shared/logisticOfficerReport';
 import { getInvoiceSessionForDate, INVOICE_SESSIONS } from '../../shared/sessions';
@@ -22,15 +16,6 @@ import { useAgro } from '../context/AgroContext';
 import { getCompanyBranding } from '../../shared/companyBranding';
 import { formatBDNumber, formatBDT } from '../utils/bengali';
 import SoldProductCartonSummary from './SoldProductCartonSummary';
-
-const cards = [
-  { key: 'stockInChallanCount', label: 'স্টক-ইন চালান', icon: ArrowDownToLine },
-  { key: 'incomingPackages', label: 'মোট আগত কার্টুন/বস্তা', icon: Package, unit: 'কার্টুন/বস্তা' },
-  { key: 'dispatchChallanCount', label: 'মোট বিক্রয় চালান', detailKey: 'returnChallanCount', icon: ClipboardList },
-  { key: 'dispatchPackages', label: 'মোট পাঠানো কার্টুন/বস্তা', icon: ArrowUpFromLine, unit: 'কার্টুন/বস্তা' },
-  { key: 'currentStockPackages', label: 'বর্তমান লাইভ স্টক', icon: Package, unit: 'কার্টুন/বস্তা' },
-  { key: 'lowStockCount', label: 'স্বল্প স্টক (২০ বা কম)', icon: AlertTriangle, unit: 'আইটেম' },
-];
 
 const currentDate = new Date().toISOString().slice(0, 10);
 const currentMonth = currentDate.slice(0, 7);
@@ -346,33 +331,6 @@ export default function LogisticDashboard({ onNavigate }) {
             <ReportMetricCard label="কালেকশন পারফরম্যান্স %" value={`${report.summary.paymentPercentage}%`} icon={Percent} />
           </div>
         </div>
-      </section>
-
-      <section aria-label="লজিস্টিক KPI" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ key, label, detailKey, icon: Icon, unit }) => {
-          const value = values[key];
-          const detail = detailKey
-            ? `মোট ফেরত চালান: ${formatNumber(values[detailKey] ?? 0)}`
-            : '';
-          const displayValue = value == null
-            ? loading ? 'লোড হচ্ছে…' : '—'
-            : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`;
-          return (
-            <article
-              key={key}
-              className="flex min-h-28 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
-                <Icon className="h-5 w-5" />
-              </span>
-              <div>
-                <p className="text-xs font-semibold text-slate-500">{label}</p>
-                <p className="mt-1 text-xl font-black text-slate-900">{displayValue}</p>
-                {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
-              </div>
-            </article>
-          );
-        })}
       </section>
 
       <SoldProductCartonSummary
