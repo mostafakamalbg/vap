@@ -1,5 +1,8 @@
 import { isFosolSurokkhaHost, isPlatformPortalHost } from './domains.js';
-import { PWA_ICON_VERSION } from '../../shared/pwaManifest.js';
+import {
+  PWA_ICON_VERSION,
+  SARA_ERP_PWA_VERSION
+} from '../../shared/pwaManifest.js';
 
 export const NEUTRAL_FAVICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230f766e%22%2F%3E%3Cpath%20d%3D%22M32%2010c-1%2016-8%2022-18%2025%2012%201%2017%207%2018%2019%202-12%208-18%2019-19-11-3-17-9-19-25Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E';
 
@@ -21,15 +24,24 @@ export function resolveFavicon(hostname, branding) {
     || /mohananda|mahananda|মহানন্দা|মোহানন্দা/.test(name);
   const isValidAgro = branding?.isDefaultCompany
     || /valid[-]?agro/.test(host);
+  if (/^(?:www\.)?valid-agro\.vercel\.app$/.test(host)) {
+    return '/logos/valid-agro-app-192.png';
+  }
   const configuredLogo = String(branding?.logoUrl || branding?.companyLogoUrl || '').trim();
 
   if (configuredLogo && !isSaraFavicon(configuredLogo)) return configuredLogo;
   if (isMohananda) return '/logos/mahananda-logo.png';
-  if (isValidAgro) return '/logos/favicon.png';
+  if (isValidAgro) return '/logos/valid-agro-app-192.png';
   return NEUTRAL_FAVICON;
 }
 
-export function resolveManifestHref(branding) {
+export function resolveManifestHref(branding, hostname = '') {
+  const host = String(
+    hostname || (typeof window !== 'undefined' ? window.location.hostname : '')
+  ).trim().toLowerCase();
+  if (isPlatformPortalHost(host)) {
+    return `/sara-erp-manifest.webmanifest?v=${SARA_ERP_PWA_VERSION}`;
+  }
   const companyId = String(branding?.companyId || '').trim();
   if (!companyId) return `/manifest.webmanifest?v=${PWA_ICON_VERSION}`;
   const query = new URLSearchParams({
@@ -127,14 +139,26 @@ export function getInitialDocumentBranding(hostname) {
     };
   }
   if (isPlatformPortalHost(hostname)) {
-    return { title: 'Sara ERP Business Management', favicon: '/Sara-erp-favicon.png' };
+    return {
+      title: 'Sara ERP Business Management',
+      favicon: '/Sara-erp-favicon.png',
+      manifest: `/sara-erp-manifest.webmanifest?v=${SARA_ERP_PWA_VERSION}`
+    };
   }
   const host = String(hostname || '').toLowerCase();
   if (/mohananda|mahananda/.test(host)) {
     return { title: 'Mohananda', favicon: '/logos/mahananda-logo.png' };
   }
   if (/valid[-]?agro/.test(host)) {
-    return { title: 'Valid Agro Product Limited', favicon: '/logos/favicon.png' };
+    return {
+      title: 'Valid Agro Product Limited',
+      favicon: '/logos/valid-agro-app-192.png',
+      manifest: `/manifest.webmanifest?v=${PWA_ICON_VERSION}`
+    };
   }
-  return { title: 'Business Management', favicon: NEUTRAL_FAVICON };
+  return {
+    title: 'Business Management',
+    favicon: NEUTRAL_FAVICON,
+    manifest: `/manifest.webmanifest?v=${PWA_ICON_VERSION}`
+  };
 }

@@ -15,6 +15,10 @@ test('Sara ERP always uses its own favicon on the platform host', () => {
     resolveFavicon('saraerp.vercel.app', { logoUrl: '/logos/valid-logo.png' }),
     '/Sara-erp-favicon.png'
   );
+  assert.equal(
+    resolveManifestHref(null, 'saraerp.vercel.app'),
+    '/sara-erp-manifest.webmanifest?v=sara-pwa-v3'
+  );
 });
 
 test('Fosol Surokkha hosts resolve to the standalone brand and favicon', () => {
@@ -32,7 +36,15 @@ test('Fosol Surokkha hosts resolve to the standalone brand and favicon', () => {
 });
 
 test('Valid Agro and Mohananda use brand-specific fallback icons', () => {
-  assert.equal(resolveFavicon('valid-agro.example.com', {}), '/logos/favicon.png');
+  assert.equal(resolveFavicon('valid-agro.example.com', {}), '/logos/valid-agro-app-192.png');
+  assert.equal(
+    resolveFavicon('valid-agro.vercel.app', { logoUrl: '/logos/sara-erp-favicon.png' }),
+    '/logos/valid-agro-app-192.png'
+  );
+  assert.equal(
+    resolveManifestHref(null, 'valid-agro.vercel.app'),
+    '/manifest.webmanifest?v=valid-pwa-v3'
+  );
   assert.equal(resolveFavicon('mohananda.example.com', {}), '/logos/mahananda-logo.png');
   assert.equal(resolveFavicon('tenant.example.com', { name: 'Mohananda Industries' }), '/logos/mahananda-logo.png');
 });
@@ -48,7 +60,7 @@ test('custom tenants use their configured logo and otherwise get a neutral icon'
 test('a configured Sara icon is not reused on another tenant host', () => {
   assert.equal(
     resolveFavicon('valid-agro.example.com', { logoUrl: '/Sara-erp-favicon.png' }),
-    '/logos/favicon.png'
+    '/logos/valid-agro-app-192.png'
   );
 });
 
@@ -146,5 +158,5 @@ test('company branding links to a tenant-isolated, versioned manifest', () => {
 
   assert.notEqual(firstManifest, secondManifest);
   assert.notEqual(firstManifest, changedLogoManifest);
-  assert.equal(resolveManifestHref(null), '/manifest.webmanifest?v=pwa-icons-v2');
+  assert.equal(resolveManifestHref(null), '/manifest.webmanifest?v=valid-pwa-v3');
 });

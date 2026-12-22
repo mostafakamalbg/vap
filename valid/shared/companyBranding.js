@@ -3,6 +3,10 @@ import {
   HOTLINE_ADDRESS,
   HOTLINE_NUMBER
 } from './companyContact.js';
+import {
+  SARA_ERP_PWA_VERSION,
+  VALID_AGRO_PWA_VERSION
+} from './pwaManifest.js';
 
 export const DEFAULT_COMPANY_NAME = 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড';
 export const DEFAULT_COMPANY_SECONDARY_NAME = 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ';
@@ -21,6 +25,9 @@ export function getCompanyBranding(company) {
     companyData?.companyShortName || companyData?.shortName || name
   ).trim();
   const logoUrl = String(companyData?.companyLogoUrl || companyData?.logoUrl || '').trim();
+  const defaultIconVersion = companyId && companyId !== 'valid-agro'
+    ? SARA_ERP_PWA_VERSION
+    : VALID_AGRO_PWA_VERSION;
   return {
     companyId: companyId || (isDefaultCompany ? 'valid-agro' : ''),
     name,
@@ -38,7 +45,7 @@ export function getCompanyBranding(company) {
         || companyData?.iconVersion
         || companyData?.updatedAt
         || logoUrl
-        || 'pwa-icons-v2'
+        || defaultIconVersion
     ).trim(),
     themeColor: /^#[0-9a-f]{6}$/i.test(String(companyData?.companyThemeColor || companyData?.themeColor || ''))
       ? String(companyData?.companyThemeColor || companyData?.themeColor)

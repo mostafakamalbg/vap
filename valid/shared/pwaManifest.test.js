@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildCompanyManifest, PWA_ICON_VERSION } from './pwaManifest.js';
+import {
+  buildCompanyManifest,
+  PWA_ICON_VERSION,
+  SARA_ERP_PWA_VERSION,
+  VALID_AGRO_PWA_VERSION
+} from './pwaManifest.js';
 
 test('company manifests include tenant branding and a cache-busted public logo', () => {
   const manifest = buildCompanyManifest({
@@ -33,4 +38,14 @@ test('invalid external logos and theme colors fall back to the versioned app ico
   assert.equal(manifest.theme_color, '#065f46');
   assert.equal(manifest.icons.length, 4);
   assert.ok(manifest.icons.every((icon) => icon.src.includes(PWA_ICON_VERSION)));
+});
+
+test('Valid Agro and SARA use separate fallback icon sets', () => {
+  const validManifest = buildCompanyManifest({ companyId: 'valid-agro' });
+  const saraManifest = buildCompanyManifest({ companyId: 'sara-platform' });
+
+  assert.ok(validManifest.icons.every((icon) => icon.src.includes('/logos/valid-agro-app-')));
+  assert.ok(validManifest.icons.every((icon) => icon.src.includes(VALID_AGRO_PWA_VERSION)));
+  assert.ok(saraManifest.icons.every((icon) => icon.src.includes('/logos/sara-erp-app-')));
+  assert.ok(saraManifest.icons.every((icon) => icon.src.includes(SARA_ERP_PWA_VERSION)));
 });

@@ -1,26 +1,55 @@
-export const PWA_ICON_VERSION = 'pwa-icons-v2';
+export const VALID_AGRO_PWA_VERSION = 'valid-pwa-v3';
+export const SARA_ERP_PWA_VERSION = 'sara-pwa-v3';
+export const PWA_ICON_VERSION = VALID_AGRO_PWA_VERSION;
 
-const STATIC_ICONS = [
+const VALID_AGRO_ICONS = [
   {
-    src: `/logos/sara-erp-app-192.png?v=${PWA_ICON_VERSION}`,
+    src: `/logos/valid-agro-app-192.png?v=${VALID_AGRO_PWA_VERSION}`,
     sizes: '192x192',
     type: 'image/png',
     purpose: 'any'
   },
   {
-    src: `/logos/sara-erp-app-192.png?v=${PWA_ICON_VERSION}`,
+    src: `/logos/valid-agro-app-192.png?v=${VALID_AGRO_PWA_VERSION}`,
     sizes: '192x192',
     type: 'image/png',
     purpose: 'maskable'
   },
   {
-    src: `/logos/sara-erp-app-512.png?v=${PWA_ICON_VERSION}`,
+    src: `/logos/valid-agro-app-512.png?v=${VALID_AGRO_PWA_VERSION}`,
     sizes: '512x512',
     type: 'image/png',
     purpose: 'any'
   },
   {
-    src: `/logos/sara-erp-app-512.png?v=${PWA_ICON_VERSION}`,
+    src: `/logos/valid-agro-app-512.png?v=${VALID_AGRO_PWA_VERSION}`,
+    sizes: '512x512',
+    type: 'image/png',
+    purpose: 'maskable'
+  }
+];
+
+const SARA_ERP_ICONS = [
+  {
+    src: `/logos/sara-erp-app-192.png?v=${SARA_ERP_PWA_VERSION}`,
+    sizes: '192x192',
+    type: 'image/png',
+    purpose: 'any'
+  },
+  {
+    src: `/logos/sara-erp-app-192.png?v=${SARA_ERP_PWA_VERSION}`,
+    sizes: '192x192',
+    type: 'image/png',
+    purpose: 'maskable'
+  },
+  {
+    src: `/logos/sara-erp-app-512.png?v=${SARA_ERP_PWA_VERSION}`,
+    sizes: '512x512',
+    type: 'image/png',
+    purpose: 'any'
+  },
+  {
+    src: `/logos/sara-erp-app-512.png?v=${SARA_ERP_PWA_VERSION}`,
     sizes: '512x512',
     type: 'image/png',
     purpose: 'maskable'
@@ -45,17 +74,22 @@ export function buildCompanyManifest({
   description = '',
   logoUrl = '',
   themeColor = '',
-  iconVersion = ''
+  iconVersion = '',
+  iconBrand = ''
 } = {}) {
   const appName = String(name || 'Valid Agro').trim().slice(0, 160) || 'Valid Agro';
   const appShortName = String(shortName || appName).trim().slice(0, 24) || appName.slice(0, 24);
   const color = /^#[0-9a-f]{6}$/i.test(String(themeColor)) ? themeColor : '#065f46';
   const version = String(iconVersion || PWA_ICON_VERSION).trim() || PWA_ICON_VERSION;
   const companyLogo = getVersionedLogoUrl(String(logoUrl || '').trim(), version);
-  const icons = companyLogo
-    ? [{ src: companyLogo, purpose: 'any' }, ...STATIC_ICONS]
-    : STATIC_ICONS;
   const appId = String(companyId || '').trim();
+  const staticIcons = iconBrand === 'sara-erp'
+    || (iconBrand !== 'valid-agro' && appId && appId !== 'valid-agro')
+    ? SARA_ERP_ICONS
+    : VALID_AGRO_ICONS;
+  const icons = companyLogo
+    ? [{ src: companyLogo, purpose: 'any' }, ...staticIcons]
+    : staticIcons;
 
   return {
     name: appName,
