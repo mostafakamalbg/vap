@@ -11,7 +11,7 @@ function getInstallInstructions() {
     : 'ব্রাউজারের মেনু (⋮) থেকে “অ্যাপ ইনস্টল করুন” বা “হোম স্ক্রিনে যোগ করুন” বেছে নিন।';
 }
 
-export default function PwaInstallTrigger({ variant, isDefaultCompany }) {
+export default function PwaInstallTrigger({ variant, company }) {
   const {
     installed,
     instructionsTarget,
@@ -20,7 +20,7 @@ export default function PwaInstallTrigger({ variant, isDefaultCompany }) {
     dismissInstructions
   } = usePwaInstall();
 
-  if (!isDefaultCompany || installed || isFosolSurokkhaHost() || isPlatformPortalHost()) return null;
+  if (installed || isFosolSurokkhaHost() || isPlatformPortalHost()) return null;
 
   const showInstructions = instructionsTarget === variant;
   const isHeader = variant === 'header';
@@ -59,7 +59,7 @@ export default function PwaInstallTrigger({ variant, isDefaultCompany }) {
           <Smartphone aria-hidden="true" className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm font-bold text-slate-800">Valid Agro অ্যাপ</h2>
+          <h2 className="text-sm font-bold text-slate-800">{company?.shortName || company?.name || 'Business Management'}</h2>
           <p className="mt-0.5 text-xs text-slate-600">হোম স্ক্রিন থেকে দ্রুত ব্যবহার করুন</p>
         </div>
         <button

@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { useAgro } from './AgroContext';
 
 const PWA_INSTALLED_KEY = 'valid_agro_pwa_installed_v1';
+const PWA_INSTALLED_KEY_PREFIX = 'valid_agro_pwa_installed_v2_';
 const PwaInstallContext = createContext(null);
 
 function isStandaloneDisplayMode() {
@@ -8,44 +10,53 @@ function isStandaloneDisplayMode() {
     || window.navigator.standalone === true;
 }
 
-function hasStoredInstallState() {
+function getInstallStorageKey(companyId) {
+  return `${PWA_INSTALLED_KEY_PREFIX}${encodeURIComponent(companyId || 'valid-agro')}`;
+}
+
+function hasStoredInstallState(companyId) {
   try {
-    return window.localStorage.getItem(PWA_INSTALLED_KEY) === 'true';
+    return window.localStorage.getItem(getInstallStorageKey(companyId)) === 'true'
+      || (companyId === 'valid-agro' && window.localStorage.getItem(PWA_INSTALLED_KEY) === 'true');
   } catch (error) {
     console.warn('PWA installation state could not be read:', error instanceof Error ? error.name : 'UnknownError');
     return false;
   }
 }
 
-function rememberInstallation() {
+function rememberInstallation(companyId) {
   try {
-    window.localStorage.setItem(PWA_INSTALLED_KEY, 'true');
+    window.localStorage.setItem(getInstallStorageKey(companyId), 'true');
   } catch (error) {
     console.warn('PWA installation state could not be stored:', error instanceof Error ? error.name : 'UnknownError');
   }
 }
 
-function isAppInstalled() {
-  return isStandaloneDisplayMode() || hasStoredInstallState();
+function isAppInstalled(companyId) {
+  return isStandaloneDisplayMode() || hasStoredInstallState(companyId);
 }
 
 export function PwaInstallProvider({ children }) {
-  const [installed, setInstalled] = useState(isAppInstalled);
+  const { currentUser, tenantBranding } = useAgro();
+  const companyId = String(currentUser?.companyId || tenantBranding?.companyId || 'valid-agro');
+  const [installed, setInstalled] = useState(() => isAppInstalled(companyId));
   const [promptEvent, setPromptEvent] = useState(null);
   const [instructionsTarget, setInstructionsTarget] = useState('');
   const [promptError, setPromptError] = useState('');
 
   useEffect(() => {
+    setInstalled(isAppInstalled(companyId));
+    setPromptEvent(null);
     const handleBeforeInstallPrompt = (event) => {
       event.preventDefault();
-      if (isAppInstalled()) {
+      if (isAppInstalled(companyId)) {
         setInstalled(true);
         return;
       }
       setPromptEvent(event);
     };
     const handleAppInstalled = () => {
-      rememberInstallation();
+      rememberInstallation(companyId);
       setInstalled(true);
       setPromptEvent(null);
       setInstructionsTarget('');
@@ -79,7 +90,7 @@ export function PwaInstallProvider({ children }) {
         displayMode?.removeListener?.(syncStandaloneState);
       }
     };
-  }, []);
+  }, [companyId]);
 
   const requestInstall = useCallback(async (target) => {
     setPromptError('');
@@ -95,7 +106,7 @@ export function PwaInstallProvider({ children }) {
       await installEvent.prompt();
       const choice = await installEvent.userChoice;
       if (choice?.outcome === 'accepted') {
-        rememberInstallation();
+        rememberInstallation(companyId);
         setInstalled(true);
         setInstructionsTarget('');
       }
@@ -104,7 +115,7 @@ export function PwaInstallProvider({ children }) {
       setPromptError('ইনস্টল প্রম্পট খোলা যায়নি। নিচের নির্দেশনা অনুসরণ করুন।');
       setInstructionsTarget(target);
     }
-  }, [installed, promptEvent]);
+  }, [companyId, installed, promptEvent]);
 
   const dismissInstructions = useCallback(() => {
     setInstructionsTarget('');

@@ -312,9 +312,16 @@ export async function publicUser(user, isSuperAdmin = false) {
     depotName: user.depotName || '',
     companyId,
     companyName: company?.name || user?.companyName || '',
+    companyShortName: company?.shortName || company?.name || user?.companyShortName || '',
     companySecondaryName: company?.secondaryName || user?.companySecondaryName || '',
     companyTagline: company?.tagline || '',
     companyLogoUrl: company?.logoUrl || '',
+    companyThemeColor: company?.themeColor || user?.companyThemeColor || '',
+    companyIconVersion: company?.iconVersion
+      || company?.updatedAt?.toISOString?.()
+      || company?.logoUrl
+      || user?.companyIconVersion
+      || '',
     companyAddress: company?.address || user?.companyAddress || '',
     companyHotline: company?.hotline || user?.companyHotline || '',
     companyHotlineAddress: user?.companyHotlineAddress || '',

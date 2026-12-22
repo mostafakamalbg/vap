@@ -4,6 +4,7 @@ import { useAgro } from '../context/AgroContext';
 import { useUiPreferences } from '../context/UiPreferencesContext';
 import PwaInstallTrigger from './PwaInstallTrigger';
 import { getCompanyBranding } from '../../shared/companyBranding';
+import { getVersionedAssetHref } from '../utils/documentBranding';
 import {
   ADMIN_ROLE,
   ASM_ROLE,
@@ -183,9 +184,22 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
           <ArrowLeft className="h-4 w-4" /> {t('auth.home')}
         </button>
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
-            {isRegistering ? <UserRoundPlus className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
-          </span>
+          {company.logoUrl || company.isDefaultCompany
+            ? (
+              <img
+                src={getVersionedAssetHref(
+                  company.logoUrl || '/logos/valid-logo.png',
+                  company.iconVersion
+                )}
+                alt=""
+                className="h-12 w-12 rounded-xl object-contain"
+              />
+            )
+            : (
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+                {isRegistering ? <UserRoundPlus className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
+              </span>
+            )}
           <div>
             <h1 className="text-xl font-black text-slate-900">{tenantBranding.name}</h1>
             <p className="text-xs text-slate-500">{tenantBranding.secondaryName || tenantBranding.tagline || 'কোম্পানি ব্যবস্থাপনা ও কর্মী লগইন'}</p>
@@ -377,7 +391,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
         )}
 
         {!isRegistering && !showAdminHelp && (
-          <PwaInstallTrigger variant="login" isDefaultCompany={company.isDefaultCompany} />
+          <PwaInstallTrigger variant="login" company={company} />
         )}
 
         <div className="mt-5 border-t border-slate-100 pt-4 text-center">

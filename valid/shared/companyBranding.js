@@ -10,25 +10,49 @@ export const PORTAL_NAME = import.meta.env?.VITE_PORTAL_NAME?.trim() || 'Sara ER
 
 export function getCompanyBranding(company) {
   const companyData = company && typeof company === 'object' ? company : null;
-  const companyId = String(companyData?.companyId || '').trim();
+  const companyId = String(companyData?.companyId || companyData?._id || '').trim();
+  const companyName = String(companyData?.companyName || companyData?.name || '').trim();
   const isDefaultCompany = Boolean(companyData)
-    && (companyId ? companyId === 'valid-agro' : !String(companyData?.companyName || '').trim());
+    && (companyId ? companyId === 'valid-agro' : !companyName);
   const name = String(
-    companyData?.companyName || (isDefaultCompany ? DEFAULT_COMPANY_NAME : PORTAL_NAME)
+    companyName || (isDefaultCompany ? DEFAULT_COMPANY_NAME : PORTAL_NAME)
   ).trim();
+  const shortName = String(
+    companyData?.companyShortName || companyData?.shortName || name
+  ).trim();
+  const logoUrl = String(companyData?.companyLogoUrl || companyData?.logoUrl || '').trim();
   return {
+    companyId: companyId || (isDefaultCompany ? 'valid-agro' : ''),
     name,
+    shortName,
     displayName: isDefaultCompany ? 'Valid Agro Product Limited' : name,
     secondaryName: String(
       companyData?.companySecondaryName
+        || companyData?.secondaryName
         || (isDefaultCompany ? DEFAULT_COMPANY_SECONDARY_NAME : '')
     ).trim(),
-    tagline: String(companyData?.companyTagline || '').trim(),
-    logoUrl: String(companyData?.companyLogoUrl || '').trim(),
-    address: String(companyData?.companyAddress || (isDefaultCompany ? HEAD_OFFICE_ADDRESS : '')).trim(),
-    hotline: String(companyData?.companyHotline || (isDefaultCompany ? HOTLINE_NUMBER : '')).trim(),
+    tagline: String(companyData?.companyTagline || companyData?.tagline || '').trim(),
+    logoUrl,
+    iconVersion: String(
+      companyData?.companyIconVersion
+        || companyData?.iconVersion
+        || companyData?.updatedAt
+        || logoUrl
+        || 'pwa-icons-v2'
+    ).trim(),
+    themeColor: /^#[0-9a-f]{6}$/i.test(String(companyData?.companyThemeColor || companyData?.themeColor || ''))
+      ? String(companyData?.companyThemeColor || companyData?.themeColor)
+      : '#065f46',
+    address: String(
+      companyData?.companyAddress || companyData?.address || (isDefaultCompany ? HEAD_OFFICE_ADDRESS : '')
+    ).trim(),
+    hotline: String(
+      companyData?.companyHotline || companyData?.hotline || (isDefaultCompany ? HOTLINE_NUMBER : '')
+    ).trim(),
     hotlineAddress: String(
-      companyData?.companyHotlineAddress || (isDefaultCompany ? HOTLINE_ADDRESS : '')
+      companyData?.companyHotlineAddress
+        || companyData?.hotlineAddress
+        || (isDefaultCompany ? HOTLINE_ADDRESS : '')
     ).trim(),
     isDefaultCompany
   };

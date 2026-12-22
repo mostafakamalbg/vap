@@ -1,9 +1,11 @@
 import { isFosolSurokkhaHost, isPlatformPortalHost } from './domains.js';
+import { PWA_ICON_VERSION } from '../../shared/pwaManifest.js';
 
 export const NEUTRAL_FAVICON = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2216%22%20fill%3D%22%230f766e%22%2F%3E%3Cpath%20d%3D%22M32%2010c-1%2016-8%2022-18%2025%2012%201%2017%207%2018%2019%202-12%208-18%2019-19-11-3-17-9-19-25Z%22%20fill%3D%22%23fff%22%2F%3E%3C%2Fsvg%3E';
 
 let activeIconSource = '';
-let activeIconVersion = 0;
+let activeBrandIconVersion = '';
+let activeIconCacheVersion = '';
 
 function isSaraFavicon(source) {
   return /(?:sara-erp-favicon|saraerp)/i.test(source);
@@ -27,26 +29,74 @@ export function resolveFavicon(hostname, branding) {
   return NEUTRAL_FAVICON;
 }
 
-function getVersionedIconHref(source, version) {
+export function resolveManifestHref(branding) {
+  const companyId = String(branding?.companyId || '').trim();
+  if (!companyId) return `/manifest.webmanifest?v=${PWA_ICON_VERSION}`;
+  const query = new URLSearchParams({
+    company: companyId,
+    v: String(branding?.iconVersion || PWA_ICON_VERSION)
+  });
+  return `/api/manifest?${query.toString()}`;
+}
+
+export function getVersionedAssetHref(source, version = PWA_ICON_VERSION) {
   if (source.startsWith('data:')) return source;
   const iconUrl = new URL(source, `${window.location.origin}/`);
+  if (!['http:', 'https:'].includes(iconUrl.protocol)) {
+    throw new Error('Favicon URL must use HTTP or HTTPS.');
+  }
   iconUrl.searchParams.set('v', String(version));
   return iconUrl.href;
 }
 
-export function applyDocumentBranding({ title, favicon }) {
+function setMetaContent(name, content) {
+  let meta = document.head.querySelector(`meta[name="${name}"]`);
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.name = name;
+    document.head.appendChild(meta);
+  }
+  meta.content = content;
+}
+
+export function applyDocumentBranding({
+  title,
+  shortName,
+  favicon,
+  manifest,
+  themeColor,
+  iconVersion
+}) {
   if (typeof title === 'string' && title.trim()) document.title = title.trim();
+  if (typeof title === 'string' && title.trim()) {
+    setMetaContent('apple-mobile-web-app-title', String(shortName || title).trim());
+  }
+  if (/^#[0-9a-f]{6}$/i.test(String(themeColor || ''))) {
+    setMetaContent('theme-color', themeColor);
+  }
+  if (typeof manifest === 'string' && manifest.trim()) {
+    let manifestLink = document.head.querySelector('link[rel="manifest"]');
+    if (!manifestLink) {
+      manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      document.head.appendChild(manifestLink);
+    }
+    manifestLink.href = manifest.trim();
+  }
   if (typeof favicon !== 'string' || !favicon.trim()) return;
 
   const iconSource = favicon.trim();
-  if (iconSource !== activeIconSource) {
+  const brandIconVersion = String(iconVersion || '').trim();
+  if (iconSource !== activeIconSource || brandIconVersion !== activeBrandIconVersion) {
     activeIconSource = iconSource;
-    activeIconVersion = Math.max(Date.now(), activeIconVersion + 1);
+    activeBrandIconVersion = brandIconVersion;
+    activeIconCacheVersion = brandIconVersion
+      || String(Math.max(Date.now(), Number(activeIconCacheVersion) + 1));
   }
 
   let versionedHref;
   try {
-    versionedHref = getVersionedIconHref(iconSource, activeIconVersion);
+    versionedHref = getVersionedAssetHref(iconSource, activeIconCacheVersion);
   } catch (error) {
     console.error('Tenant favicon URL is invalid:', error instanceof Error ? error.message : 'UnknownError');
     versionedHref = NEUTRAL_FAVICON;

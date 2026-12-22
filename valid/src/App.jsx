@@ -41,11 +41,16 @@ import {
   isSuperAdminRole
 } from '../shared/roles';
 import { getCompanyBranding } from '../shared/companyBranding';
-import { isPlatformPortalHost, isSaraErpLandingHost } from './utils/domains';
+import {
+  isFosolSurokkhaHost,
+  isPlatformPortalHost,
+  isSaraErpLandingHost
+} from './utils/domains';
 import {
   applyDocumentBranding,
   getInitialDocumentBranding,
-  resolveFavicon
+  resolveFavicon,
+  resolveManifestHref
 } from './utils/documentBranding';
 
 function getStoredActiveTab(user) {
@@ -170,6 +175,7 @@ function AppContent() {
   }, [activeTab, authResolved, currentUser, isAuthPage]);
 
   useLayoutEffect(() => {
+    if (isFosolSurokkhaHost(window.location.hostname)) return;
     if (!currentUser && tenantBrandingLoading) return;
     const company = currentUser
       ? getCompanyBranding(currentUser)
@@ -179,9 +185,13 @@ function AppContent() {
     const initialBranding = getInitialDocumentBranding(window.location.hostname);
     applyDocumentBranding({
       title: company?.name || initialBranding.title,
+      shortName: company?.shortName || initialBranding.title,
       favicon: company
         ? resolveFavicon(window.location.hostname, company)
-        : initialBranding.favicon
+        : initialBranding.favicon,
+      manifest: resolveManifestHref(company),
+      iconVersion: company?.iconVersion,
+      themeColor: company?.themeColor || '#065f46'
     });
   }, [currentUser, tenantBranding, tenantBrandingLoading, tenantBrandingResolved]);
 

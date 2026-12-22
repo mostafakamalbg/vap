@@ -21,6 +21,7 @@ import { useAgro } from '../context/AgroContext';
 import { UI_THEMES, useUiPreferences } from '../context/UiPreferencesContext';
 import PwaInstallTrigger from './PwaInstallTrigger';
 import { getCompanyBranding } from '../../shared/companyBranding';
+import { getVersionedAssetHref } from '../utils/documentBranding';
 import { DEPOTS } from '../../shared/depots';
 import { getAssignedLogisticDepotId } from '../../shared/logisticOfficerReport';
 import {
@@ -149,7 +150,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                 সক্রিয় ডিপো: {logisticDepotName}
               </span>
             )}
-            <PwaInstallTrigger variant="header" isDefaultCompany={company.isDefaultCompany} />
+            <PwaInstallTrigger variant="header" company={company} />
             <a
               href={`tel:${company.hotline}`}
               className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"
@@ -219,8 +220,11 @@ export default function Navbar({ activeTab, setActiveTab }) {
           className="min-w-0 flex flex-col items-start gap-0.5 text-left group"
         >
           <span className="flex min-w-0 items-center gap-1.5">
-            {company.isDefaultCompany && <img
-              src="/logos/valid-logo.png"
+            {(company.logoUrl || company.isDefaultCompany) && <img
+              src={getVersionedAssetHref(
+                company.logoUrl || '/logos/valid-logo.png',
+                company.iconVersion
+              )}
               alt=""
               className="brand-logo-image h-7 w-8 sm:h-8 sm:w-9 shrink-0 object-contain"
             />}

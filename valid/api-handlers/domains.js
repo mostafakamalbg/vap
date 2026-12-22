@@ -61,6 +61,12 @@ export default async function handler(req, res) {
           companySecondaryName: company.secondaryName || '',
           companyTagline: company.tagline || '',
           companyLogoUrl: company.logoUrl || '',
+          companyShortName: company.shortName || company.name || '',
+          companyThemeColor: company.themeColor || '',
+          companyIconVersion: company.iconVersion
+            || company.updatedAt?.toISOString?.()
+            || company.logoUrl
+            || '',
           companyAddress: company.address || '',
           companyHotline: company.hotline || ''
         } : null

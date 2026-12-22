@@ -31,6 +31,7 @@ import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
 import domains from '../api-handlers/domains.js';
 import { getRequestHost, isMainAppHost, resolveDomain } from '../lib/domains.js';
 import portalCompanies from '../api-handlers/portal-companies.js';
+import manifest from '../api-handlers/manifest.js';
 import fosolSurokkha from '../api-handlers/fosol-surokkha.js';
 import { Company } from '../lib/models.js';
 
@@ -62,6 +63,7 @@ const handlers = {
   sessions,
   'company-settings': companySettings,
   'portal-companies': portalCompanies,
+  manifest,
   domains
 };
 
@@ -189,7 +191,7 @@ export default async function handler(req, res) {
     const selectedHandler = Object.hasOwn(handlers, route) ? handlers[route] : null;
     if (!selectedHandler) return res.status(404).json({ error: 'Not Found' });
     if (isMainAppHost(requestHost)
-      && !['domains', 'portal-companies'].includes(route)) {
+      && !['domains', 'portal-companies', 'manifest'].includes(route)) {
       return res.status(404).json({ error: 'Not Found' });
     }
     if (!isMainAppHost(requestHost) && route === 'portal-companies') {
