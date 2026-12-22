@@ -164,12 +164,13 @@ export default function Navbar({ activeTab, setActiveTab }) {
                 <span className="sr-only">{t('settings.theme')}</span>
                 <select
                   aria-label={t('settings.theme')}
+                  title={t(`settings.${theme}`)}
                   value={theme}
                   onChange={(event) => setTheme(event.target.value)}
                   className="max-w-28 rounded-md border border-blue-700 bg-blue-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
                 >
                   {UI_THEMES.map(({ value }) => (
-                    <option key={value} value={value}>{t(`settings.${value}`)}</option>
+                    <option key={value} value={value} title={t(`settings.${value}`)}>{t(`settings.${value}`)}</option>
                   ))}
                 </select>
               </label>
