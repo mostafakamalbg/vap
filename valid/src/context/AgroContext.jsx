@@ -1418,6 +1418,7 @@ export function AgroProvider({ children }) {
       invoices: officerInvoices,
       payments: officerPayments,
       salesTarget: getOfficerSalesTarget(officer, filters.session || 'ALL'),
+      annualSalesTarget: getOfficerSalesTarget(officer, 'ALL'),
       lastSessionDue: filters.month && filters.month !== 'ALL'
         ? 0
         : getOfficerPreviousDueTotal(dealers, {

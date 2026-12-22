@@ -60,7 +60,12 @@ export default function OfficerPerformance() {
   const totalCompanyReturns = officerSummaries.reduce((acc, curr) => acc + (curr?.returnAmount || 0), 0);
   const totalCompanyCartons = officerSummaries.reduce((acc, curr) => acc + (curr?.totalCartonsSold || 0), 0);
   const totalCompanyCollected = officerSummaries.reduce((acc, curr) => acc + (curr?.totalCollected || 0), 0);
-  const totalCompanyExpenses = officerSummaries.reduce((acc, curr) => acc + (curr?.totalExpenses || 0), 0);
+  const totalCompanyExpenses = officerSummaries.reduce(
+    (acc, curr) => acc
+      + (Number(curr?.paymentAndExpense?.salary) || 0)
+      + (Number(curr?.paymentAndExpense?.lc) || 0),
+    0
+  );
   const tableTotals = filteredOfficers.reduce((totals, officer) => ({
     invoices: totals.invoices + officer.invoiceCount,
     returnsCount: totals.returnsCount + (officer.returnChallanCount || 0),
@@ -76,7 +81,9 @@ export default function OfficerPerformance() {
     salary: totals.salary + officer.paymentAndExpense.salary,
     fare: totals.fare + officer.paymentAndExpense.fare,
     lc: totals.lc + officer.paymentAndExpense.lc,
-    expenses: totals.expenses + officer.totalExpenses,
+    expenses: totals.expenses
+      + (Number(officer.paymentAndExpense.salary) || 0)
+      + (Number(officer.paymentAndExpense.lc) || 0),
     due: totals.due + officer.totalAmountDues
   }), {
     invoices: 0, returnsCount: 0, cartons: 0, sales: 0, returns: 0, netSales: 0, annualSalesTarget: 0, collected: 0,
@@ -348,7 +355,10 @@ export default function OfficerPerformance() {
                   ))}
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold">
-                    ৳{formatBDNumber(off.totalExpenses)}
+                    ৳{formatBDNumber(
+                      (Number(off.paymentAndExpense.salary) || 0)
+                      + (Number(off.paymentAndExpense.lc) || 0)
+                    )}
                   </td>
 
                   <td className="px-1.5 py-1 text-right font-mono font-bold text-rose-700">
@@ -442,12 +452,15 @@ export default function OfficerPerformance() {
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট খরচ</p>
-                <p className="text-base font-black text-slate-800 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalExpenses)}</p>
+                <p className="text-base font-black text-slate-800 font-mono">৳{formatBDNumber(
+                  (Number(selectedOfficerDetail.paymentAndExpense.salary) || 0)
+                  + (Number(selectedOfficerDetail.paymentAndExpense.lc) || 0)
+                )}</p>
               </div>
               <div className="col-span-2 sm:col-span-3">
                 <p className="text-slate-500 font-medium">বিক্রয় / খরচ / পেমেন্ট হার</p>
                 <p className="text-base font-black text-slate-800 font-mono">
-                  {selectedOfficerDetail.salesPercentage}% / {selectedOfficerDetail.expensePercentage}% / {selectedOfficerDetail.paymentPercentage}%
+                  {selectedOfficerDetail.salesPercentage}% / {selectedOfficerDetail.salaryAndLcExpensePercentage}% / {selectedOfficerDetail.paymentPercentage}%
                 </p>
               </div>
               <div className="col-span-2 grid grid-cols-2 gap-2 sm:col-span-3 sm:grid-cols-4">

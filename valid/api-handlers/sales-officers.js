@@ -330,6 +330,7 @@ export default async function handler(req, res) {
           invoices: officerInvoices,
           payments: officerPayments,
           salesTarget: getOfficerSalesTarget(record, session),
+          annualSalesTarget: getOfficerSalesTarget(record, 'ALL'),
           lastSessionDue
         });
         return {

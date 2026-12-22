@@ -600,7 +600,7 @@ export default function DashboardReports({ onNavigate }) {
     netSales: sum.netSales + numeric(party.netSales),
     salary: sum.salary + numeric(party.salary),
     officePayment: sum.officePayment + numeric(party.officePayment),
-    totalExpenses: sum.totalExpenses + numeric(party.officePayment) + numeric(party.salary) + numeric(party.fare) + numeric(party.lc),
+    totalExpenses: sum.totalExpenses + numeric(party.salary) + numeric(party.lc),
     fare: sum.fare + numeric(party.fare),
     lc: sum.lc + numeric(party.lc),
     invoicePaid: sum.invoicePaid + numeric(party.invoicePaid),
@@ -616,6 +616,9 @@ export default function DashboardReports({ onNavigate }) {
   });
   const totals = officers.reduce((sum, officer) => ({
     target: sum.target + numeric(period === 'year' ? officer.yearlyTarget : officer.sessionTarget),
+    annualSalesTarget: sum.annualSalesTarget + numeric(
+      officer.annualSalesTarget ?? officer.yearlyTarget
+    ),
     lastDue: sum.lastDue + numeric(officer.lastDue),
     sales: sum.sales + numeric(officer.salesAmount),
     returns: sum.returns + numeric(officer.returnAmount),
@@ -623,18 +626,24 @@ export default function DashboardReports({ onNavigate }) {
     previousPlusNetSales: sum.previousPlusNetSales + numeric(officer.previousPlusNetSales),
     officePayment: sum.officePayment + numeric(officer.paymentAndExpense?.officePayment),
     expenses: sum.expenses + numeric(officer.totalExpenses),
+    totalExpense: sum.totalExpense + numeric(
+      officer.totalExpense
+        ?? (numeric(officer.paymentAndExpense?.salary) + numeric(officer.paymentAndExpense?.lc))
+    ),
     fare: sum.fare + numeric(officer.paymentAndExpense?.fare),
     salary: sum.salary + numeric(officer.paymentAndExpense?.salary),
     lc: sum.lc + numeric(officer.paymentAndExpense?.lc),
     received: sum.received + numeric(officer.totalReceivedAmount),
-    companyCollection: sum.companyCollection + numeric(officer.paymentAndExpense?.officePayment),
+    companyCollection: sum.companyCollection
+      + numeric(officer.paymentAndExpense?.officePayment)
+      + numeric(officer.paymentAndExpense?.fare),
     dues: sum.dues + numeric(officer.totalAmountDues),
     salesDues: sum.salesDues + numeric(officer.totalSalesDues),
     cashAmount: sum.cashAmount + numeric(officer.cashAmount),
     nonCashAmount: sum.nonCashAmount + numeric(officer.nonCashAmount)
   }), {
-    target: 0, lastDue: 0, sales: 0, returns: 0, netSales: 0, previousPlusNetSales: 0,
-    officePayment: 0, expenses: 0, fare: 0, salary: 0, lc: 0, companyCollection: 0,
+    target: 0, annualSalesTarget: 0, lastDue: 0, sales: 0, returns: 0, netSales: 0, previousPlusNetSales: 0,
+    officePayment: 0, expenses: 0, totalExpense: 0, fare: 0, salary: 0, lc: 0, companyCollection: 0,
     received: 0, dues: 0, cashAmount: 0, nonCashAmount: 0,
     salesDues: 0
   });
@@ -915,10 +924,14 @@ export default function DashboardReports({ onNavigate }) {
           <h2 className="mb-2 text-sm font-black text-slate-800">পারফরম্যান্স ও খরচ সারাংশ</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              ['মোট কালেকশন', amount(totals.received), Wallet],
-              ['মোট কোম্পানি কালেকশন', amount(totals.companyCollection), Building2],
-              ['সেলস পারফরম্যান্স %', `${percentage(totals.previousPlusNetSales, totals.target)}%`, TrendingUp],
-              ['কালেকশন পারফরম্যান্স %', `${percentage(totals.received, totals.previousPlusNetSales)}%`, Percent]
+              ['মোট অফিস পেমেন্ট', amount(totals.companyCollection), Wallet],
+              ['মোট খরচ', amount(totals.totalExpense), Building2],
+              ['সেলস পারফরম্যান্স %', `${percentage(totals.netSales, totals.annualSalesTarget)}%`, TrendingUp],
+              [
+                'কালেকশন পারফরম্যান্স %',
+                `${percentage(totals.companyCollection + totals.totalExpense, totals.dues)}%`,
+                Percent
+              ]
             ].map(([label, total, Icon]) => (
               <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
@@ -1052,7 +1065,10 @@ export default function DashboardReports({ onNavigate }) {
                   <td className="px-2 py-1 font-semibold">{amount(officer.previousPlusNetSales)}</td>
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.officePayment)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.fare)}</td>
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.salary)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.lc)}</td>
-                  <td className="px-2 py-1">{amount(officer.totalExpenses)}</td>
+                  <td className="px-2 py-1">{amount(
+                    officer.totalExpense
+                      ?? (numeric(officer.paymentAndExpense?.salary) + numeric(officer.paymentAndExpense?.lc))
+                  )}</td>
                   <td className="px-2 py-1 font-bold text-blue-800">{amount(officer.totalReceivedAmount)}</td>
                   <td className="px-2 py-1 font-bold text-rose-700">{amount(officer.totalAmountDues)}</td>
                   <td className="px-2 py-1">{amount(officer.totalSalesDues)}</td>
@@ -1066,14 +1082,15 @@ export default function DashboardReports({ onNavigate }) {
                 <td className="px-2 py-1">{amount(totals.netSales)}</td>
                 <td className="px-2 py-1">{amount(totals.previousPlusNetSales)}</td><td className="px-2 py-1">{amount(totals.officePayment)}</td>
                 <td className="px-2 py-1">{amount(totals.fare)}</td><td className="px-2 py-1">{amount(totals.salary)}</td>
-                <td className="px-2 py-1">{amount(totals.lc)}</td><td className="px-2 py-1">{amount(totals.expenses)}</td>
+                <td className="px-2 py-1">{amount(totals.lc)}</td>
+                <td className="px-2 py-1">{amount(totals.totalExpense)}</td>
                 <td className="px-2 py-1">{amount(totals.received)}</td>
                 <td className="px-2 py-1">{amount(totals.dues)}</td>
                 <td className="px-2 py-1">{amount(totals.salesDues)}</td>
-                <td className="px-2 py-1">{percentage(totals.previousPlusNetSales, totals.target)}%</td>
-                <td className="px-2 py-1">{totals.previousPlusNetSales > 0
-                  ? percentage(totals.received, totals.previousPlusNetSales)
-                  : 0}%</td>
+                <td className="px-2 py-1">{percentage(totals.netSales, totals.annualSalesTarget)}%</td>
+                <td className="px-2 py-1">
+                  {percentage(totals.companyCollection + totals.expenses, totals.dues)}%
+                </td>
               </tr>
               {!officers.length && <tr><td colSpan="18" className="px-4 py-10 text-center text-slate-500">{loading ? 'লাইভ রিপোর্ট লোড হচ্ছে…' : 'এই সময়সীমায় কোনো অফিসার বা লেনদেন নেই।'}</td></tr>}
             </tbody>
@@ -1152,7 +1169,9 @@ export default function DashboardReports({ onNavigate }) {
                       <td className="border border-black px-2 py-1 font-semibold">{amount(party.previousPlusNetSales)}</td><td className="border border-black px-2 py-1">{amount(party.salary)}</td>
                       <td className="border border-black px-2 py-1">{amount(party.officePayment)}</td><td className="border border-black px-2 py-1">{amount(party.invoicePaid)}</td>
                       <td className="border border-black px-2 py-1">{amount(party.fare)}</td><td className="border border-black px-2 py-1">{amount(party.lc)}</td>
-                      <td className="border border-black px-2 py-1">{amount(party.officePayment + party.salary + party.fare + party.lc)}</td>
+                      <td className="border border-black px-2 py-1">{amount(
+                        numeric(party.salary) + numeric(party.lc)
+                      )}</td>
                       <td className="border border-black px-2 py-1 font-bold">{amount(party.totalCollection + party.invoicePaid)}</td>
                       <td className="border border-black px-2 py-1 font-bold text-rose-700">{amount(party.ledgerDues - party.invoicePaid)}</td>
                     </tr>

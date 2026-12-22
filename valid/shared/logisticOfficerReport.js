@@ -39,9 +39,14 @@ const EMPTY_REPORT = {
     salary: 0,
     lc: 0,
     totalExpenses: 0,
+    totalOfficePayment: 0,
+    totalExpense: 0,
     totalReceivedAmount: 0,
     previousPlusNetSales: 0,
-    target: 0
+    target: 0,
+    annualSalesTarget: 0,
+    salesPercentage: 0,
+    paymentPercentage: 0
   }
 };
 
@@ -429,6 +434,10 @@ export function getLogisticOfficerReport({
     ),
     0
   );
+  const annualSalesTarget = targetOfficers.reduce(
+    (sum, officer) => sum + getOfficerSalesTarget(officer, 'ALL'),
+    0
+  );
   const dueOfficerRecords = selectedOfficerRecord
     ? [selectedOfficerRecord]
     : officerRecords;
@@ -449,6 +458,7 @@ export function getLogisticOfficerReport({
     invoices: filteredInvoices,
     payments: filteredPayments,
     salesTarget: reportTarget,
+    annualSalesTarget,
     lastSessionDue: previousDue
   });
   const challanCounts = getChallanCounts(filteredInvoices);
@@ -473,9 +483,14 @@ export function getLogisticOfficerReport({
       salary: financials.paymentAndExpense.salary,
       lc: financials.paymentAndExpense.lc,
       totalExpenses: financials.totalExpenses,
+      totalOfficePayment: financials.totalOfficePayment,
+      totalExpense: financials.totalExpense,
       totalReceivedAmount: financials.totalReceivedAmount,
       previousPlusNetSales: financials.previousPlusNetSales,
-      target: reportTarget
+      target: reportTarget,
+      annualSalesTarget,
+      salesPercentage: financials.salesPercentage,
+      paymentPercentage: financials.paymentPercentage
     }
   };
 }

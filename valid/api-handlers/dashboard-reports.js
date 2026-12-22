@@ -1391,6 +1391,9 @@ export default async function handler(req, res) {
       const julyDecemberTarget = getOfficerSalesTarget(officer, `জুলাই - ডিসেম্বর ${targetYear}`);
       const yearlyTarget = allTargets;
       const target = period === 'year' ? yearlyTarget : sessionTarget;
+      const totalOfficePayment = roundAmount(expenses.officePayment + expenses.fare);
+      const totalExpense = roundAmount(expenses.salary + expenses.lc);
+      const totalAmountDues = roundAmount(previousPlusNetSales - totalReceivedAmount);
       return {
         slNo: officer.slNo || index + 1,
         officerId: officer.id || officer.officerId || '',
@@ -1408,6 +1411,7 @@ export default async function handler(req, res) {
         asmId: officer.asmId || '',
         rsmId: officer.rsmId || '',
         mobileNo: officer.phone || officer.mobileNo || '',
+        annualSalesTarget: roundAmount(yearlyTarget),
         yearlyTarget: roundAmount(yearlyTarget),
         sessionTarget: roundAmount(sessionTarget),
         julyDecemberTarget: roundAmount(julyDecemberTarget),
@@ -1421,14 +1425,17 @@ export default async function handler(req, res) {
         cashAmount,
         nonCashAmount,
         totalReceivedAmount,
-        totalAmountDues: roundAmount(previousPlusNetSales - totalReceivedAmount),
+        totalOfficePayment,
+        totalExpense,
+        totalAmountDues,
         totalNetSales: roundAmount(totalNetSales),
         totalSalesDues: roundAmount(target - previousPlusNetSales),
-        salesPercentage: target ? roundAmount(previousPlusNetSales / target * 100) : 0,
-        paymentPercentage: Number.isFinite(previousPlusNetSales)
-          && previousPlusNetSales > 0
-          && Number.isFinite(totalReceivedAmount)
-          ? roundAmount(totalReceivedAmount / previousPlusNetSales * 100)
+        salesPercentage: yearlyTarget
+          ? roundAmount(totalNetSales / yearlyTarget * 100)
+          : 0,
+        paymentPercentage: Number.isFinite(totalAmountDues)
+          && totalAmountDues !== 0
+          ? roundAmount((totalOfficePayment + totalExpense) / totalAmountDues * 100)
           : 0,
         salesChallanCount: parties.reduce(
           (sum, party) => sum + party.salesChallanCount,

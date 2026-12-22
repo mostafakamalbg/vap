@@ -127,9 +127,14 @@ test('logistic report totals and targets are scoped to assigned depot', () => {
     salary: 10,
     lc: 5,
     totalExpenses: 110,
+    totalOfficePayment: 95,
+    totalExpense: 15,
     totalReceivedAmount: 180,
     previousPlusNetSales: 700,
-    target: 3000
+    target: 3000,
+    annualSalesTarget: 3000,
+    salesPercentage: 20,
+    paymentPercentage: 21
   });
   assert.deepEqual(report.targetSummaries, [
     {

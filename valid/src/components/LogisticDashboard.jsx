@@ -3,7 +3,6 @@ import {
   AlertTriangle,
   ArrowDownToLine,
   ArrowUpFromLine,
-  Banknote,
   Building2,
   ClipboardList,
   Package,
@@ -14,7 +13,6 @@ import {
   Wallet
 } from 'lucide-react';
 import {
-  getLogisticsDepotSummary,
   getLogisticsKpis
 } from '../../shared/logisticsKpis';
 import { DEPOTS, isValidDepotId, resolveRecordDepotId } from '../../shared/depots';
@@ -32,14 +30,17 @@ const cards = [
   { key: 'dispatchPackages', label: 'মোট পাঠানো কার্টুন/বস্তা', icon: ArrowUpFromLine, unit: 'কার্টুন/বস্তা' },
   { key: 'currentStockPackages', label: 'বর্তমান লাইভ স্টক', icon: Package, unit: 'কার্টুন/বস্তা' },
   { key: 'lowStockCount', label: 'স্বল্প স্টক (২০ বা কম)', icon: AlertTriangle, unit: 'আইটেম' },
-  { key: 'fareAmount', label: 'রেকর্ডকৃত ভাড়া / Fare', icon: Banknote, currency: true }
 ];
 
 const currentDate = new Date().toISOString().slice(0, 10);
 const currentMonth = currentDate.slice(0, 7);
 const currentYear = currentDate.slice(0, 4);
 const sessionOptions = INVOICE_SESSIONS.map((session) => ({ sessionCode: session, label: session }));
-const formatAmount = (value) => formatBDT(Number.isFinite(Number(value)) ? Number(value) : 0);
+const formatNumber = (value) => formatBDNumber(value, { maximumFractionDigits: 2 });
+const formatAmount = (value) => formatBDT(
+  Number.isFinite(Number(value)) ? Number(value) : 0,
+  { maximumFractionDigits: 2 }
+);
 const percentage = (numerator, denominator) => (
   Number.isFinite(Number(numerator))
   && Number.isFinite(Number(denominator))
@@ -146,11 +147,6 @@ export default function LogisticDashboard({ onNavigate }) {
     payments: reportPayments,
     depotId: assignedDepotId
   }), [assignedDepotId, assignedProducts, depotStockInLogs, reportInvoices, reportPayments]);
-  const depotSummary = useMemo(() => getLogisticsDepotSummary({
-    invoices: reportInvoices,
-    payments: reportPayments,
-    depotId: assignedDepotId
-  }), [assignedDepotId, reportInvoices, reportPayments]);
   const depotName = DEPOTS.find((depot) => depot.id === assignedDepotId)?.name
     || 'ডিপো নির্ধারিত নয়';
 
@@ -173,7 +169,7 @@ export default function LogisticDashboard({ onNavigate }) {
     return () => window.clearInterval(intervalId);
   }, [refresh]);
 
-  const values = { ...kpis, fareAmount: report.summary.fare };
+  const values = kpis;
 
   const handlePeriodChange = (nextPeriod) => {
     setPeriod(nextPeriod);
@@ -320,9 +316,9 @@ export default function LogisticDashboard({ onNavigate }) {
           <h2 className="mb-2 text-sm font-black text-slate-800">লেনদেন সারসংক্ষেপ</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <ReportMetricCard
-              label="মোট বিক্রয় চালান"
-              value={formatBDNumber(report.summary.salesChallanCount)}
-              detail={`মোট ফেরত চালান: ${formatBDNumber(report.summary.returnChallanCount)}`}
+              label="মোট বিক্রয় চালান"
+              value={formatNumber(report.summary.salesChallanCount)}
+              detail={`মোট ফেরত চালান: ${formatNumber(report.summary.returnChallanCount)}`}
               icon={ClipboardList}
             />
             <ReportMetricCard label="মোট বিক্রয় মূল্য" value={formatAmount(report.summary.salesAmount)} icon={TrendingUp} />
@@ -344,32 +340,26 @@ export default function LogisticDashboard({ onNavigate }) {
         <div>
           <h2 className="mb-2 text-sm font-black text-slate-800">পারফরম্যান্স ও খরচ সারাংশ</h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <ReportMetricCard label="মোট কালেকশন" value={formatAmount(report.summary.totalReceivedAmount)} icon={Wallet} />
-            <ReportMetricCard label="মোট কোম্পানি কালেকশন" value={formatAmount(report.summary.officePayment)} icon={Building2} />
-            <ReportMetricCard label="সেলস পারফরম্যান্স %" value={`${percentage(report.summary.previousPlusNetSales, report.summary.target)}%`} icon={TrendingUp} />
-            <ReportMetricCard label="কালেকশন পারফরম্যান্স %" value={`${percentage(report.summary.totalReceivedAmount, report.summary.previousPlusNetSales)}%`} icon={Percent} />
+            <ReportMetricCard label="মোট অফিস পেমেন্ট" value={formatAmount(report.summary.totalOfficePayment)} icon={Wallet} />
+            <ReportMetricCard label="মোট খরচ" value={formatAmount(report.summary.totalExpense)} icon={Building2} />
+            <ReportMetricCard label="সেলস পারফরম্যান্স %" value={`${report.summary.salesPercentage}%`} icon={TrendingUp} />
+            <ReportMetricCard label="কালেকশন পারফরম্যান্স %" value={`${report.summary.paymentPercentage}%`} icon={Percent} />
           </div>
         </div>
       </section>
 
       <section aria-label="লজিস্টিক KPI" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {cards.map(({ key, label, detailKey, icon: Icon, unit, currency }) => {
+        {cards.map(({ key, label, detailKey, icon: Icon, unit }) => {
           const value = values[key];
           const detail = detailKey
-            ? `মোট ফেরত চালান: ${formatBDNumber(values[detailKey] ?? 0)}`
-            : '';
-          const stockBreakdown = key === 'currentStockPackages'
-            ? `স্টক-ইন ${formatBDNumber(values.incomingPackages)} + ফেরত ${formatBDNumber(values.returnPackages)} − বিক্রয় ${formatBDNumber(values.dispatchPackages)} − ফ্যাক্টরি ফেরত ${formatBDNumber(values.depotFactoryReturnPackages)} = ${formatBDNumber(value ?? 0)}`
+            ? `মোট ফেরত চালান: ${formatNumber(values[detailKey] ?? 0)}`
             : '';
           const displayValue = value == null
             ? loading ? 'লোড হচ্ছে…' : '—'
-            : currency
-              ? formatBDT(value)
-              : `${formatBDNumber(value)}${unit ? ` ${unit}` : ''}`;
+            : `${formatNumber(value)}${unit ? ` ${unit}` : ''}`;
           return (
             <article
               key={key}
-              title={stockBreakdown || undefined}
               className="flex min-h-28 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
@@ -379,32 +369,10 @@ export default function LogisticDashboard({ onNavigate }) {
                 <p className="text-xs font-semibold text-slate-500">{label}</p>
                 <p className="mt-1 text-xl font-black text-slate-900">{displayValue}</p>
                 {detail && <p className="text-[11px] font-semibold text-slate-500">{detail}</p>}
-                {stockBreakdown && <p className="mt-1 text-[10px] font-semibold text-slate-500">{stockBreakdown}</p>}
               </div>
             </article>
           );
         })}
-      </section>
-
-      <section aria-label="ডিপোর সংক্ষিপ্ত হিসাব" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-        <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-base font-black text-slate-900">ওই ডিপোর সংক্ষিপ্ত হিসাব</h2>
-          <p className="text-xs font-semibold text-slate-500">{depotName}</p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {[
-            ['মোট সেলস (Sales)', depotSummary.salesAmount],
-            ['মোট কালেকশন / পেমেন্ট (Collection)', depotSummary.collectionAmount],
-            ['মোট খরচ / ভাড়া (Expense / Fare)', depotSummary.expenseAmount],
-            ['নেট বকেয়া / ব্যালেন্স (Net Due / Balance)', depotSummary.netDue]
-          ].map(([label, amount]) => (
-            <article key={label} className="rounded-lg bg-slate-50 px-4 py-3">
-              <p className="text-xs font-semibold text-slate-500">{label}</p>
-              <p className="mt-1 text-lg font-black text-slate-900">{formatBDT(amount)}</p>
-            </article>
-          ))}
-        </div>
-        <p className="mt-3 text-[11px] text-slate-500">নিট বকেয়া = সেলস − ফেরত − কালেকশন</p>
       </section>
 
       <SoldProductCartonSummary

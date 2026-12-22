@@ -7,6 +7,7 @@ import { calculateMonthlyStockReport, sumMonthlyStockReport } from '../../../sha
 import { getDealerCollectionAmount } from '../../../shared/dealerLedger';
 import { getInvoiceSalesAmount } from '../../../shared/invoiceTotals';
 import { calculateOfficerFinancials } from '../../../shared/officerFinancials';
+import { getPaymentAmount, resolvePaymentRecordType } from '../../../shared/paymentMethods';
 import {
   getOfficerSalesTarget,
   hasOfficerSessionSalesTarget
@@ -37,6 +38,13 @@ const finiteAmount = (value) => {
   const amount = Number(value);
   return Number.isFinite(amount) ? amount : 0;
 };
+const percentage = (numerator, denominator) => (
+  Number.isFinite(Number(numerator))
+  && Number.isFinite(Number(denominator))
+  && Number(denominator) !== 0
+    ? Math.round(Number(numerator) / Number(denominator) * 100)
+    : 0
+);
 const money = (value) => `৳${formatBDNumber(finiteAmount(value))}`;
 const dealerAliasValues = (record) => {
   const values = [
@@ -355,37 +363,42 @@ export default function MonthlyTargetReports() {
         invoices: officerInvoices,
         payments: officerPayments,
         salesTarget: target,
+        annualSalesTarget: getOfficerSalesTarget(officer, 'ALL'),
         lastSessionDue: openingDue
       });
-      return { id: officer.id, officer, target, ...metrics };
+      return {
+        id: officer.id,
+        officer,
+        target,
+        annualSalesTarget: getOfficerSalesTarget(officer, 'ALL'),
+        ...metrics
+      };
     });
     const totals = rows.reduce((sum, row) => ({
       target: sum.target + row.target,
+      annualSalesTarget: sum.annualSalesTarget + row.annualSalesTarget,
       sales: sum.sales + row.salesAmount,
       returns: sum.returns + row.returnAmount,
       netSales: sum.netSales + row.totalNetSales,
       previousPlusNetSales: sum.previousPlusNetSales + row.previousPlusNetSales,
       received: sum.received + row.totalReceivedAmount,
+      paymentAchievement: sum.paymentAchievement + row.totalPaymentAchievement,
       dues: sum.dues + row.totalAmountDues,
-      salesDues: sum.salesDues + row.totalSalesDues,
-      paymentPercentageBase: sum.paymentPercentageBase + Math.max(0, row.previousPlusNetSales)
+      salesDues: sum.salesDues + row.totalSalesDues
     }), {
       target: 0,
+      annualSalesTarget: 0,
       sales: 0,
       returns: 0,
       netSales: 0,
       previousPlusNetSales: 0,
       received: 0,
+      paymentAchievement: 0,
       dues: 0,
-      salesDues: 0,
-      paymentPercentageBase: 0
+      salesDues: 0
     });
-    totals.salesPercentage = totals.target > 0
-      ? Math.round(totals.previousPlusNetSales / totals.target * 100)
-      : 0;
-    totals.paymentPercentage = totals.paymentPercentageBase > 0
-      ? Math.round(totals.received / totals.paymentPercentageBase * 100)
-      : 0;
+    totals.salesPercentage = percentage(totals.netSales, totals.annualSalesTarget);
+    totals.paymentPercentage = percentage(totals.paymentAchievement, totals.dues);
     return { rows, totals };
   }, [dealers, invoices, officerFilter, officerTargets, payments, visibleOfficers]);
 
@@ -488,36 +501,68 @@ export default function MonthlyTargetReports() {
           (sum, record) => sum + finiteAmount(record.targetAmount),
           0
         );
+        const annualTargetsBySession = new Map();
+        dealerTargets.filter((record) => (
+          dealerAliasValues(record).some((alias) => aliases.has(alias))
+        )).forEach((record) => {
+          const sessionKey = parseSessionDateRange(record.session)?.start
+            || normalizeSessionText(record.session)
+            || String(record.targetDate || '');
+          const previous = annualTargetsBySession.get(sessionKey);
+          if (!previous || String(record.targetDate || '').localeCompare(String(previous.targetDate || '')) >= 0) {
+            annualTargetsBySession.set(sessionKey, record);
+          }
+        });
+        const annualSalesTarget = finiteAmount(dealer?.annualSalesTarget)
+          || [...annualTargetsBySession.values()].reduce(
+            (sum, record) => sum + finiteAmount(record.targetAmount),
+            0
+          );
         const netSales = sales - returns;
-        const paymentBase = Math.max(0, finiteAmount(previousDue) + netSales);
+        const totalExpense = dealerPayments.reduce((sum, payment) => (
+          ['salary', 'lc_commission'].includes(resolvePaymentRecordType(payment))
+            ? sum + Math.abs(finiteAmount(getPaymentAmount(payment)))
+            : sum
+        ), 0);
+        const totalDue = finiteAmount(previousDue) + netSales - received;
         return {
           ...target,
           id: dealerId || key,
           dealerId,
           dealerName,
           target: targetAmount,
+          annualSalesTarget,
           sales,
           returns,
           netSales,
           received,
-          paymentDue: finiteAmount(previousDue) + netSales - received,
-          salesPercentage: targetAmount > 0
-            ? Math.round(netSales / targetAmount * 100)
-            : 0,
-          paymentPercentage: paymentBase > 0 ? Math.round(received / paymentBase * 100) : 0
+          totalExpense,
+          paymentDue: totalDue,
+          salesPercentage: percentage(netSales, annualSalesTarget),
+          paymentPercentage: percentage(received + totalExpense, totalDue)
         };
       });
     const totals = rows.reduce((sum, row) => ({
       target: sum.target + row.target,
+      annualSalesTarget: sum.annualSalesTarget + row.annualSalesTarget,
       sales: sum.sales + row.sales,
       returns: sum.returns + row.returns,
       netSales: sum.netSales + row.netSales,
       received: sum.received + row.received,
+      paymentAchievement: sum.paymentAchievement + row.received + row.totalExpense,
       paymentDue: sum.paymentDue + row.paymentDue,
-      paymentBase: sum.paymentBase + Math.max(0, row.paymentDue + row.received)
-    }), { target: 0, sales: 0, returns: 0, netSales: 0, received: 0, paymentDue: 0, paymentBase: 0 });
-    totals.salesPercentage = totals.target > 0 ? Math.round(totals.netSales / totals.target * 100) : 0;
-    totals.paymentPercentage = totals.paymentBase > 0 ? Math.round(totals.received / totals.paymentBase * 100) : 0;
+    }), {
+      target: 0,
+      annualSalesTarget: 0,
+      sales: 0,
+      returns: 0,
+      netSales: 0,
+      received: 0,
+      paymentAchievement: 0,
+      paymentDue: 0
+    });
+    totals.salesPercentage = percentage(totals.netSales, totals.annualSalesTarget);
+    totals.paymentPercentage = percentage(totals.paymentAchievement, totals.paymentDue);
     return { rows, totals };
   }, [dealerFilter, dealerTargets, visibleDealers, invoices, payments]);
 

@@ -7,6 +7,7 @@ import { formatBDNumber } from '../utils/bengali';
 
 const MISSING_DEALER_KEY = '__missing_dealer__';
 const text = (value) => String(value ?? '').trim();
+const formatNumber = (value) => formatBDNumber(value, { maximumFractionDigits: 2 });
 
 function compareProductRows(left, right) {
   const codeOrder = compareNaturalText(left.productCode, right.productCode);
@@ -228,9 +229,9 @@ export default function SoldProductCartonSummary({
                 <td className="px-4 py-2.5 font-bold">{row.productCode || '—'}</td>
                 <td className="px-4 py-2.5">{row.productName}</td>
                 <td className="px-4 py-2.5">{row.size || '—'}</td>
-                <td className="px-4 py-2.5 text-right font-bold">{formatBDNumber(row.packages)} {row.quantityUnit}</td>
-                <td className="px-4 py-2.5 text-right">{formatBDNumber(row.units)} {row.unit}</td>
-                <td className="px-4 py-2.5 text-right font-semibold">৳{formatBDNumber(row.amount)}</td>
+                <td className="px-4 py-2.5 text-right font-bold">{formatNumber(row.packages)} {row.quantityUnit}</td>
+                <td className="px-4 py-2.5 text-right">{formatNumber(row.units)} {row.unit}</td>
+                <td className="px-4 py-2.5 text-right font-semibold">৳{formatNumber(row.amount)}</td>
               </tr>
             ))}
             {!rows.length && (
@@ -238,9 +239,9 @@ export default function SoldProductCartonSummary({
             )}
             <tr className="bg-blue-50 font-black">
               <td colSpan={aggregateByProduct ? 3 : 4} className="px-4 py-2">মোট</td>
-              <td className="px-4 py-2 text-right">{formatBDNumber(totals.packages)}</td>
-              <td className="px-4 py-2 text-right">{formatBDNumber(totals.units)}</td>
-              <td className="px-4 py-2 text-right">৳{formatBDNumber(totals.amount)}</td>
+              <td className="px-4 py-2 text-right">{formatNumber(totals.packages)}</td>
+              <td className="px-4 py-2 text-right">{formatNumber(totals.units)}</td>
+              <td className="px-4 py-2 text-right">৳{formatNumber(totals.amount)}</td>
             </tr>
           </tbody>
         </table>

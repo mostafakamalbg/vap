@@ -51,6 +51,7 @@ export function calculateOfficerFinancials({
   invoices = [],
   payments = [],
   salesTarget = 0,
+  annualSalesTarget = salesTarget,
   lastSessionDue = 0
 } = {}) {
   const sales = invoices.filter((invoice) => !SALES_EXCLUDED.has(invoice.invoiceType));
@@ -95,11 +96,13 @@ export function calculateOfficerFinancials({
   const salesDenominator = Number(totalNetSales) || 0;
   const totalReceivedAmount = roundCurrency(invoiceReceipts + totalExpenses);
   const previousPlusNetSales = roundCurrency(lastSessionDue) + totalNetSales;
-  const paymentDenominator = Math.max(0, previousPlusNetSales);
+  const totalAmountDues = previousPlusNetSales - totalReceivedAmount;
+  const annualTarget = Number(annualSalesTarget);
   return {
     salesAmount,
     returnAmount,
     totalNetSales,
+    annualSalesTarget: Number.isFinite(annualTarget) ? annualTarget : 0,
     previousPlusNetSales,
     paymentAndExpense,
     totalReceivedAmount,
@@ -110,7 +113,7 @@ export function calculateOfficerFinancials({
     paymentAchievementExceedsExpense,
     salaryAndLcExpenses,
     adjustedPaymentAmount,
-    totalAmountDues: previousPlusNetSales - totalReceivedAmount,
+    totalAmountDues,
     totalSalesDues: roundCurrency(salesTarget) - previousPlusNetSales,
     totalExpenses,
     expensePercentage: salesDenominator
@@ -122,9 +125,11 @@ export function calculateOfficerFinancials({
     collectionPercentage: salesDenominator
       ? roundCurrency(totalCollectedAmount / salesDenominator * 100)
       : 0,
-    salesPercentage: salesTarget ? roundCurrency(previousPlusNetSales / salesTarget * 100) : 0,
-    paymentPercentage: paymentDenominator > 0 && Number.isFinite(totalReceivedAmount)
-      ? roundCurrency(totalReceivedAmount / paymentDenominator * 100)
+    salesPercentage: Number.isFinite(annualTarget) && annualTarget !== 0
+      ? roundCurrency(totalNetSales / annualTarget * 100)
+      : 0,
+    paymentPercentage: Number.isFinite(totalAmountDues) && totalAmountDues !== 0
+      ? roundCurrency(totalPaymentAchievement / totalAmountDues * 100)
       : 0
   };
 }

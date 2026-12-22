@@ -251,7 +251,8 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800">ইনভয়েস তালিকা</h1>
-          <p className="mt-1 text-sm text-slate-500">মোট বিক্রয় চালান: {toBn(challanCounts.salesChallanCount)} • মোট ফেরত চালান: {toBn(challanCounts.returnChallanCount)} • ডেমেজ: {toBn(damageLogs.length)}</p>
+          <p className="mt-1 text-sm text-slate-500">মোট বিক্রয় চালান: {toBn(challanCounts.salesChallanCount)}</p>
+          <p className="text-xs text-slate-500">মোট ফেরত চালান: {toBn(challanCounts.returnChallanCount)} • ডেমেজ: {toBn(damageLogs.length)}</p>
         </div>
         <div className="no-print flex gap-2">
           <button type="button" onClick={printInvoiceList} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold text-slate-700">

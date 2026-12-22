@@ -384,6 +384,7 @@ export default function OfficerDashboard() {
       { session: sessionFilter, month: monthFilter }
     ),
     salesTarget: sessionSalesTarget,
+    annualSalesTarget: yearlyTarget,
     lastSessionDue: previousDueTotal
   });
   const visibleInvoices = periodInvoices.filter((invoice) => (
@@ -580,7 +581,7 @@ export default function OfficerDashboard() {
       Icon: TrendingUp
     },
     { label: 'মোট খরচ', value: formatMoney(financeSummary.totalExpense), Icon: TrendingUp },
-    { label: 'মোট পেমেন্ট%', value: `${financeSummary.collectionPercentage}%`, Icon: Target },
+    { label: 'কালেকশন পারফরম্যান্স %', value: `${financeSummary.paymentPercentage}%`, Icon: Target },
     { label: 'মোট খরচ%', value: `${financeSummary.salaryAndLcExpensePercentage}%`, Icon: Target }
   ];
   const renderSummaryCards = (cards) => cards.map(({ label, value, detail, detailClassName, Icon }) => (

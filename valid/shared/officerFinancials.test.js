@@ -18,6 +18,7 @@ test('officer summary deducts return invoices and classifies payment categories'
       { paymentType: 'dealer_collection', amount: 900, sourceInvoiceId: 'inv-1' }
     ],
     salesTarget: 10000,
+    annualSalesTarget: 20000,
     lastSessionDue: 2000
   });
 
@@ -40,8 +41,8 @@ test('officer summary deducts return invoices and classifies payment categories'
   assert.equal(summary.expensePercentage, 27);
   assert.equal(summary.salaryAndLcExpensePercentage, 6);
   assert.equal(summary.collectionPercentage, 32);
-  assert.equal(summary.salesPercentage, 114);
-  assert.equal(summary.paymentPercentage, 40);
+  assert.equal(summary.salesPercentage, 47);
+  assert.equal(summary.paymentPercentage, 36);
 });
 
 test('approved dealer collections fold into office payments and duplicate representations count once', () => {
@@ -123,29 +124,46 @@ test('officer summary combines case-variant Fare and L/C fields in total expense
   assert.equal(summary.totalReceivedAmount, 495);
 });
 
-test('collected payments produce the expected ratio for a positive receivable', () => {
+test('performance percentages use net sales, annual target, payment, expense, and due', () => {
   const summary = calculateOfficerFinancials({
-    invoices: [{ invoiceType: 'regular', grandTotal: 20 }],
-    payments: [{ category: 'dealer_collection', amount: 20 }]
+    invoices: [{ invoiceType: 'regular', grandTotal: 500 }],
+    payments: [
+      { category: 'dealer_collection', amount: 100 },
+      { paymentType: 'office_payment', amount: 50 },
+      { paymentType: 'vehicle_rent', amount: 10 },
+      { paymentType: 'salary', amount: 20 },
+      { paymentType: 'lc_commission', amount: 20 }
+    ],
+    salesTarget: 250,
+    annualSalesTarget: 1000,
+    lastSessionDue: 500
   });
 
-  assert.equal(summary.totalReceivedAmount, 20);
-  assert.equal(summary.paymentPercentage, 100);
+  assert.equal(summary.totalNetSales, 500);
+  assert.equal(summary.annualSalesTarget, 1000);
+  assert.equal(summary.totalAmountDues, 800);
+  assert.equal(summary.totalOfficePayment, 160);
+  assert.equal(summary.totalExpense, 40);
+  assert.equal(summary.salesPercentage, 50);
+  assert.equal(summary.paymentPercentage, 25);
 });
 
-test('payment percentage remains zero for zero or negative receivables', () => {
+test('performance percentages are zero when their denominator is zero or missing', () => {
   const zeroReceivable = calculateOfficerFinancials({
-    payments: [{ paymentType: 'dealer_collection', amount: 100 }]
+    invoices: [{ invoiceType: 'regular', grandTotal: 20 }],
+    payments: [{ category: 'dealer_collection', amount: 20 }],
+    annualSalesTarget: 0
   });
-  const negativeReceivable = calculateOfficerFinancials({
-    lastSessionDue: -100,
-    payments: [{ paymentType: 'dealer_collection', amount: 100 }]
+  const zeroDue = calculateOfficerFinancials({
+    invoices: [{ invoiceType: 'regular', grandTotal: 20 }],
+    payments: [{ paymentType: 'dealer_collection', amount: 100 }],
+    lastSessionDue: 80
   });
 
   assert.equal(zeroReceivable.paymentPercentage, 0);
-  assert.equal(negativeReceivable.paymentPercentage, 0);
-  assert.equal(zeroReceivable.collectionPercentage, 0);
-  assert.equal(negativeReceivable.collectionPercentage, 0);
+  assert.equal(zeroReceivable.salesPercentage, 0);
+  assert.equal(zeroDue.paymentPercentage, 0);
+  assert.equal(zeroReceivable.collectionPercentage, 100);
   assert.equal(zeroReceivable.salaryAndLcExpensePercentage, 0);
   assert.equal(zeroReceivable.totalExpense, 0);
   assert.equal(zeroReceivable.paymentAchievementExceedsExpense, true);

@@ -70,11 +70,13 @@ function partyTotals(party) {
   const returned = roundAmount(party.presentMonth?.return);
   const netSales = sales - returned;
   const balance = roundAmount(party.lastMonthDues) + netSales;
-  const collection = ['salary', 'collection', 'fare', 'l_c'].reduce(
+  const totalPaymentAndExpenses = ['salary', 'collection', 'fare', 'l_c'].reduce(
     (sum, field) => sum + roundAmount(party.lastAndPresent?.[field]),
     0
   );
-  return { netSales, balance, collection, dues: balance - collection };
+  const officePayment = roundAmount(party.lastAndPresent?.collection)
+    + roundAmount(party.lastAndPresent?.fare);
+  return { netSales, balance, officePayment, dues: balance - totalPaymentAndExpenses };
 }
 
 function ReportField({ label, value, onChange, type = 'text', required = false, ...props }) {
@@ -422,7 +424,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
           <div className="overflow-x-auto rounded-lg border border-slate-200">
             <table className="w-full min-w-[1740px] text-xs">
               <thead className="bg-slate-50 text-slate-600"><tr>
-                {['ক্রম', 'পার্টির নাম', 'গত মাসের বকেয়া', 'বিক্রয়', 'রিটার্ন', 'নিট বিক্রয়', 'বকেয়াসহ নিট বিক্রয়', 'বেতন', 'কালেকশন', 'ভাড়া', 'L.C', 'মোট কালেকশন', 'নিট বকেয়া', ''].map((column, index) => <th key={`${column}-${index}`} className="px-2 py-3 text-right first:text-center">{column}</th>)}
+                {['ক্রম', 'পার্টির নাম', 'গত মাসের বকেয়া', 'বিক্রয়', 'রিটার্ন', 'নিট বিক্রয়', 'বকেয়াসহ নিট বিক্রয়', 'বেতন', 'কালেকশন', 'ভাড়া', 'L.C', 'মোট অফিস পেমেন্ট', 'নিট বকেয়া', ''].map((column, index) => <th key={`${column}-${index}`} className="px-2 py-3 text-right first:text-center">{column}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
                 {reportDraft.parties.map((party, index) => {
@@ -437,7 +439,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
                       <td className="px-2 py-2 text-right font-bold text-blue-800">{amount(totals.netSales)}</td>
                       <td className="px-2 py-2 text-right">{amount(totals.balance)}</td>
                       {['salary', 'collection', 'fare', 'l_c'].map((field) => <td key={field} className="px-2 py-2"><input type="number" step="1" value={party.lastAndPresent[field]} onChange={(event) => updateParty(index, `lastAndPresent.${field}`, event.target.value)} onBlur={(event) => updateParty(index, `lastAndPresent.${field}`, String(roundAmount(event.target.value)))} className="w-24 rounded border border-slate-300 px-2 py-1.5 text-right" /></td>)}
-                      <td className="px-2 py-2 text-right">{amount(totals.collection)}</td>
+                      <td className="px-2 py-2 text-right">{amount(totals.officePayment)}</td>
                       <td className="px-2 py-2 text-right font-bold">{amount(totals.dues)}</td>
                       <td className="px-2 py-2"><button type="button" aria-label="সারি মুছুন" onClick={() => setReportDraft((current) => ({ ...current, parties: current.parties.filter((_, rowIndex) => rowIndex !== index) }))} className="rounded p-1 text-rose-700 hover:bg-rose-50"><Trash2 className="h-4 w-4" /></button></td>
                     </tr>
