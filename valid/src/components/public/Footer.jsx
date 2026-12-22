@@ -20,7 +20,7 @@ import {
   isLogisticOfficerRole
 } from '../../../shared/roles';
 
-const footerLinkClass = 'footer-link border-0 bg-transparent p-0 text-left text-slate-300 shadow-none hover:bg-transparent hover:text-blue-400 transition';
+const footerLinkClass = 'footer-link border-0 p-0 text-left text-slate-300 transition';
 
 export default function Footer({ onNavigate, onStartNewInvoice }) {
   const { t, language } = useUiPreferences();

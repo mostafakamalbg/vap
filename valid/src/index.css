@@ -121,11 +121,23 @@ textarea:focus-visible {
   outline-offset: -3px;
 }
 
-footer button.footer-link,
-footer button.footer-link:hover {
-  background-color: transparent;
-  background-image: none;
-  box-shadow: none;
+html[data-theme] footer button.footer-link,
+html[data-theme] footer button.footer-link:hover {
+  border: 0;
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-theme] footer button.footer-link {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+html[data-theme] footer button.footer-link:hover {
+  color: #93c5fd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 button,
