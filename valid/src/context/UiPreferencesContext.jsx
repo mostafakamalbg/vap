@@ -5,6 +5,7 @@ const AUTHENTICATED_THEME_KEY = 'vap-authenticated-theme-v1';
 
 export const UI_THEMES = [
   { value: 'light', label: 'Light' },
+  { value: 'agro-green', label: 'Agro Green' },
   { value: 'dark', label: 'Dark' }
 ];
 
@@ -40,6 +41,7 @@ const translations = {
   'settings.theme': ['থিম', 'Theme'],
   'settings.language': ['ভাষা', 'Language'],
   'settings.light': ['লাইট', 'Light'],
+  'settings.agro-green': ['অ্যাগ্রো গ্রিন', 'Agro Green'],
   'settings.dark': ['ডার্ক', 'Dark'],
   'brand.address': ['হেড অফিস: নিশিন্দারা, বগুড়া সদর, বগুড়া।', 'Head Office: Nishindara, Bogura Sadar, Bogura.'],
   'brand.hotline': ['হটলাইন: ০১৭১৩৭৩৬৩২০', 'Hotline: 01713736320'],
