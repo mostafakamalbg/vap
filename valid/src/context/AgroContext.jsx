@@ -1604,7 +1604,7 @@ export function AgroProvider({ children }) {
           }).join('')}</tr>`
         )).join('')}</tbody></table>`;
       }).join('');
-      contents = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeXml(companyLabel)} Backup</title><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;margin-bottom:24px;width:100%}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#e8f5e9}td{word-break:break-word}</style></head><body><h1>${escapeXml(companyLabel)} Backup</h1><p>${escapeXml(exportedAt)}</p>${tables}</body></html>`;
+      contents = `<!doctype html><html><head><meta charset="utf-8"><title>${escapeXml(companyLabel)} Backup</title><style>body{font-family:Arial,sans-serif;color:#0f172a}table{border-collapse:collapse;margin-bottom:24px;width:100%}th,td{border:1px solid #e2e8f0;padding:6px;text-align:left;vertical-align:top}th{background:#f1f5f9;color:#0f172a}td{word-break:break-word}</style></head><body><h1>${escapeXml(companyLabel)} Backup</h1><p>${escapeXml(exportedAt)}</p>${tables}</body></html>`;
 
       if (format === 'google-docs') {
         fileName = `${filePrefix}_${dateSuffix}.html`;

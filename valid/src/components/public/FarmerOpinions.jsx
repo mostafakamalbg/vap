@@ -97,7 +97,7 @@ export default function FarmerOpinions() {
       {post.photoDataUrl && <img src={post.photoDataUrl} alt="কৃষকের জমির ছবি" loading="lazy" className="h-48 w-full object-cover" />}
       <div className="space-y-2 p-4">
         <p className="text-sm leading-6 text-slate-700">{post.opinion}</p>
-        <p className="text-xs font-bold text-emerald-800">
+        <p className="text-xs font-bold text-blue-800">
           {post.farmerName || 'একজন কৃষক'}{post.district ? ` • ${post.district}` : ''}
         </p>
       </div>
@@ -108,16 +108,16 @@ export default function FarmerOpinions() {
     <section className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">কৃষকের অভিজ্ঞতা</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700">কৃষকের অভিজ্ঞতা</span>
           <h2 className="mt-1 text-2xl font-black text-slate-900">কৃষকের মতামত ও মাঠের গল্প</h2>
           <p className="mt-1 text-sm text-slate-500">প্রকাশিত মতামত অনুমোদনের পর এক সপ্তাহ সক্রিয় থাকে এবং গ্যালারিতে সংরক্ষিত হয়।</p>
         </div>
-        <button type="button" onClick={() => { setShowForm(true); setMessage(''); }} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+        <button type="button" onClick={() => { setShowForm(true); setMessage(''); }} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">
           <MessageCircle className="h-4 w-4" /> মতামত / ছবি জমা দিন
         </button>
       </div>
 
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
       {loadError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm font-semibold text-amber-800">{loadError}</p>}
 
       <div className="space-y-3">
@@ -168,7 +168,7 @@ export default function FarmerOpinions() {
             {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs font-semibold text-rose-700">{error}</p>}
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowForm(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700">বাতিল</button>
-              <button disabled={submitting || Boolean(photoError)} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+              <button disabled={submitting || Boolean(photoError)} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
                 <Send className="h-4 w-4" /> {submitting ? 'জমা হচ্ছে…' : 'অনুমোদনের জন্য জমা দিন'}
               </button>
             </div>

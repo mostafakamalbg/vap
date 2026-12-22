@@ -376,7 +376,7 @@ export default function DealerTransactionPosting({
                 key={method.value}
                 className={`flex cursor-pointer items-center gap-2 rounded border px-2 py-1.5 text-xs font-semibold ${
                   form.paymentMethod === method.value
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900'
+                    ? 'border-blue-600 bg-blue-50 text-blue-900'
                     : 'border-slate-200 bg-white text-slate-700'
                 }`}
               >
@@ -386,7 +386,7 @@ export default function DealerTransactionPosting({
                   value={method.value}
                   checked={form.paymentMethod === method.value}
                   onChange={(event) => update('paymentMethod', event.target.value)}
-                  className="accent-emerald-700"
+                  className="accent-blue-700"
                 />
                 {method.label}
               </label>
@@ -434,7 +434,7 @@ export default function DealerTransactionPosting({
       </label>
       {form.proofDataUrl && <img src={form.proofDataUrl} alt="পেমেন্টের প্রমাণ" className="h-28 rounded-lg object-cover" />}
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-blue-50 p-2 text-xs font-semibold text-blue-800">{message}</p>}
       <button
         disabled={busy || companySettingsLoading || Boolean(companySettingsError) || !dealers.length || !form.dealerId || !form.officerId || !form.session || !hasPositiveEntry || (requireCashInvoice && !selectedCashInvoice)}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"

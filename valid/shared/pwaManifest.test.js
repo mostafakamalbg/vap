@@ -35,7 +35,7 @@ test('invalid external logos and theme colors fall back to the versioned app ico
     themeColor: 'red'
   });
 
-  assert.equal(manifest.theme_color, '#065f46');
+  assert.equal(manifest.theme_color, '#f8fafc');
   assert.equal(manifest.icons.length, 4);
   assert.ok(manifest.icons.every((icon) => icon.src.includes(PWA_ICON_VERSION)));
 });
@@ -48,4 +48,5 @@ test('Valid Agro and SARA use separate fallback icon sets', () => {
   assert.ok(validManifest.icons.every((icon) => icon.src.includes(VALID_AGRO_PWA_VERSION)));
   assert.ok(saraManifest.icons.every((icon) => icon.src.includes('/logos/sara-erp-app-')));
   assert.ok(saraManifest.icons.every((icon) => icon.src.includes(SARA_ERP_PWA_VERSION)));
+  assert.equal(saraManifest.theme_color, '#065f46');
 });

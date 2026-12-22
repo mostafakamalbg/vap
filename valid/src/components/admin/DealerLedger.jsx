@@ -920,7 +920,7 @@ export default function DealerLedger() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
               <Users className="w-5 h-5" />
             </span>
             ডিলার হিসাব ও বাকি-বকেয়া লেজার
@@ -941,7 +941,7 @@ export default function DealerLedger() {
                 setSelectedDealerFilterId('');
               }}
               disabled={isSalesOfficerRole(currentUser?.role)}
-              className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:bg-slate-100"
+              className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-slate-100"
             >
               <option value="">সকল অফিসার</option>
               {officerOptions.map((officer) => (
@@ -965,7 +965,7 @@ export default function DealerLedger() {
                 setSelectedDealerFilterId(event.target.value);
                 setSelectedDealerForLedgerId('');
               }}
-              className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="max-w-48 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="">সব ডিলার</option>
               {officerScopedSummaries
@@ -1061,7 +1061,7 @@ export default function DealerLedger() {
                 {paymentEditError && <p role="alert" className="rounded bg-rose-50 p-2 text-xs font-semibold text-rose-700">{paymentEditError}</p>}
                 <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
                   <button type="button" onClick={() => setPaymentEdit(null)} className="rounded border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">বাতিল</button>
-                  <button disabled={paymentEditBusy} className="rounded bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+                  <button disabled={paymentEditBusy} className="rounded bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
                     {paymentEditBusy ? 'জমা হচ্ছে…' : 'অনুমোদনের জন্য জমা দিন'}
                   </button>
                 </div>
@@ -1080,7 +1080,7 @@ export default function DealerLedger() {
           {canEditPayments && (
               <button
                 onClick={() => handleOpenPayment(dealers[0]?.id)}
-                className="no-print flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow transition"
+                className="no-print flex items-center gap-1.5 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg text-xs font-bold shadow transition"
               >
                 <CreditCard className="w-4 h-4" />
                 <span>টাকা জমা নিন (Payment)</span>
@@ -1097,8 +1097,8 @@ export default function DealerLedger() {
       </div>
 
       {successMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2 no-print">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl flex items-center gap-2 no-print">
+          <CheckCircle className="w-5 h-5 text-blue-600" />
           <span className="font-semibold text-sm">{successMsg}</span>
         </div>
       )}
@@ -1136,9 +1136,9 @@ export default function DealerLedger() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট আদায়কৃত টাকা (পরিশোধ)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">৳{formatBDNumber(totalPaidByDealers)}</p>
+            <p className="text-2xl font-black text-blue-700 mt-1">৳{formatBDNumber(totalPaidByDealers)}</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
             <CheckCircle className="w-5 h-5" />
           </div>
         </div>
@@ -1146,7 +1146,7 @@ export default function DealerLedger() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">ডিলারদের মোট নিট বকেয়া / পাওনা</p>
-            <p className={`mt-1 text-2xl font-black ${totalOutstandingDue < 0 ? 'text-emerald-700' : totalOutstandingDue > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
+            <p className={`mt-1 text-2xl font-black ${totalOutstandingDue < 0 ? 'text-blue-700' : totalOutstandingDue > 0 ? 'text-rose-600' : 'text-slate-700'}`}>
               {formatBalanceAmount(totalOutstandingDue)}
             </p>
             <p className="mt-1 text-xs text-slate-500">{getBalanceLabel(totalOutstandingDue)}</p>
@@ -1170,7 +1170,7 @@ export default function DealerLedger() {
             placeholder="দোকানের নাম, প্রোপাইটর, মোবাইল বা এলাকা দিয়ে খুঁজুন..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -1200,7 +1200,7 @@ export default function DealerLedger() {
                 return (
                   <tr key={d.id} className="hover:bg-slate-50 transition">
                     <td className="py-3 px-3">
-                      <span className="inline-block bg-emerald-100 text-emerald-900 font-mono font-bold px-2 py-0.5 rounded text-xs">
+                      <span className="inline-block bg-blue-100 text-blue-900 font-mono font-bold px-2 py-0.5 rounded text-xs">
                         {formatDealerCode(d.code || d.id)}
                       </span>
                       {d.zone && <span className="block text-[10px] text-slate-400 mt-0.5">{d.zone}</span>}
@@ -1213,7 +1213,7 @@ export default function DealerLedger() {
 
                     <td className="py-3 px-3 text-slate-600">
                       <div>{d.address}</div>
-                      <div className="text-[11px] font-mono text-emerald-700">{d.phone}</div>
+                      <div className="text-[11px] font-mono text-blue-700">{d.phone}</div>
                     </td>
 
                     <td className="py-3 px-3 text-slate-600 font-medium">
@@ -1232,7 +1232,7 @@ export default function DealerLedger() {
                       ৳{formatBDNumber(Number(d.totalPurchases) - Number(d.totalReturnCredits))}
                     </td>
 
-                    <td className="py-3 px-3 text-right font-mono font-bold text-emerald-700">
+                    <td className="py-3 px-3 text-right font-mono font-bold text-blue-700">
                       ৳{formatBDNumber(d.totalPaid)}
                     </td>
 
@@ -1243,7 +1243,7 @@ export default function DealerLedger() {
                             ? 'bg-rose-100 text-rose-800'
                             : hasAdvance
                               ? 'bg-sky-100 text-sky-800'
-                              : 'bg-emerald-100 text-emerald-800'
+                              : 'bg-blue-100 text-blue-800'
                         }`}
                       >
                         {formatBalanceAmount(d.currentDue)}
@@ -1257,7 +1257,7 @@ export default function DealerLedger() {
                           <button
                             onClick={() => handleOpenPayment(d.id)}
                             title="টাকা জমা নিন"
-                            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-emerald-50 hover:bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold border border-emerald-200 transition"
+                            className="inline-flex shrink-0 items-center justify-center whitespace-nowrap bg-blue-50 hover:bg-blue-100 text-blue-800 px-2 py-1 rounded text-xs font-bold border border-blue-200 transition"
                           >
                             পেমেন্ট
                           </button>
@@ -1358,7 +1358,7 @@ export default function DealerLedger() {
             </div>
             <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
               <button type="button" onClick={() => setShowPreviousDueModal(false)} className="rounded border border-slate-300 px-4 py-2 text-xs font-bold">বাতিল</button>
-              <button type="submit" disabled={previousDueSaving} className="rounded bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60">
+              <button type="submit" disabled={previousDueSaving} className="rounded bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:cursor-wait disabled:opacity-60">
                 {previousDueSaving ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
               </button>
             </div>
@@ -1370,7 +1370,7 @@ export default function DealerLedger() {
         <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-4">
           <section role="dialog" aria-modal="true" aria-labelledby="previous-due-confirmation-title" className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-2xl">
             <div className="flex items-start gap-3">
-              <CheckCircle className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600" />
+              <CheckCircle className="mt-0.5 h-6 w-6 shrink-0 text-blue-600" />
               <div>
                 <h3 id="previous-due-confirmation-title" className="text-lg font-black text-slate-900">পূর্বের বকেয়া সংরক্ষিত হয়েছে</h3>
                 <p className="mt-2 text-sm text-slate-700">{previousDueConfirmation.dealerName}</p>
@@ -1380,7 +1380,7 @@ export default function DealerLedger() {
               </div>
             </div>
             <div className="flex justify-end border-t border-slate-200 pt-3">
-              <button type="button" autoFocus onClick={() => setPreviousDueConfirmation(null)} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+              <button type="button" autoFocus onClick={() => setPreviousDueConfirmation(null)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">
                 বন্ধ করুন
               </button>
             </div>
@@ -1394,7 +1394,7 @@ export default function DealerLedger() {
           <div className="bg-white rounded-xl shadow-xl max-w-lg w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <PlusCircle className="w-5 h-5 text-emerald-700" />
+                <PlusCircle className="w-5 h-5 text-blue-700" />
                 নতুন ডিলার বা কাস্টমার নিবন্ধন
               </h3>
               <button onClick={() => setShowAddDealerModal(false)} className="text-slate-400 hover:text-slate-600">
@@ -1411,7 +1411,7 @@ export default function DealerLedger() {
                     placeholder="DL-09"
                     value={getNextDealerCode(dealers)}
                     readOnly
-                    className="w-full bg-slate-100 border border-slate-300 rounded p-2 text-xs font-mono font-bold text-emerald-800"
+                    className="w-full bg-slate-100 border border-slate-300 rounded p-2 text-xs font-mono font-bold text-blue-800"
                   />
                 </div>
 
@@ -1525,7 +1525,7 @@ export default function DealerLedger() {
                 <button
                   type="submit"
                   disabled={companySettingsLoading || Boolean(companySettingsError)}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
+                  className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
                 >
                   ডিলার সংরক্ষণ করুন
                 </button>
@@ -1541,8 +1541,8 @@ export default function DealerLedger() {
           <div role="dialog" aria-modal="true" aria-labelledby="dealer-ledger-dialog-title" className="dealer-ledger-print bg-white rounded-xl shadow-2xl max-w-3xl w-full p-6 space-y-4 my-8">
             {printableTransaction && printingPayment && isPrintRecord(selectedDealerForLedger) && (
               createPortal(<section className="dealer-posting-print-sheet space-y-4 text-slate-900">
-                <header className="border-b-2 border-emerald-800 pb-3 text-center">
-                  <h1 className="text-xl font-black text-emerald-900">{company.name}</h1>
+                <header className="border-b-2 border-blue-800 pb-3 text-center">
+                  <h1 className="text-xl font-black text-blue-900">{company.name}</h1>
                   {company.secondaryName && <h2 className="text-sm font-bold">{company.secondaryName}</h2>}
                   <p className="mt-1 text-xs">{company.address} • {company.hotline}</p>
                   <h2 className="mt-1 text-base font-bold">ডিলার লেনদেন / আয়-ব্যয় পোস্টিং</h2>
@@ -1608,14 +1608,14 @@ export default function DealerLedger() {
             )}
             <div className="sticky top-0 z-10 flex flex-wrap justify-between items-center gap-3 border-b border-slate-200 bg-white pb-3 no-print">
               <h3 id="dealer-ledger-dialog-title" className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-emerald-700" />
+                <FileText className="w-5 h-5 text-blue-700" />
                 ডিলার খতিয়ান ও লেনদেন বিবরণী
               </h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => printLedgerScope('print-dealer-ledger-only')}
-                  className="flex items-center gap-1.5 bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow hover:bg-emerald-800"
+                  className="flex items-center gap-1.5 bg-blue-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold shadow hover:bg-blue-800"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   প্রিন্ট খতিয়ান
@@ -1632,7 +1632,7 @@ export default function DealerLedger() {
             </div>
 
             {/* Printable Ledger Header */}
-            <div className="text-center border-b border-emerald-800 pb-3">
+            <div className="text-center border-b border-blue-800 pb-3">
               <CompanyLetterhead className="dealer-ledger-letterhead" />
               <div className="mt-2 inline-block bg-slate-100 text-slate-800 border border-slate-300 px-3 py-0.5 rounded text-xs font-bold">
                 ডিলার লেজার ও বাকি হিসাব বিবরণী
@@ -1651,7 +1651,7 @@ export default function DealerLedger() {
                 <p><span className="font-bold">ডিলার কোড:</span> {formatDealerCode(selectedDealerForLedger.code)}</p>
                 <p><span className="font-bold">Last Session Due:</span> ৳{formatBDNumber(selectedDealerForLedger.lastSessionDue)}</p>
                 {selectedDealerForLedger.previousDueDate && <p><span className="font-bold">পূর্বের বকেয়ার তারিখ:</span> {printableDate(selectedDealerForLedger.previousDueDate)}</p>}
-                <p><span className="font-bold text-emerald-700">মোট পরিশোধ:</span> ৳{formatBDNumber(selectedDealerForLedger.totalPaid)}</p>
+                <p><span className="font-bold text-blue-700">মোট পরিশোধ:</span> ৳{formatBDNumber(selectedDealerForLedger.totalPaid)}</p>
                 <p><span className="font-bold text-sky-700">মোট রিটার্ন ক্রেডিট:</span> − ৳{formatBDNumber(selectedDealerForLedger.totalReturnCredits)}</p>
                 <p className={`mt-1 text-sm font-extrabold ${selectedDealerForLedger.currentDue < 0 ? 'text-sky-700' : 'text-rose-700'}`}>
                   {getBalanceLabel(selectedDealerForLedger.currentDue)}: {formatBalanceAmount(selectedDealerForLedger.currentDue)}
@@ -1703,7 +1703,7 @@ export default function DealerLedger() {
                     return (
                       <tr key={transaction.id}>
                         <td className="p-2 font-mono">{transaction.date || '—'}</td>
-                        <td className="p-2 font-mono font-bold text-emerald-800">
+                        <td className="p-2 font-mono font-bold text-blue-800">
                           {transaction.reference}
                         </td>
                         <td className="p-2 text-slate-600">

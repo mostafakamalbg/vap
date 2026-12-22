@@ -239,12 +239,12 @@ export default function CashDashboard() {
 
   return (
     <main className="cash-dashboard min-w-0 mx-auto max-w-[96rem] space-y-6 px-4 py-8">
-      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-blue-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
-          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-blue-200">{company.displayName}</p>
+          <p className="text-[11px] text-blue-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">ক্যাশ ড্যাশবোর্ড</h1>
-          <p className="mt-1 text-sm text-emerald-100">শুধু বিদ্যমান ক্যাশ ইনভয়েস থেকে লাইভ সারাংশ</p>
+          <p className="mt-1 text-sm text-blue-100">শুধু বিদ্যমান ক্যাশ ইনভয়েস থেকে লাইভ সারাংশ</p>
         </div>
         <button
           type="button"
@@ -384,7 +384,7 @@ export default function CashDashboard() {
           ['অনাদায়ী ক্যাশ বকেয়া', amount(metrics.due), Wallet]
         ].map(([label, total, Icon, detail]) => (
           <article key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
               <Icon className="h-5 w-5" />
             </span>
             <div>

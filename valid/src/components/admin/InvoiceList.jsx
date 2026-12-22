@@ -258,7 +258,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
             <Printer className="mr-2 inline h-4 w-4" /> প্রিন্ট তালিকা
           </button>
           {canEditSales && (
-            <button type="button" onClick={onNewInvoiceClick} className="rounded-lg bg-emerald-700 px-4 py-2 font-semibold text-white">
+            <button type="button" onClick={onNewInvoiceClick} className="rounded-lg bg-blue-700 px-4 py-2 font-semibold text-white">
               <FilePlus2 className="mr-2 inline h-4 w-4" /> নতুন ইনভয়েস
             </button>
           )}
@@ -348,7 +348,7 @@ export default function InvoiceList({ onNewInvoiceClick, initialInvoiceId = '' }
                 <td className="p-2"><strong>{toBn(formatInvoiceNumber(isDepotFactoryReturn
                   ? invoice.damageReturnNo || invoice.invoiceNo || invoice.id
                   : invoice.invoiceNo || invoice.id))}</strong><p className="text-xs text-slate-500">{toBnDate(invoice.date)}</p>{isDamage && <span className="text-[10px] font-bold text-rose-700">ডেমেজ / ফেরত</span>}{isDepotFactoryReturn && <span className="block text-[10px] font-bold text-rose-700">ড্যামেজ রিটার্ন সিরিয়াল</span>}</td>
-                <td className="p-2 font-semibold text-emerald-800">{invoice.session || 'সেশন নির্ধারিত নয়'}</td>
+                <td className="p-2 font-semibold text-blue-800">{invoice.session || 'সেশন নির্ধারিত নয়'}</td>
                 <td className="p-2">{isDamage ? 'ডেমেজ / ফেরত' : isDepotFactoryReturn ? 'ডিপো থেকে ফ্যাক্টরিতে ফেরত' : invoicePaymentLabel}</td>
                 <td className="p-2">{isDepotFactoryReturn ? originatingDepot : invoice.dealerName || invoice.dealerId}</td>
                 <td className="p-2">{isDepotFactoryReturn ? '—' : invoice.officerName || invoice.officerId}</td>

@@ -44,7 +44,7 @@ export default function AdminDataManagement() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-4 py-8">
       <header className="rounded-2xl bg-slate-900 p-6 text-white">
-        <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">অ্যাডমিন প্যানেল</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-blue-300">অ্যাডমিন প্যানেল</p>
         <h1 className="mt-1 flex items-center gap-2 text-2xl font-black">
           <Database className="h-6 w-6" /> ডেটা এক্সপোর্ট ও ইমপোর্ট
         </h1>
@@ -52,17 +52,17 @@ export default function AdminDataManagement() {
       </header>
 
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       <section className="grid gap-5 md:grid-cols-2">
         <article className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center gap-2">
-            <Download className="h-5 w-5 text-emerald-700" />
+            <Download className="h-5 w-5 text-blue-700" />
             <h2 className="font-black text-slate-900">ব্যাকআপ এক্সপোর্ট</h2>
           </div>
           <p className="text-sm text-slate-600">Excel/ডকুমেন্ট রিপোর্ট অথবা পরে পুনরায় ইমপোর্টযোগ্য সম্পূর্ণ JSON ব্যাকআপ ডাউনলোড করুন।</p>
           <div className="grid gap-2">
-            <button type="button" onClick={() => exportBackup('json')} className="rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-800">
+            <button type="button" onClick={() => exportBackup('json')} className="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white hover:bg-blue-800">
               সম্পূর্ণ JSON ব্যাকআপ ডাউনলোড
             </button>
             <button type="button" onClick={() => exportBackup('excel')} className="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50">

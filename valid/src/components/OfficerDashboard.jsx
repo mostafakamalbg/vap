@@ -575,7 +575,7 @@ export default function OfficerDashboard() {
         ? 'মোট খরচের চেয়ে বেশি'
         : 'মোট খরচের চেয়ে বেশি নয়',
       detailClassName: financeSummary.paymentAchievementExceedsExpense
-        ? 'text-emerald-700'
+        ? 'text-blue-700'
         : 'text-slate-500',
       Icon: TrendingUp
     },
@@ -585,23 +585,23 @@ export default function OfficerDashboard() {
   ];
   const renderSummaryCards = (cards) => cards.map(({ label, value, detail, detailClassName, Icon }) => (
     <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+      <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
       <div>
         <p className="text-xs font-semibold text-slate-500">{label}</p>
         <p className="text-xl font-black text-slate-900">{value}</p>
-        {detail && <p className={`text-[11px] font-semibold ${detailClassName || 'text-emerald-700'}`}>{detail}</p>}
+        {detail && <p className={`text-[11px] font-semibold ${detailClassName || 'text-blue-700'}`}>{detail}</p>}
       </div>
     </div>
   ));
 
   return (
     <div className="officer-dashboard-print min-w-0 mx-auto max-w-7xl space-y-8 px-4 py-8">
-      <header className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-emerald-900 to-emerald-700 p-6 text-white shadow-lg sm:p-8">
+      <header className="flex items-center justify-between rounded-2xl bg-gradient-to-r from-blue-900 to-blue-700 p-6 text-white shadow-lg sm:p-8">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-200">{company.displayName}</p>
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-200">{company.displayName}</p>
           <h1 className="mt-1 text-2xl font-black">{t('officer.welcome')} {currentUser?.name}</h1>
-          <p className="mt-1 text-sm text-emerald-100">{company.address} • {company.hotline}</p>
-          <p className="mt-1 text-sm text-emerald-100">{t('officer.code')} {formatOfficerCode(currentUser?.officerCode) || '—'} • {t('officer.onlineSales')}</p>
+          <p className="mt-1 text-sm text-blue-100">{company.address} • {company.hotline}</p>
+          <p className="mt-1 text-sm text-blue-100">{t('officer.code')} {formatOfficerCode(currentUser?.officerCode) || '—'} • {t('officer.onlineSales')}</p>
         </div>
         <button type="button" onClick={() => window.print()} className="no-print rounded-lg bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20">
           প্রিন্ট
@@ -676,7 +676,7 @@ export default function OfficerDashboard() {
                     const salesAmount = getInvoiceSalesAmount(invoice);
                     return (
                     <tr key={invoice.id} className={isReturn ? 'bg-rose-50' : ''}>
-                      <td className="px-4 py-3 font-bold text-emerald-800">{invoice.id}</td>
+                      <td className="px-4 py-3 font-bold text-blue-800">{invoice.id}</td>
                       <td className="px-4 py-3">{invoice.date}<p className="text-[10px] text-slate-500">{invoice.session}</p>{isReturn && <span className="text-[10px] font-bold text-rose-700">পণ্য ফেরত</span>}</td>
                       <td className="px-4 py-3">{invoice.dealerName || '—'}</td>
                       <td className="px-4 py-3 text-right">{formatBDNumber(getInvoicePackageCount(invoice))} প্যাক</td>
@@ -685,7 +685,7 @@ export default function OfficerDashboard() {
                     </tr>
                   );})}
                   {!visibleInvoices.length && <tr><td colSpan="6" className="px-4 py-8 text-center text-slate-500">{t('officer.noInvoices')}</td></tr>}
-                  <tr className="bg-emerald-50 font-black text-slate-900">
+                  <tr className="bg-blue-50 font-black text-slate-900">
                     <td colSpan="3" className="px-4 py-2 text-right">মোট</td>
                     <td className="px-4 py-2 text-right">{formatBDNumber(salesHistoryTotals.cartons)}</td>
                     <td className="px-4 py-2 text-right">৳{formatBDNumber(salesHistoryTotals.sales)}</td>
@@ -706,7 +706,7 @@ export default function OfficerDashboard() {
             </div>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] text-left text-xs">
-                <thead className="bg-emerald-900 text-white"><tr>
+                <thead className="bg-blue-900 text-white"><tr>
                   <th className="px-3 py-2">ডিলারের নাম</th>
                   <th className="px-3 py-2 text-right">পূর্বের বাকি / Last Session Due</th>
                   <th className="px-3 py-2 text-right">পণ্য বিক্রি</th>
@@ -723,12 +723,12 @@ export default function OfficerDashboard() {
                       </td>
                       <td className="px-3 py-2 text-right">৳{formatBDNumber(ledger.sales)}</td>
                       <td className="px-3 py-2 text-right text-rose-700">৳{formatBDNumber(ledger.returns)}</td>
-                      <td className="px-3 py-2 text-right text-emerald-800">৳{formatBDNumber(ledger.received)}</td>
+                      <td className="px-3 py-2 text-right text-blue-800">৳{formatBDNumber(ledger.received)}</td>
                       <td className="px-3 py-2 text-right font-bold text-rose-700">৳{formatBDNumber(ledger.due)}</td>
                     </tr>
                   ))}
                   {!officerDealerLedgers.length && <tr><td colSpan="6" className="px-3 py-6 text-center text-slate-500">এই সময়সীমায় কোনো ডিলার হিসাব নেই।</td></tr>}
-                  <tr className="bg-emerald-50 font-black">
+                  <tr className="bg-blue-50 font-black">
                     <td className="px-3 py-2">মোট</td>
                     <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.lastSessionDue)}</td>
                     <td className="px-3 py-2 text-right">৳{formatBDNumber(dealerLedgerTotals.sales)}</td>
@@ -760,7 +760,7 @@ export default function OfficerDashboard() {
           />
           <form onSubmit={submitOrder} className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
             <div>
-              <h2 className="flex items-center gap-2 font-black text-slate-900"><ShoppingCart className="h-5 w-5 text-emerald-700" /> {t('officer.newOrder')}</h2>
+              <h2 className="flex items-center gap-2 font-black text-slate-900"><ShoppingCart className="h-5 w-5 text-blue-700" /> {t('officer.newOrder')}</h2>
               <p className="mt-1 text-xs text-slate-500">{t('officer.orderApproval')}</p>
             </div>
             <label className="block text-xs font-semibold text-slate-600">
@@ -804,7 +804,7 @@ export default function OfficerDashboard() {
                     if (!selectedVariant) return null;
                     const shortage = getVariantShortage(selectedVariant);
                     return (
-                      <p className={`mt-4 text-[11px] font-bold ${shortage ? 'text-rose-700' : 'text-emerald-700'}`}>
+                      <p className={`mt-4 text-[11px] font-bold ${shortage ? 'text-rose-700' : 'text-blue-700'}`}>
                         ডিপোতে {formatBDNumber(getInventoryStockQuantity(selectedVariant))} {getVariantStockUnit(selectedVariant)} • {shortage ? `ঘাটতি ${formatBDNumber(shortage)} ${getVariantStockUnit(selectedVariant)}` : 'অর্ডারের জন্য যথেষ্ট'}
                       </p>
                     );
@@ -813,11 +813,11 @@ export default function OfficerDashboard() {
                 </div>
               </div>
             ))}
-            <button type="button" onClick={() => setItems((previous) => [...previous, { productId: '', sku: '', cartons: 1 }])} className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700"><Plus className="h-4 w-4" /> {t('officer.addProduct')}</button>
+            <button type="button" onClick={() => setItems((previous) => [...previous, { productId: '', sku: '', cartons: 1 }])} className="inline-flex items-center gap-1 text-xs font-bold text-blue-700"><Plus className="h-4 w-4" /> {t('officer.addProduct')}</button>
             <textarea value={note} onChange={(event) => setNote(event.target.value)} rows="2" maxLength="500" placeholder={t('officer.orderNote')} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs" />
             {error && <p role="alert" className="rounded-lg bg-rose-50 p-2 text-xs font-semibold text-rose-700">{error}</p>}
-            {message && <p role="status" className="rounded-lg bg-emerald-50 p-2 text-xs font-semibold text-emerald-800">{message}</p>}
-            <button disabled={busy || !allProductVariants.length || !dealerId} className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
+            {message && <p role="status" className="rounded-lg bg-blue-50 p-2 text-xs font-semibold text-blue-800">{message}</p>}
+            <button disabled={busy || !allProductVariants.length || !dealerId} className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50">
               <Send className="h-4 w-4" /> {busy ? t('officer.submitting') : t('officer.submitOrder')}
             </button>
           </form>
@@ -830,7 +830,7 @@ export default function OfficerDashboard() {
                 <span className="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-bold text-slate-700">
                   স্টক সামারি
                 </span>
-                <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-800">
+                <span className="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-bold text-blue-800">
                   অবশিষ্ট স্টক: {formatBDNumber(officerStockSummary.remaining)} কার্টুন/বস্তা
                 </span>
                 <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-800">
@@ -850,7 +850,7 @@ export default function OfficerDashboard() {
                       <tr key={variant.key}>
                         <td className="px-4 py-2.5 font-semibold">{variant.productName} • {variant.size}</td>
                         <td className="px-4 py-2.5 text-right">{formatBDNumber(getInventoryStockQuantity(variant))} {getVariantStockUnit(variant)}</td>
-                        <td className={`px-4 py-2.5 text-right font-bold ${shortage ? 'text-rose-700' : 'text-emerald-700'}`}>{shortage ? `${formatBDNumber(shortage)} ${getVariantStockUnit(variant)}` : '—'}</td>
+                        <td className={`px-4 py-2.5 text-right font-bold ${shortage ? 'text-rose-700' : 'text-blue-700'}`}>{shortage ? `${formatBDNumber(shortage)} ${getVariantStockUnit(variant)}` : '—'}</td>
                       </tr>
                     );
                   })}
@@ -866,7 +866,7 @@ export default function OfficerDashboard() {
                 <div key={order.id} className="rounded-lg border border-slate-100 p-3">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-slate-800">{order.invoiceNo || order.id}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${order.status === 'approved' ? 'bg-emerald-100 text-emerald-800' : order.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
+                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${order.status === 'approved' ? 'bg-blue-100 text-blue-800' : order.status === 'rejected' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800'}`}>
                       {order.status === 'approved' ? t('officer.approved') : order.status === 'rejected' ? t('officer.rejected') : t('officer.pending')}
                     </span>
                   </div>

@@ -49,7 +49,7 @@ export function getCompanyBranding(company) {
     ).trim(),
     themeColor: /^#[0-9a-f]{6}$/i.test(String(companyData?.companyThemeColor || companyData?.themeColor || ''))
       ? String(companyData?.companyThemeColor || companyData?.themeColor)
-      : '#065f46',
+      : isDefaultCompany ? '#f8fafc' : '#065f46',
     address: String(
       companyData?.companyAddress || companyData?.address || (isDefaultCompany ? HEAD_OFFICE_ADDRESS : '')
     ).trim(),

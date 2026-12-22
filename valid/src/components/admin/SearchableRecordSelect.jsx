@@ -73,8 +73,8 @@ export default function SearchableRecordSelect({
                 setQuery('');
                 setResultsOpen(false);
               }}
-              className={`block w-full px-3 py-2 text-left text-sm font-normal hover:bg-emerald-50 ${
-                item.id === value ? 'bg-emerald-50 text-emerald-900' : 'text-slate-700'
+              className={`block w-full px-3 py-2 text-left text-sm font-normal hover:bg-blue-50 ${
+                item.id === value ? 'bg-blue-50 text-blue-900' : 'text-slate-700'
               }`}
             >
               {optionLabel(item)}

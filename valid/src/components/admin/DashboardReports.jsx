@@ -686,12 +686,12 @@ export default function DashboardReports({ onNavigate }) {
 
   return (
     <main className="report-print min-w-0 mx-auto max-w-[96rem] space-y-6 px-4 py-8">
-      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-blue-950 to-blue-700 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
-          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-blue-200">{company.displayName}</p>
+          <p className="text-[11px] text-blue-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">লাইভ অফিসার পারফরম্যান্স রিপোর্ট</h1>
-          <p className="mt-1 text-sm text-emerald-100">{periodLabel} • ইনভয়েস ও পেমেন্ট কালেকশন থেকে সরাসরি</p>
+          <p className="mt-1 text-sm text-blue-100">{periodLabel} • ইনভয়েস ও পেমেন্ট কালেকশন থেকে সরাসরি</p>
         </div>
         <div className="no-print flex gap-2">
           <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm font-bold hover:bg-white/20">
@@ -808,7 +808,7 @@ export default function DashboardReports({ onNavigate }) {
       )}
 
       {isSelectedLogisticOfficer && (
-        <section aria-label="লজিস্টিক অফিসার সারসংক্ষেপ" className="space-y-3 rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+        <section aria-label="লজিস্টিক অফিসার সারসংক্ষেপ" className="space-y-3 rounded-xl border border-blue-200 bg-blue-50/50 p-4">
           <div>
             <h2 className="text-sm font-black text-slate-800">লজিস্টিক কার্যক্রম • {periodLabel}</h2>
             <p className="text-xs text-slate-500">
@@ -835,7 +835,7 @@ export default function DashboardReports({ onNavigate }) {
               ['বর্তমান মজুদমূল্য (বিক্রয়দর)', amount(logisticSummary.currentStockValue), Wallet]
             ].map(([label, total, Icon, detail]) => (
               <article key={label} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
                 <div>
                   <p className="text-xs font-semibold text-slate-500">{label}</p>
                   <p className="text-lg font-black text-slate-900">{total}</p>
@@ -855,11 +855,11 @@ export default function DashboardReports({ onNavigate }) {
               const { summary } = targetReport;
               return (
                 <div key={targetReport.key} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Target className="h-5 w-5" /></span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Target className="h-5 w-5" /></span>
                   <div>
                     <p className="text-xs font-semibold text-slate-500">{targetReport.label}</p>
                     <p className="text-xl font-black text-slate-900">{amount(summary.target)}</p>
-                    <p className="text-[11px] font-semibold text-emerald-700">
+                    <p className="text-[11px] font-semibold text-blue-700">
                       অর্জন: {amount(summary.achievement)} • {percentage(summary.achievement, summary.target)}%
                     </p>
                   </div>
@@ -884,7 +884,7 @@ export default function DashboardReports({ onNavigate }) {
               ['মোট বকেয়া', amount(totals.dues), Wallet]
             ].map(([label, total, Icon, detail]) => (
               <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
                 <div>
                   <p className="text-xs font-semibold text-slate-500">{label}</p>
                   <p className="text-xl font-black text-slate-900">{total}</p>
@@ -905,7 +905,7 @@ export default function DashboardReports({ onNavigate }) {
               ['মোট পেমেন্ট ও খরচ', amount(totals.expenses), Wallet]
             ].map(([label, total, Icon]) => (
               <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
                 <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
               </div>
             ))}
@@ -921,7 +921,7 @@ export default function DashboardReports({ onNavigate }) {
               ['কালেকশন পারফরম্যান্স %', `${percentage(totals.received, totals.previousPlusNetSales)}%`, Percent]
             ].map(([label, total, Icon]) => (
               <div key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
                 <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{total}</p></div>
               </div>
             ))}
@@ -942,7 +942,7 @@ export default function DashboardReports({ onNavigate }) {
                 ['ব্যাংক / মোবাইল / অন্যান্য', totals.nonCashAmount, Building2]
               ].map(([label, total, Icon]) => (
                 <article key={label} className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Icon className="h-5 w-5" /></span>
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-5 w-5" /></span>
                   <div><p className="text-xs font-semibold text-slate-500">{label}</p><p className="text-xl font-black text-slate-900">{amount(total)}</p></div>
                 </article>
               ))}
@@ -1012,7 +1012,7 @@ export default function DashboardReports({ onNavigate }) {
             <p className="text-xs text-slate-500">সকল অফিসারের সমন্বিত Top Sheet • নির্বাচিত সময়সীমা: {periodLabel}</p>
           </div>
           <div className="no-print flex items-center gap-2">
-            <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">{number(officers.length)} জন অফিসার</span>
+            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-800">{number(officers.length)} জন অফিসার</span>
             <button type="button" onClick={() => printReportSection('master')} className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-bold text-slate-700"><Printer className="h-3.5 w-3.5" /> প্রিন্ট টেবিল</button>
           </div>
         </div>
@@ -1043,7 +1043,7 @@ export default function DashboardReports({ onNavigate }) {
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {rankedOfficers.map((officer, index) => (
-                <tr key={officer.officerId || officer.officerCode || officer.officerName} className="odd:bg-white even:bg-slate-50 hover:bg-emerald-50">
+                <tr key={officer.officerId || officer.officerCode || officer.officerName} className="odd:bg-white even:bg-slate-50 hover:bg-blue-50">
                   <td className="w-14 min-w-14 border-r border-slate-200 bg-inherit px-2 py-1 text-center font-bold">{index + 1}</td>
                   <td className="min-w-[10rem] border-r border-slate-200 bg-inherit px-2 py-1 text-left font-bold text-slate-900">{officer.officerName}<span className="block text-[10px] font-normal text-slate-500">{officer.officerCode}</span></td>
                   <td className="px-2 py-1">{amount(period === 'year' ? officer.yearlyTarget : officer.sessionTarget)}</td><td className="px-2 py-1">{amount(officer.lastDue)}</td>
@@ -1053,7 +1053,7 @@ export default function DashboardReports({ onNavigate }) {
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.officePayment)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.fare)}</td>
                   <td className="px-2 py-1">{amount(officer.paymentAndExpense?.salary)}</td><td className="px-2 py-1">{amount(officer.paymentAndExpense?.lc)}</td>
                   <td className="px-2 py-1">{amount(officer.totalExpenses)}</td>
-                  <td className="px-2 py-1 font-bold text-emerald-800">{amount(officer.totalReceivedAmount)}</td>
+                  <td className="px-2 py-1 font-bold text-blue-800">{amount(officer.totalReceivedAmount)}</td>
                   <td className="px-2 py-1 font-bold text-rose-700">{amount(officer.totalAmountDues)}</td>
                   <td className="px-2 py-1">{amount(officer.totalSalesDues)}</td>
                   <td className="px-2 py-1">{numeric(officer.salesPercentage)}%</td><td className="px-2 py-1">{numeric(officer.paymentPercentage)}%</td>
@@ -1094,7 +1094,7 @@ export default function DashboardReports({ onNavigate }) {
             </div>
             <TableFrame>
               <table className="officer-party-table w-full min-w-[1400px] border-separate border-spacing-0 text-right text-[10px]">
-                <thead className="sticky top-0 z-10 bg-emerald-900 text-white"><tr>
+                <thead className="sticky top-0 z-10 bg-blue-900 text-white"><tr>
                   {['SL', 'ডিলারের নাম', 'Previous Dues', 'Sales Amount (Tk)', 'Return Goods (Tk)', 'Actual Sales (Tk)', 'Salary', 'অফিস পেমেন্ট', 'Fare', 'L/C', 'Received (Amount Tk)', 'Dues'].map((header) => <th key={header} className="px-2 py-1">{header}</th>)}
                 </tr></thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1105,11 +1105,11 @@ export default function DashboardReports({ onNavigate }) {
                       <td className="px-2 py-1">{amount(party.returns)}</td><td className="px-2 py-1 font-bold">{amount(party.netSales)}</td>
                       <td className="px-2 py-1">{amount(party.salary)}</td><td className="px-2 py-1">{amount(party.officePayment)}</td>
                       <td className="px-2 py-1">{amount(party.fare)}</td><td className="px-2 py-1">{amount(party.lc)}</td>
-                      <td className="px-2 py-1 font-bold text-emerald-800">{amount(party.actualReceived)}</td>
+                      <td className="px-2 py-1 font-bold text-blue-800">{amount(party.actualReceived)}</td>
                       <td className="px-2 py-1 font-bold text-rose-700">{amount(party.dues)}</td>
                     </tr>
                   ))}
-                  <tr className="bg-emerald-50 font-black text-slate-900">
+                  <tr className="bg-blue-50 font-black text-slate-900">
                     <td colSpan="2" className="px-2 py-1 text-left">TOTAL</td>
                     <td className="px-2 py-1">{amount(selectedPartyTotals.previousDue)}</td>
                     <td className="px-2 py-1">{amount(selectedPartyTotals.sales)}</td>
@@ -1139,7 +1139,7 @@ export default function DashboardReports({ onNavigate }) {
             </div>
             <TableFrame>
               <table className="officer-monthly-party-table w-full min-w-[1400px] border-separate border-spacing-0 text-right text-[10px]">
-                <thead className="sticky top-0 z-10 bg-emerald-900 text-white">
+                <thead className="sticky top-0 z-10 bg-blue-900 text-white">
                   <tr><th rowSpan="2" className="border border-black px-2 py-1">SL</th><th rowSpan="2" className="border border-black px-2 py-1 text-left">Name of the party</th><th rowSpan="2" className="border border-black px-2 py-1">Last Month Dues</th><th colSpan="3" className="border border-black px-2 py-1 text-center">Present Month</th><th rowSpan="2" className="border border-black px-2 py-1">Last &amp; Present Net Sales</th><th colSpan="8" className="border border-black px-2 py-1 text-center">Present Month Collection &amp; Expenses</th></tr>
                   <tr>{['Sales', 'Return', 'Net Sales', 'Salary', 'অফিস পেমেন্ট', 'ইনভয়েস আদায়', 'Fare', 'L/C', 'Total Expenses', 'Total Collection', 'Dues'].map((header) => <th key={header} className="border border-black px-2 py-1">{header}</th>)}</tr>
                 </thead>
@@ -1157,7 +1157,7 @@ export default function DashboardReports({ onNavigate }) {
                       <td className="border border-black px-2 py-1 font-bold text-rose-700">{amount(party.ledgerDues - party.invoicePaid)}</td>
                     </tr>
                   ))}
-                  <tr className="bg-emerald-50 font-black text-slate-900">
+                  <tr className="bg-blue-50 font-black text-slate-900">
                     <td className="border border-black px-2 py-1">—</td>
                     <td className="border border-black px-2 py-1 text-left">TOTAL</td>
                     <td className="border border-black px-2 py-1">{amount(selectedPartyTotals.previousDue)}</td>

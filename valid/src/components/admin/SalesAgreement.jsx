@@ -337,7 +337,7 @@ export default function SalesAgreement() {
           type="button"
           onClick={() => setActiveDocument(value)}
           aria-current={activeDocument === value ? 'page' : undefined}
-          className={`rounded-lg px-4 py-2 text-sm font-bold ${activeDocument === value ? 'bg-emerald-700 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}
+          className={`rounded-lg px-4 py-2 text-sm font-bold ${activeDocument === value ? 'bg-blue-700 text-white' : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50'}`}
         >
           {label}
         </button>
@@ -371,13 +371,13 @@ export default function SalesAgreement() {
           <p className="mt-1 text-sm text-slate-500">চুক্তি তৈরি, প্রিন্ট এবং ডিলারভিত্তিক বিক্রয়-কালেকশন হিসাব</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setShowSessionForm((shown) => !shown)} className="rounded-lg border border-emerald-700 px-3 py-2 text-sm font-bold text-emerald-800">+ নতুন সেশন</button>
+          <button type="button" onClick={() => setShowSessionForm((shown) => !shown)} className="rounded-lg border border-blue-700 px-3 py-2 text-sm font-bold text-blue-800">+ নতুন সেশন</button>
           <button type="button" onClick={resetForm} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">নতুন চুক্তি</button>
         </div>
       </header>
 
       {showSessionForm && (
-        <form onSubmit={handleAddSession} className="no-print flex flex-wrap items-end gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+        <form onSubmit={handleAddSession} className="no-print flex flex-wrap items-end gap-3 rounded-xl border border-blue-200 bg-blue-50 p-4">
           <label className="min-w-56 flex-1 text-xs font-bold text-slate-700">
             সেশনের বাংলা নাম
             <input required maxLength={100} value={newSessionLabel} onChange={(event) => setNewSessionLabel(event.target.value)} placeholder="জানুয়ারি - জুন ২০২৭" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" />
@@ -386,13 +386,13 @@ export default function SalesAgreement() {
             ইউনিক সেশন কোড
             <input required maxLength={40} pattern="[A-Za-z0-9]+(-[A-Za-z0-9]+)*" value={newSessionCode} onChange={(event) => setNewSessionCode(event.target.value.toUpperCase())} placeholder="JAN-JUN-2027" className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm uppercase" />
           </label>
-          <button type="submit" className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white">সেশন সংরক্ষণ</button>
+          <button type="submit" className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">সেশন সংরক্ষণ</button>
           {sessionCatalogError && <p role="alert" className="basis-full text-sm font-semibold text-rose-700">সেশনের তালিকা লোড করা যায়নি: {sessionCatalogError}</p>}
         </form>
       )}
 
       {error && <p role="alert" className="no-print rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="no-print rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="no-print rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
         <form onSubmit={handleSubmit} className="no-print space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -484,7 +484,7 @@ export default function SalesAgreement() {
             </label>
           </div>
 
-          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 font-black text-white hover:bg-emerald-800">
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 font-black text-white hover:bg-blue-800">
             <Save className="h-4 w-4" /> {form.id ? 'চুক্তি আপডেট করুন' : 'চুক্তি সংরক্ষণ করুন'}
           </button>
         </form>
@@ -571,7 +571,7 @@ export default function SalesAgreement() {
                     <td className="p-3"><strong>{agreement.dealerName}</strong><p className="text-xs text-slate-500">{agreement.reference}</p></td>
                     <td className="p-3">{agreement.sessionStart && agreement.sessionEnd ? `${agreement.sessionStart} – ${agreement.sessionEnd}` : agreement.session}<p className="text-xs text-slate-500">{toBnDate(agreement.date)}</p></td>
                     <td className="p-3 text-right">{amount(summary.target)}</td>
-                    <td className="p-3 text-right font-bold text-emerald-700">{amount(summary.sales)}</td>
+                    <td className="p-3 text-right font-bold text-blue-700">{amount(summary.sales)}</td>
                     <td className="p-3 text-right font-bold text-rose-700">{amount(summary.remaining)}</td>
                     <td className="p-3 text-right">{amount(summary.collection)}</td>
                     <td className="p-3">
@@ -586,11 +586,11 @@ export default function SalesAgreement() {
               {visibleAgreements.length === 0 && <tr><td colSpan="7" className="p-8 text-center text-slate-500">{agreements.length === 0 ? 'এখনও কোনো চুক্তি সংরক্ষণ করা হয়নি।' : 'এই সেশনে কোনো চুক্তি নেই।'}</td></tr>}
             </tbody>
             {form.dealerId && (
-              <tfoot className="border-t-2 border-slate-200 bg-emerald-50 font-bold">
+              <tfoot className="border-t-2 border-slate-200 bg-blue-50 font-bold">
                 <tr>
                   <td className="p-3" colSpan="2">বর্তমান চুক্তি: {form.dealerName || 'নির্বাচিত ডিলার'}</td>
                   <td className="p-3 text-right">{amount(currentMetrics.target)}</td>
-                  <td className="p-3 text-right text-emerald-700">{amount(currentMetrics.sales)}</td>
+                  <td className="p-3 text-right text-blue-700">{amount(currentMetrics.sales)}</td>
                   <td className="p-3 text-right text-rose-700">{amount(currentMetrics.remaining)}</td>
                   <td className="p-3 text-right">{amount(currentMetrics.collection)}</td>
                   <td />

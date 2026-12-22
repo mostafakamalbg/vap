@@ -179,7 +179,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
         <button
           type="button"
           onClick={() => onNavigate('website-home')}
-          className="mb-5 inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-emerald-700"
+          className="mb-5 inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-blue-700"
         >
           <ArrowLeft className="h-4 w-4" /> {t('auth.home')}
         </button>
@@ -196,7 +196,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
               />
             )
             : (
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-800">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-800">
                 {isRegistering ? <UserRoundPlus className="h-6 w-6" /> : <KeyRound className="h-6 w-6" />}
               </span>
             )}
@@ -212,7 +212,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
               type="button"
               onClick={() => selectRole(ADMIN_ROLE)}
               className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
-                role === ADMIN_ROLE ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-500'
+                role === ADMIN_ROLE ? 'bg-white text-blue-800 shadow-sm' : 'text-slate-500'
               }`}
             >
               <ShieldCheck className="h-4 w-4" /> {t('auth.adminLogin')}
@@ -221,7 +221,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
               type="button"
               onClick={() => selectRole(OFFICER_ROLE)}
               className={`flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-bold transition ${
-                role === OFFICER_ROLE ? 'bg-white text-emerald-800 shadow-sm' : 'text-slate-500'
+                role === OFFICER_ROLE ? 'bg-white text-blue-800 shadow-sm' : 'text-slate-500'
               }`}
             >
               <UserRound className="h-4 w-4" /> {t('auth.officerLogin')}
@@ -248,7 +248,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
             <>
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-slate-700">পদবি নির্বাচন করুন</span>
-                <select required name="role" value={form.role} onChange={changeForm} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100">
+                <select required name="role" value={form.role} onChange={changeForm} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
                   <option value="">পদবি নির্বাচন করুন</option>
                   <option value={RSM_ROLE}>রিজওনাল সেলস ম্যানেজার / RSM</option>
                   <option value={ASM_ROLE}>এরিয়া সেলস ম্যানেজার / ASM</option>
@@ -259,7 +259,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
               </label>
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-slate-700">{t('auth.officerName')}</span>
-                <input required name="name" value={form.name} onChange={changeForm} autoComplete="name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+                <input required name="name" value={form.name} onChange={changeForm} autoComplete="name" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
               </label>
               {form.role === ASM_ROLE && (
                 <label className="block space-y-1">
@@ -315,16 +315,16 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
               <div className="grid grid-cols-2 gap-3">
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">অফিসার কোড / Code</span>
-                  <input required={form.role === SO_ROLE} name="officerCode" value={form.officerCode} onChange={changeForm} placeholder="যেমন: SO-09" autoCapitalize="characters" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+                  <input required={form.role === SO_ROLE} name="officerCode" value={form.officerCode} onChange={changeForm} placeholder="যেমন: SO-09" autoCapitalize="characters" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
                 </label>
                 <label className="block space-y-1">
                   <span className="text-xs font-bold text-slate-700">ফোন নম্বর / Phone</span>
-                  <input required={form.role === SO_ROLE} name="phone" value={form.phone} onChange={changeForm} autoComplete="tel" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+                  <input required={form.role === SO_ROLE} name="phone" value={form.phone} onChange={changeForm} autoComplete="tel" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
                 </label>
               </div>
               <label className="block space-y-1">
                 <span className="text-xs font-bold text-slate-700">অঞ্চল / Territory</span>
-                <input name="territory" value={form.territory} onChange={changeForm} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+                <input name="territory" value={form.territory} onChange={changeForm} className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
               </label>
             </>
           )}
@@ -344,7 +344,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
                 aria-autocomplete="list"
                 aria-expanded={showEmailSuggestion && !isRegistering && Boolean(deviceOwnerEmail)}
                 aria-controls="device-owner-email-suggestions"
-                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100"
+                className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
               />
               {showEmailSuggestion && !isRegistering && deviceOwnerEmail && (
                 <ul id="device-owner-email-suggestions" role="listbox" className="absolute inset-x-0 top-full z-30 mt-1 overflow-hidden rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
@@ -355,7 +355,7 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
                         setForm((previous) => ({ ...previous, email: deviceOwnerEmail }));
                         setShowEmailSuggestion(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-emerald-50 focus:bg-emerald-50"
+                      className="w-full px-3 py-2 text-left text-sm text-slate-800 hover:bg-blue-50 focus:bg-blue-50"
                     >
                       {deviceOwnerEmail}
                     </button>
@@ -367,13 +367,13 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
           <label className="block space-y-1">
             <span className="text-xs font-bold text-slate-700">{t('auth.password')} {isRegistering && `(${t('auth.minimumPassword')})`}</span>
             <span className="relative block">
-              <input required minLength={isRegistering ? 10 : undefined} type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={changeForm} onFocus={() => setPasswordFieldActive(true)} readOnly={!passwordFieldActive} autoComplete="new-password" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-11 text-sm outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100" />
+              <input required minLength={isRegistering ? 10 : undefined} type={showPassword ? 'text' : 'password'} name="password" value={form.password} onChange={changeForm} onFocus={() => setPasswordFieldActive(true)} readOnly={!passwordFieldActive} autoComplete="new-password" className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-11 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
               <button
                 type="button"
                 onClick={() => setShowPassword((visible) => !visible)}
                 aria-label={showPassword ? 'পাসওয়ার্ড লুকান' : 'পাসওয়ার্ড দেখান'}
                 aria-pressed={showPassword}
-                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-emerald-700"
+                className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-700"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -382,9 +382,9 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
 
           {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700">{error}</p>}
           {warning && <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800">{warning}</p>}
-          {message && <p role="status" className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800">{message}</p>}
+          {message && <p role="status" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">{message}</p>}
 
-          <button disabled={busy} className="w-full rounded-lg bg-emerald-700 px-4 py-3 text-sm font-black text-white shadow transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">
+          <button disabled={busy} className="w-full rounded-lg bg-blue-700 px-4 py-3 text-sm font-black text-white shadow transition hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60">
             {busy ? t('auth.wait') : isRegistering ? t('auth.registerSubmit') : t('auth.loginSubmit')}
           </button>
           </form>
@@ -396,13 +396,13 @@ export default function AuthPage({ initialRole = 'admin', onNavigate, onLoginSuc
 
         <div className="mt-5 border-t border-slate-100 pt-4 text-center">
           {showAdminHelp ? null : isRegistering ? (
-            <button type="button" onClick={() => { setForm((previous) => ({ ...previous, email: deviceOwnerEmail, password: '' })); setPasswordFieldActive(false); setShowPassword(false); setIsRegistering(false); setMessage(''); setWarning(''); setError(''); }} className="text-sm font-bold text-emerald-700 hover:underline">
+            <button type="button" onClick={() => { setForm((previous) => ({ ...previous, email: deviceOwnerEmail, password: '' })); setPasswordFieldActive(false); setShowPassword(false); setIsRegistering(false); setMessage(''); setWarning(''); setError(''); }} className="text-sm font-bold text-blue-700 hover:underline">
               {t('auth.existingOfficer')}
             </button>
           ) : (
             <div className="flex flex-wrap justify-center gap-4">
               {role === OFFICER_ROLE && (
-                <button type="button" onClick={() => { setForm((previous) => ({ ...previous, email: '', password: '', role: SO_ROLE, rsmId: '', asmId: '' })); setPasswordFieldActive(false); setShowPassword(false); setIsRegistering(true); setMessage(''); setWarning(''); setError(''); }} className="text-sm font-bold text-emerald-700 hover:underline">
+                <button type="button" onClick={() => { setForm((previous) => ({ ...previous, email: '', password: '', role: SO_ROLE, rsmId: '', asmId: '' })); setPasswordFieldActive(false); setShowPassword(false); setIsRegistering(true); setMessage(''); setWarning(''); setError(''); }} className="text-sm font-bold text-blue-700 hover:underline">
                   {t('auth.newOfficer')}
                 </button>
               )}

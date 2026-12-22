@@ -191,7 +191,7 @@ function AppContent() {
         : initialBranding.favicon,
       manifest: resolveManifestHref(company),
       iconVersion: company?.iconVersion,
-      themeColor: company?.themeColor || '#065f46'
+      themeColor: company?.themeColor || '#f8fafc'
     });
   }, [currentUser, tenantBranding, tenantBrandingLoading, tenantBrandingResolved]);
 
@@ -414,7 +414,7 @@ function AppContent() {
               </p>
               {authError && <p role="alert" className="mt-2 text-sm text-rose-700">{authError}</p>}
               {!authLoading && (
-                <button type="button" onClick={retrySessionInitialization} className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+                <button type="button" onClick={retrySessionInitialization} className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">
                   আবার চেষ্টা করুন
                 </button>
               )}

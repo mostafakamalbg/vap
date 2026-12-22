@@ -407,7 +407,7 @@ export default function DistributorForms({
       </header>
 
       {error && <p role="alert" className="no-print rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="no-print rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="no-print rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(320px,0.8fr)_minmax(0,1.2fr)]">
         <form onSubmit={handleSave} className="no-print space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -480,7 +480,7 @@ export default function DistributorForms({
               </>
             )}
           </div>
-          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 font-black text-white hover:bg-emerald-800"><Save className="h-4 w-4" /> {form.id ? 'ফরম আপডেট করুন' : 'ফরম সংরক্ষণ করুন'}</button>
+          <button type="submit" className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 font-black text-white hover:bg-blue-800"><Save className="h-4 w-4" /> {form.id ? 'ফরম আপডেট করুন' : 'ফরম সংরক্ষণ করুন'}</button>
         </form>
 
         <section className="space-y-3">

@@ -33,13 +33,13 @@ export default function PwaInstallTrigger({ variant, company }) {
           onClick={() => requestInstall(variant)}
           aria-label="অ্যাপ ইনস্টল করুন"
           title="অ্যাপ ইনস্টল করুন"
-          className="inline-flex items-center gap-1.5 rounded-full border border-emerald-700 bg-emerald-800 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-emerald-700 sm:px-3 sm:text-xs"
+          className="inline-flex items-center gap-1.5 rounded-full border border-blue-700 bg-blue-800 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-blue-700 sm:px-3 sm:text-xs"
         >
           <Download aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
           <span className="hidden sm:inline">অ্যাপ ইনস্টল করুন</span>
         </button>
         {showInstructions && (
-          <div role="status" className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-xl border border-emerald-100 bg-white p-3 text-xs text-slate-700 shadow-xl">
+          <div role="status" className="absolute right-0 top-full z-[60] mt-2 w-72 rounded-xl border border-blue-100 bg-white p-3 text-xs text-slate-700 shadow-xl">
             <div className="flex items-start gap-2">
               <p className="flex-1 leading-5">{promptError || getInstallInstructions()}</p>
               <button type="button" onClick={dismissInstructions} aria-label="নির্দেশনা বন্ধ করুন" className="rounded p-1 text-slate-500 hover:bg-slate-100">
@@ -53,9 +53,9 @@ export default function PwaInstallTrigger({ variant, company }) {
   }
 
   return (
-    <section className="mt-5 rounded-xl border border-emerald-100 bg-emerald-50/70 p-4">
+    <section className="mt-5 rounded-xl border border-blue-100 bg-blue-50/70 p-4">
       <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-700 shadow-sm">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-blue-700 shadow-sm">
           <Smartphone aria-hidden="true" className="h-5 w-5" />
         </span>
         <div className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ export default function PwaInstallTrigger({ variant, company }) {
         <button
           type="button"
           onClick={() => requestInstall(variant)}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-800"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white transition hover:bg-blue-800"
         >
           <Download aria-hidden="true" className="h-3.5 w-3.5" />
           অ্যাপ ইনস্টল করুন

@@ -135,30 +135,30 @@ export default function Navbar({ activeTab, setActiveTab }) {
   return (
     <header className="sticky top-0 z-50 bg-white border-b border-slate-200 shadow-sm no-print">
       {/* Top Banner with Company Info & Contact */}
-      <div className="bg-emerald-900 text-emerald-100 text-xs sm:text-sm py-1.5 px-4">
+      <div className="bg-blue-900 text-blue-100 text-xs sm:text-sm py-1.5 px-4">
         <div className="container mx-auto flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center space-x-4">
             <span className="flex items-center gap-1.5">
-              <MapPin className="w-3.5 h-3.5 text-emerald-300" />
+              <MapPin className="w-3.5 h-3.5 text-blue-300" />
               <span>হেড অফিস: {company.address}</span>
             </span>
           </div>
 
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
             {isLogisticOfficerRole(currentUser?.role) && (
-              <span className="rounded-full border border-emerald-300/50 bg-emerald-800 px-3 py-1 font-bold text-white">
+              <span className="rounded-full border border-blue-300/50 bg-blue-800 px-3 py-1 font-bold text-white">
                 সক্রিয় ডিপো: {logisticDepotName}
               </span>
             )}
             <PwaInstallTrigger variant="header" company={company} />
             <a
               href={`tel:${company.hotline}`}
-              className="flex items-center gap-1.5 bg-emerald-700 hover:bg-emerald-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"
+              className="flex items-center gap-1.5 bg-blue-700 hover:bg-blue-600 px-2.5 py-0.5 rounded-full text-white font-medium transition"
             >
               <Phone className="w-3.5 h-3.5" />
               <span>হটলাইন: {company.hotline}</span>
             </a>
-            <span className="text-[10px] text-emerald-200">{t('brand.slogan')}</span>
+            <span className="text-[10px] text-blue-200">{t('brand.slogan')}</span>
             {currentUser && (
               <label className="flex items-center gap-1">
                 <span className="sr-only">{t('settings.theme')}</span>
@@ -166,7 +166,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   aria-label={t('settings.theme')}
                   value={theme}
                   onChange={(event) => setTheme(event.target.value)}
-                  className="max-w-28 rounded-md border border-emerald-700 bg-emerald-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
+                  className="max-w-28 rounded-md border border-blue-700 bg-blue-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
                 >
                   {UI_THEMES.map(({ value }) => (
                     <option key={value} value={value}>{t(`settings.${value}`)}</option>
@@ -180,7 +180,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
                 aria-label={t('settings.language')}
                 value={language}
                 onChange={(event) => setLanguage(event.target.value)}
-                className="rounded-md border border-emerald-700 bg-emerald-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
+                className="rounded-md border border-blue-700 bg-blue-800 px-1.5 py-1 text-[10px] text-white sm:text-xs"
               >
                 <option value="bn">বাংলা</option>
                 <option value="en">English</option>
@@ -193,16 +193,16 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   onClick={() => setBackupMenuOpen((open) => !open)}
                   aria-expanded={backupMenuOpen}
                   title={t('nav.backupFormat')}
-                  className="flex items-center gap-1 rounded px-2 py-0.5 text-emerald-200 transition hover:bg-emerald-800 hover:text-white"
+                  className="flex items-center gap-1 rounded px-2 py-0.5 text-blue-200 transition hover:bg-blue-800 hover:text-white"
                 >
                   <Download className="h-3 w-3" /><span>{t('nav.backup')}</span>
                 </button>
                 {backupMenuOpen && (
                   <div className="absolute right-0 top-full z-50 mt-2 w-52 rounded-xl border border-slate-200 bg-white p-2 text-slate-700 shadow-xl">
                     <p className="px-2 py-1 text-[10px] font-bold text-slate-600">{t('nav.downloadFormat')}</p>
-                    <button onClick={() => { exportBackup('excel'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Excel (.xls)</button>
-                    <button onClick={() => { exportBackup('google-docs'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Google Docs (.html)</button>
-                    <button onClick={() => { exportBackup('word'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-emerald-50">Microsoft Word (.doc)</button>
+                    <button onClick={() => { exportBackup('excel'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-blue-50">Excel (.xls)</button>
+                    <button onClick={() => { exportBackup('google-docs'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-blue-50">Google Docs (.html)</button>
+                    <button onClick={() => { exportBackup('word'); setBackupMenuOpen(false); }} className="w-full rounded-lg px-2 py-2 text-left text-xs hover:bg-blue-50">Microsoft Word (.doc)</button>
                   </div>
                 )}
               </div>
@@ -238,7 +238,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
               alt=""
               className="brand-logo-image h-6 w-8 sm:h-7 sm:w-9 shrink-0 object-contain"
             />}
-            <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] text-emerald-800 leading-tight">
+            <span className="whitespace-nowrap text-[10px] min-[360px]:text-[11px] text-blue-800 leading-tight">
               {company.secondaryName}
               {company.isDefaultCompany && <span className="hidden sm:inline"> • নিশিন্দারা, বগুড়া</span>}
             </span>
@@ -251,7 +251,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
               <button
                 onClick={() => handleNavClick('admin-login')}
                 aria-label={t('nav.login')}
-                className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2 py-2 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100 sm:px-3"
+                className="flex shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2 py-2 text-[11px] font-bold text-blue-800 hover:bg-blue-100 sm:px-3"
               >
                 <LogIn className="h-4 w-4" /><span>{t('nav.login')}</span>
               </button>
@@ -271,7 +271,7 @@ export default function Navbar({ activeTab, setActiveTab }) {
             <button
             onClick={() => handleNavClick('new-invoice')}
             aria-label={t('nav.newInvoice')}
-              className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-50 px-2.5 py-2 text-[11px] font-medium text-emerald-700 transition hover:bg-emerald-100 sm:px-3 sm:text-xs"
+              className="flex shrink-0 items-center gap-1 rounded-lg bg-blue-50 px-2.5 py-2 text-[11px] font-medium text-blue-700 transition hover:bg-blue-100 sm:px-3 sm:text-xs"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span className="hidden min-[360px]:inline">{t('nav.invoice')}</span>
@@ -304,11 +304,11 @@ export default function Navbar({ activeTab, setActiveTab }) {
                   onClick={() => handleNavClick(item.id)}
                   className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left text-sm font-medium transition ${
                     isActive
-                      ? 'bg-emerald-50 text-emerald-800 border-l-4 border-emerald-600 font-semibold'
+                      ? 'bg-blue-50 text-blue-800 border-l-4 border-blue-600 font-semibold'
                       : 'text-slate-700 hover:bg-slate-50'
                   }`}
                 >
-                  <Icon className="w-4 h-4 text-emerald-600" />
+                  <Icon className="w-4 h-4 text-blue-600" />
                   <span>{item.label}</span>
                 </button>
               );
@@ -316,9 +316,9 @@ export default function Navbar({ activeTab, setActiveTab }) {
           </div>
           {!currentUser && (
             <div className="mt-2 grid grid-cols-1 gap-1 border-t border-slate-100 pt-2 sm:grid-cols-2">
-              <button onClick={() => handleNavClick('admin-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><LogIn className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.adminLogin')}</button>
-              <button onClick={() => handleNavClick('officer-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><UserCheck className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerLogin')}</button>
-              <button onClick={() => handleNavClick('officer-register')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-emerald-600" />{t('nav.officerRegister')}</button>
+              <button onClick={() => handleNavClick('admin-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><LogIn className="mr-3 inline h-4 w-4 text-blue-600" />{t('nav.adminLogin')}</button>
+              <button onClick={() => handleNavClick('officer-login')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><UserCheck className="mr-3 inline h-4 w-4 text-blue-600" />{t('nav.officerLogin')}</button>
+              <button onClick={() => handleNavClick('officer-register')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-blue-600" />{t('nav.officerRegister')}</button>
               <button onClick={() => handleNavClick('dealer-access')} className="w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"><Users className="mr-3 inline h-4 w-4 text-slate-600" />ডিলার লগইন / নিবন্ধন</button>
             </div>
           )}
@@ -326,9 +326,9 @@ export default function Navbar({ activeTab, setActiveTab }) {
             <div className="mt-2 border-t border-slate-100 pt-2">
               <p className="px-2 py-1 text-[10px] font-bold text-slate-600">{t('nav.backupFormat')}</p>
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-3">
-                <button onClick={() => { exportBackup('excel'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-800 hover:bg-emerald-50"><Download className="h-4 w-4" />Excel (.xls)</button>
-                <button onClick={() => { exportBackup('google-docs'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-800 hover:bg-emerald-50"><Download className="h-4 w-4" />Google Docs</button>
-                <button onClick={() => { exportBackup('word'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-emerald-800 hover:bg-emerald-50"><Download className="h-4 w-4" />Microsoft Word</button>
+                <button onClick={() => { exportBackup('excel'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-blue-800 hover:bg-blue-50"><Download className="h-4 w-4" />Excel (.xls)</button>
+                <button onClick={() => { exportBackup('google-docs'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-blue-800 hover:bg-blue-50"><Download className="h-4 w-4" />Google Docs</button>
+                <button onClick={() => { exportBackup('word'); setMobileMenuOpen(false); }} className="flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-blue-800 hover:bg-blue-50"><Download className="h-4 w-4" />Microsoft Word</button>
               </div>
             </div>
           )}

@@ -52,7 +52,7 @@ export default function LivePresenceBoard() {
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
       <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
         <div className="flex items-center gap-2">
-          <Activity className="h-5 w-5 text-emerald-700" />
+          <Activity className="h-5 w-5 text-blue-700" />
           <div>
             <h2 className="font-black text-slate-900">ব্যবহারকারী অনলাইন ও অ্যাক্টিভ সময়</h2>
             <p className="text-xs text-slate-500">বর্তমান অবস্থা ও মোট অ্যাক্টিভ সময় • {toBn(users.length)} জন</p>
@@ -71,7 +71,7 @@ export default function LivePresenceBoard() {
               </p>
             </div>
             <div className="text-right">
-              <p className={`text-xs font-bold ${user.status === 'online' ? 'text-emerald-700' : 'text-amber-700'}`}>
+              <p className={`text-xs font-bold ${user.status === 'online' ? 'text-blue-700' : 'text-amber-700'}`}>
                 {user.status === 'online' ? 'অনলাইন' : 'অফলাইন'}
               </p>
               {user.status === 'offline' && (

@@ -93,7 +93,7 @@ export default function ProductCatalog({
     <div className="py-8 px-4 max-w-7xl mx-auto space-y-8">
       {/* Header */}
       <div className="text-center max-w-2xl mx-auto space-y-2">
-        <span className="text-emerald-700 font-bold text-xs uppercase tracking-wider">
+        <span className="text-blue-700 font-bold text-xs uppercase tracking-wider">
           {company.isDefaultCompany ? t('catalog.tagline') : company.name}
         </span>
         <h1 className="text-3xl font-black text-slate-800">
@@ -113,7 +113,7 @@ export default function ProductCatalog({
             placeholder={t('catalog.search')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -124,7 +124,7 @@ export default function ProductCatalog({
               onClick={() => setSelectedCategory(cat.value)}
               className={`px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap transition ${
                 selectedCategory === cat.value
-                  ? 'bg-emerald-700 text-white shadow'
+                  ? 'bg-blue-700 text-white shadow'
                   : 'border border-slate-300 bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -143,14 +143,14 @@ export default function ProductCatalog({
           >
             <div>
               <div className="flex justify-between items-start gap-2 mb-2">
-                <span className="bg-emerald-50 text-emerald-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                <span className="bg-blue-50 text-blue-900 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-blue-200">
                   {categories.find((category) => belongsToCategory(prod.category, category))?.label || prod.category}
                 </span>
                 <span className="text-slate-400 font-mono text-xs">#{idx + 1}</span>
               </div>
 
               <h3 className="text-lg font-bold text-slate-800">{prod.name}</h3>
-              <p className="text-xs font-semibold text-emerald-700 mt-0.5">{prod.generic}</p>
+              <p className="text-xs font-semibold text-blue-700 mt-0.5">{prod.generic}</p>
               <p className="text-xs text-slate-500 mt-2 line-clamp-3 leading-relaxed">
                 {prod.description}
               </p>
@@ -175,7 +175,7 @@ export default function ProductCatalog({
             <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
               <button
                 onClick={() => setActiveModalProduct(prod)}
-                className="text-xs font-bold text-emerald-700 hover:text-emerald-800 hover:underline"
+                className="text-xs font-bold text-blue-700 hover:text-blue-800 hover:underline"
               >
               {t('catalog.detailsButton')}
               </button>
@@ -183,7 +183,7 @@ export default function ProductCatalog({
               {onSelectProductForInvoice && (
                 <button
                   onClick={() => onSelectProductForInvoice(prod.id)}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow"
+                  className="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 shadow"
                 >
                   <FileText className="w-3.5 h-3.5" />
                   <span>{localizedActionLabel}</span>
@@ -195,7 +195,7 @@ export default function ProductCatalog({
       </div>
 
       {selectedCategory === 'education' && (
-        <section className="space-y-3 rounded-xl border border-emerald-100 bg-white p-5 shadow-sm">
+        <section className="space-y-3 rounded-xl border border-blue-100 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-black text-slate-900">পণ্য ব্যবহারের আগে গুরুত্বপূর্ণ তথ্য</h2>
           <p className="text-sm leading-6 text-slate-600">পণ্য নির্বাচন ও ব্যবহারের আগে প্যাকেটের লেবেল, অনুমোদিত ফসল, মাত্রা, সতর্কতা এবং অপেক্ষাকাল ভালোভাবে পড়ুন। ফসল বা রোগ শনাক্তকরণে নিশ্চিত না হলে কৃষি কর্মকর্তা বা অনুমোদিত বিশেষজ্ঞের পরামর্শ নিন।</p>
         </section>
@@ -205,7 +205,7 @@ export default function ProductCatalog({
           <p className="text-slate-500 font-medium text-sm">{t('catalog.notFound')}</p>
           <button
             onClick={() => { setSearchTerm(''); setSelectedCategory('ALL'); }}
-            className="text-xs font-bold text-emerald-700 hover:underline"
+            className="text-xs font-bold text-blue-700 hover:underline"
           >
             {t('catalog.reset')}
           </button>
@@ -218,7 +218,7 @@ export default function ProductCatalog({
           <div className="bg-white rounded-xl shadow-2xl max-w-lg w-full p-6 space-y-4">
             <div className="flex justify-between items-start border-b border-slate-200 pb-3">
               <div>
-                <span className="text-[11px] font-bold text-emerald-700 uppercase">{activeModalProduct.category}</span>
+                <span className="text-[11px] font-bold text-blue-700 uppercase">{activeModalProduct.category}</span>
                 <h3 className="text-xl font-black text-slate-900">{activeModalProduct.name}</h3>
                 <p className="text-xs text-slate-700 font-medium">{activeModalProduct.generic}</p>
               </div>
@@ -264,7 +264,7 @@ export default function ProductCatalog({
                 </div>
               </div>
 
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-lg text-emerald-800">
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-blue-800">
                 <p className="font-bold mb-0.5">{t('catalog.dealerBenefit')}</p>
                 <p>{t('catalog.dealerBenefitDetails')}</p>
               </div>
@@ -284,7 +284,7 @@ export default function ProductCatalog({
                     setActiveModalProduct(null);
                     onSelectProductForInvoice(id);
                   }}
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded-lg text-xs font-bold shadow"
+                  className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded-lg text-xs font-bold shadow"
                 >
                   {t('catalog.createMemo')}
                 </button>

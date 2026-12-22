@@ -89,8 +89,8 @@ export default function StockInApprovalDetails({ request }) {
             <h3 className="mb-1 text-xs font-black text-rose-800">আগের তথ্য</h3>
             <p className="break-words text-sm text-slate-800">{getStockInEntrySummary(change.oldEntry, 'আগে চালানে ছিল না')}</p>
           </div>
-          <div className="min-w-0 rounded-md bg-emerald-50 p-3">
-            <h3 className="mb-1 text-xs font-black text-emerald-800">অনুমোদনের পর</h3>
+          <div className="min-w-0 rounded-md bg-blue-50 p-3">
+            <h3 className="mb-1 text-xs font-black text-blue-800">অনুমোদনের পর</h3>
             <p className="break-words text-sm text-slate-800">{getStockInEntrySummary(change.newEntry, 'চালান থেকে সরানো হবে')}</p>
           </div>
         </div>

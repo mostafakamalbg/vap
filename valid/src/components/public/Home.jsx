@@ -142,12 +142,12 @@ export default function Home({ onNavigate }) {
   return (
     <div className="space-y-16 pb-16">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-800 to-green-900 text-white py-10 sm:py-20 px-3 sm:px-6 lg:px-8">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-900 via-blue-800 to-blue-900 text-white py-10 sm:py-20 px-3 sm:px-6 lg:px-8">
         <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
         
         <div className="max-w-7xl mx-auto relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-7 sm:gap-12 items-center">
           <div className="lg:col-span-7 space-y-4 sm:space-y-6">
-            <div className="relative left-1/2 h-64 w-screen max-w-none -translate-x-1/2 overflow-hidden border-y border-white/30 bg-emerald-950 shadow-2xl sm:left-auto sm:h-96 sm:w-full sm:translate-x-0 sm:rounded-2xl sm:border">
+            <div className="relative left-1/2 h-64 w-screen max-w-none -translate-x-1/2 overflow-hidden border-y border-white/30 bg-blue-950 shadow-2xl sm:left-auto sm:h-96 sm:w-full sm:translate-x-0 sm:rounded-2xl sm:border">
               {heroSlides.map((slide, index) => (
                 <div
                   key={slide.image}
@@ -155,10 +155,10 @@ export default function Home({ onNavigate }) {
                   aria-hidden={activeSlide !== index}
                 >
                   <img src={slide.image} alt={slide.alt} loading={index === activeSlide ? 'eager' : 'lazy'} decoding="async" className="h-full w-full object-cover object-center" />
-                  <div className="absolute inset-0 bg-gradient-to-r from-[#0b3b2e]/90 via-[#0b3b2e]/65 to-[#0b3b2e]/30" />
+                  <div className="absolute inset-0 bg-gradient-to-r from-[#020617]/90 via-[#020617]/65 to-[#020617]/30" />
                   <div className="absolute bottom-8 left-4 right-3 text-white sm:bottom-9 sm:left-6">
                     <p className="text-sm font-black sm:text-lg">{slide.title}</p>
-                    <p className="mt-1 text-[10px] text-emerald-50 sm:text-xs">{slide.detail}</p>
+                    <p className="mt-1 text-[10px] text-blue-50 sm:text-xs">{slide.detail}</p>
                   </div>
                 </div>
               ))}
@@ -166,7 +166,7 @@ export default function Home({ onNavigate }) {
                 type="button"
                 aria-label="আগের স্লাইড"
                 onClick={() => setActiveSlide((current) => (current - 1 + heroSlides.length) % heroSlides.length)}
-                className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-emerald-950/60 text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-4 sm:h-11 sm:w-11"
+                className="absolute left-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-blue-950/60 text-white shadow-lg transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:left-4 sm:h-11 sm:w-11"
               >
                 <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
               </button>
@@ -174,7 +174,7 @@ export default function Home({ onNavigate }) {
                 type="button"
                 aria-label="পরের স্লাইড"
                 onClick={() => setActiveSlide((current) => (current + 1) % heroSlides.length)}
-                className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-emerald-950/60 text-white shadow-lg transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:h-11 sm:w-11"
+                className="absolute right-3 top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full border border-white/60 bg-blue-950/60 text-white shadow-lg transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:right-4 sm:h-11 sm:w-11"
               >
                 <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
               </button>
@@ -192,7 +192,7 @@ export default function Home({ onNavigate }) {
               </div>
             </div>
 
-            <div className="inline-flex items-center gap-2 bg-emerald-800/80 border border-emerald-600/50 px-3.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200">
+            <div className="inline-flex items-center gap-2 bg-blue-800/80 border border-blue-600/50 px-3.5 py-1.5 rounded-full text-xs font-semibold text-blue-200">
               <Sparkles className="w-3.5 h-3.5 text-amber-400" />
               <span>কৃষকের সমৃদ্ধি ও নিরাপদ ফসল সুরক্ষায় নির্ভরযোগ্য নাম</span>
             </div>
@@ -202,13 +202,13 @@ export default function Home({ onNavigate }) {
                 <img src="/logos/valid-logo.png" alt="" className="brand-logo-image" />
                 <span>{t('brand.first')}</span>
               </span>
-              <span className="home-company-line text-emerald-300">
+              <span className="home-company-line text-blue-300">
                 <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image" />
                 <span>{t('brand.second')}</span>
               </span>
             </h1>
 
-            <p className="text-base sm:text-lg text-emerald-100/90 leading-relaxed max-w-2xl">
+            <p className="text-base sm:text-lg text-blue-100/90 leading-relaxed max-w-2xl">
               উন্নত মানের কীটনাশক, ছত্রাকনাশক, সার ও ফলনবর্ধক বায়ো-স্টিমুল্যান্ট সরবরাহকারী।
               নিশিন্দারা, বগুড়া কেন্দ্র হতে সমগ্র দেশের ডিলার ও কৃষকদের সেবায় আমরা নিবেদিত।
             </p>
@@ -217,15 +217,15 @@ export default function Home({ onNavigate }) {
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <button
                 onClick={() => onNavigate('new-invoice')}
-                className="flex items-center gap-2 bg-white text-emerald-900 hover:bg-emerald-50 px-6 py-3 rounded-xl font-black text-sm shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5"
+                className="flex items-center gap-2 bg-white text-blue-900 hover:bg-blue-50 px-6 py-3 rounded-xl font-black text-sm shadow-xl hover:shadow-2xl transition transform hover:-translate-y-0.5"
               >
-                <FileText className="w-4 h-4 text-emerald-700" />
+                <FileText className="w-4 h-4 text-blue-700" />
                 <span>বিক্রয় ইনভয়েস তৈরি করুন</span>
               </button>
 
               <button
                 onClick={() => onNavigate('website-products')}
-                className="flex items-center gap-2 bg-emerald-700/80 hover:bg-emerald-700 border border-emerald-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition"
+                className="flex items-center gap-2 bg-blue-700/80 hover:bg-blue-700 border border-blue-500 text-white px-6 py-3 rounded-xl font-bold text-sm transition"
               >
                 <Package className="w-4 h-4" />
                 <span>অনুমোদিত {products.length}টি পণ্য ক্যাটালগ</span>
@@ -241,18 +241,18 @@ export default function Home({ onNavigate }) {
             </div>
 
             {/* Quick Highlights */}
-            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-emerald-700/50 text-xs">
+            <div className="grid grid-cols-3 gap-4 pt-6 border-t border-blue-700/50 text-xs">
               <div>
                 <p className="font-extrabold text-white text-lg sm:text-xl">{products.length}+</p>
-                <p className="text-emerald-200">রেজিস্টার্ড পণ্য সম্ভার</p>
+                <p className="text-blue-200">রেজিস্টার্ড পণ্য সম্ভার</p>
               </div>
               <div>
                 <p className="font-extrabold text-white text-lg sm:text-xl">১০০%</p>
-                <p className="text-emerald-200">মান নিয়ন্ত্রিত উৎপাদন</p>
+                <p className="text-blue-200">মান নিয়ন্ত্রিত উৎপাদন</p>
               </div>
               <div>
                 <p className="font-extrabold text-white text-lg sm:text-xl">২৪/৭</p>
-                <p className="text-emerald-200">বগুড়া ডিস্ট্রিবিউশন ডিপো</p>
+                <p className="text-blue-200">বগুড়া ডিস্ট্রিবিউশন ডিপো</p>
               </div>
             </div>
           </div>
@@ -261,36 +261,36 @@ export default function Home({ onNavigate }) {
           <div className="lg:col-span-5">
             <div className="bg-white/10 backdrop-blur-md border border-white/20 p-6 sm:p-8 rounded-2xl shadow-2xl text-white space-y-5">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center">
-                  <Leaf className="w-6 h-6 text-emerald-300" />
+                <div className="w-12 h-12 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center">
+                  <Leaf className="w-6 h-6 text-blue-300" />
                 </div>
                 <div>
                   <h3 className="font-bold text-lg leading-tight">ডিস্ট্রিবিউশন ও প্রধান কার্যালয়</h3>
-                  <p className="text-xs text-emerald-200">{HEAD_OFFICE_ADDRESS}</p>
+                  <p className="text-xs text-blue-200">{HEAD_OFFICE_ADDRESS}</p>
                 </div>
               </div>
 
               <div className="space-y-3 text-xs">
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">কীটনাশক গ্রুপ:</strong> মহাথ্রিন ১০ ইসি, মেট্রোফস ৪৮ ইসি, রেনজিট ৫৫ ইসি, মহাপ্রিড ২০এস এল, রিবোটিন ১.৮ ইসি ইত্যাদি।
                   </span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">ছত্রাকনাশক গ্রুপ:</strong> রিফাজিম ৫০ ডব্লিউপি, নেটজেব ৮০ ডব্লিউপি, রেন্টাজল ২৫০ ইসি, স্টার টপ ৩২.৫ ইসি।
                   </span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">সার ও অনুখাদ্য:</strong> ফরমেট জিংক ৩৬%, ভলিয়াম বোরন ১৭%, মহাকা জিংক, মহা ম্যাগ, জামপা পটাশ।
                   </span>
                 </div>
                 <div className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
                   <span>
                     <strong className="text-white">ফলন বর্ধক পিজিআর:</strong> নিউ সুপার ফলন প্লাস, এম-রুট ও মহা বাড়ন্ত ট্যাবলেট।
                   </span>
@@ -300,7 +300,7 @@ export default function Home({ onNavigate }) {
               <div className="pt-2">
                 <button
                   onClick={() => onNavigate('inventory')}
-                  className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-xs transition text-center shadow"
+                  className="w-full py-2.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-xs transition text-center shadow"
                 >
                   ডিপো স্টক ও ইনভেন্টরি দেখুন →
                 </button>
@@ -314,7 +314,7 @@ export default function Home({ onNavigate }) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="bg-white p-6 rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition">
-            <div className="w-12 h-12 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center mb-4">
+            <div className="w-12 h-12 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center mb-4">
               <ShieldCheck className="w-6 h-6" />
             </div>
             <h3 className="font-bold text-slate-800 text-base mb-1">গুণগত মানের নিশ্চয়তা</h3>
@@ -359,7 +359,7 @@ export default function Home({ onNavigate }) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-200 pb-4">
           <div>
-            <span className="text-emerald-700 font-bold text-xs uppercase tracking-wider">
+            <span className="text-blue-700 font-bold text-xs uppercase tracking-wider">
               ভ্যালিড ও মহানন্দা এগ্রো
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">
@@ -368,7 +368,7 @@ export default function Home({ onNavigate }) {
           </div>
           <button
             onClick={() => onNavigate('website-products')}
-            className="flex items-center gap-1.5 text-emerald-700 hover:text-emerald-800 font-bold text-sm"
+            className="flex items-center gap-1.5 text-blue-700 hover:text-blue-800 font-bold text-sm"
           >
             <span>সকল {products.length}টি পণ্য দেখুন</span>
             <ArrowRight className="w-4 h-4" />
@@ -383,7 +383,7 @@ export default function Home({ onNavigate }) {
             >
               <div>
                 <div className="flex justify-between items-start gap-2 mb-2">
-                  <span className="bg-emerald-50 text-emerald-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-emerald-200">
+                  <span className="bg-blue-50 text-blue-800 text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-blue-200">
                     {prod.category}
                   </span>
                   <span className="text-[11px] text-slate-700 font-mono">
@@ -391,10 +391,10 @@ export default function Home({ onNavigate }) {
                   </span>
                 </div>
 
-                <h3 className="text-lg font-bold text-slate-800 group-hover:text-emerald-700 transition">
+                <h3 className="text-lg font-bold text-slate-800 group-hover:text-blue-700 transition">
                   {prod.name}
                 </h3>
-                <p className="text-xs font-medium text-emerald-800 mt-0.5">{prod.generic}</p>
+                <p className="text-xs font-medium text-blue-800 mt-0.5">{prod.generic}</p>
                 <p className="text-xs text-slate-500 mt-2 line-clamp-2 leading-relaxed">
                   {prod.description}
                 </p>
@@ -421,7 +421,7 @@ export default function Home({ onNavigate }) {
                 </div>
                 <button
                   onClick={() => onNavigate('website-products')}
-                  className="bg-emerald-50 group-hover:bg-emerald-700 group-hover:text-white text-emerald-800 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1"
+                  className="bg-blue-50 group-hover:bg-blue-700 group-hover:text-white text-blue-800 px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1"
                 >
                   <span>পণ্য দেখুন</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -435,10 +435,10 @@ export default function Home({ onNavigate }) {
       <section className="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-3 border-b border-slate-200 pb-4">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">পণ্য বিভাগ</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-blue-700">পণ্য বিভাগ</span>
             <h2 className="mt-1 text-2xl font-black text-slate-900">জনপ্রিয় ক্যাটাগরি</h2>
           </div>
-          <button type="button" onClick={() => onNavigate('website-products')} className="text-sm font-bold text-emerald-700 hover:text-emerald-900">
+          <button type="button" onClick={() => onNavigate('website-products')} className="text-sm font-bold text-blue-700 hover:text-blue-900">
             আরও ক্যাটাগরি দেখুন &gt;
           </button>
         </div>
@@ -458,7 +458,7 @@ export default function Home({ onNavigate }) {
           ].map(([category, label, image]) => (
             <button key={category} type="button" onClick={() => onNavigate('website-products', category)} className="group relative h-36 overflow-hidden rounded-xl border border-slate-200 bg-slate-900 text-left shadow-sm">
               <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover opacity-80 transition duration-300 group-hover:scale-105 group-hover:opacity-95" />
-              <span className="absolute inset-0 bg-gradient-to-t from-[#0b3b2e]/90 via-[#0b3b2e]/45 to-[#0b3b2e]/15" />
+              <span className="absolute inset-0 bg-gradient-to-t from-[#020617]/90 via-[#020617]/45 to-[#020617]/15" />
               <span className="absolute bottom-3 left-3 right-2 text-sm font-black text-white">{label}</span>
             </button>
           ))}
@@ -467,7 +467,7 @@ export default function Home({ onNavigate }) {
 
       <section className="mx-auto max-w-7xl space-y-5 px-4 sm:px-6 lg:px-8">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">সংগঠন ও মাঠপর্যায়</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-blue-700">সংগঠন ও মাঠপর্যায়</span>
           <h2 className="mt-1 text-2xl font-black text-slate-900">লাইভ কার্যক্রম বোর্ড</h2>
         </div>
         {dashboardError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-800">{dashboardError}</p>}
@@ -478,9 +478,9 @@ export default function Home({ onNavigate }) {
             ['ডিলার', publicDashboard?.organization?.dealers],
             ['লজিস্টিক অফিস / অফিসার', publicDashboard?.organization?.logisticOfficers]
           ].map(([label, count]) => (
-            <div key={label} className="rounded-xl border border-emerald-100 bg-white p-4 shadow-sm">
+            <div key={label} className="rounded-xl border border-blue-100 bg-white p-4 shadow-sm">
               <p className="text-xs font-semibold text-slate-500">{label}</p>
-              <p className="mt-1 text-2xl font-black text-emerald-800">{toBn(Number.isFinite(Number(count)) ? Number(count) : 0)}</p>
+              <p className="mt-1 text-2xl font-black text-blue-800">{toBn(Number.isFinite(Number(count)) ? Number(count) : 0)}</p>
             </div>
           ))}
         </div>
@@ -502,7 +502,7 @@ export default function Home({ onNavigate }) {
               {(publicDashboard?.engagement?.districts || []).map((district) => (
                 <div key={district.district} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-3 py-2 text-sm">
                   <span className="font-semibold text-slate-700">{district.district}</span>
-                  <span className="text-xs text-emerald-800">{toBn(district.count)} জন{district.farmers?.length ? ` • ${district.farmers.join(', ')}` : ''}</span>
+                  <span className="text-xs text-blue-800">{toBn(district.count)} জন{district.farmers?.length ? ` • ${district.farmers.join(', ')}` : ''}</span>
                 </div>
               ))}
               {(!publicDashboard?.engagement?.districts || publicDashboard.engagement.districts.length === 0) && (
@@ -517,7 +517,7 @@ export default function Home({ onNavigate }) {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="bg-gradient-to-r from-slate-900 to-slate-800 rounded-2xl text-white p-8 sm:p-12 shadow-xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
           <div className="space-y-4">
-            <span className="text-emerald-400 text-xs font-bold uppercase tracking-wider">
+            <span className="text-blue-400 text-xs font-bold uppercase tracking-wider">
               নিশিন্দারা, বগুড়া কেন্দ্র
             </span>
             <h2 className="text-2xl sm:text-3xl font-black">
@@ -529,33 +529,33 @@ export default function Home({ onNavigate }) {
             </p>
             <div className="space-y-2 text-xs text-slate-300 pt-2">
               <div className="flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-emerald-400" />
+                <MapPin className="w-4 h-4 text-blue-400" />
                 <span>হেড অফিস: {HEAD_OFFICE_ADDRESS}</span>
               </div>
               <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-emerald-400" />
+                <Phone className="w-4 h-4 text-blue-400" />
                 <span>হটলাইন: {toBn(HOTLINE_NUMBER)} • {HOTLINE_ADDRESS}</span>
               </div>
             </div>
           </div>
 
           <div className="bg-white/10 p-6 rounded-xl border border-white/10 space-y-4">
-            <h3 className="font-bold text-base text-emerald-300">ডিলারশিপ ও ব্যবসায়িক সুবিধা</h3>
+            <h3 className="font-bold text-base text-blue-300">ডিলারশিপ ও ব্যবসায়িক সুবিধা</h3>
             <ul className="text-xs text-slate-200 space-y-2">
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>সহজ শর্তে অনুমোদিত ডিলারশিপ প্রদান</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>অনলাইন ইনভয়েস, চালান ও বাকি-বকেয়ার স্বচ্ছ হিসাব</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>ভাঙা বা নষ্ট ডেমেজ মালের সহজ ও দ্রুত সমন্বয় নীতি</span>
               </li>
               <li className="flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-blue-400 shrink-0" />
                 <span>দক্ষ ফিল্ড অফিসার ও এগ্রোনোমিস্টদের নিয়মিত মাঠ পরামর্শ</span>
               </li>
             </ul>
@@ -563,7 +563,7 @@ export default function Home({ onNavigate }) {
             <div className="pt-2">
               <a
                 href={`tel:${HOTLINE_NUMBER}`}
-                className="inline-flex items-center justify-center w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-2.5 rounded-lg text-xs transition"
+                className="inline-flex items-center justify-center w-full bg-blue-700 hover:bg-blue-800 text-white font-bold py-2.5 rounded-lg text-xs transition"
               >
                 ডিলার হতে কল করুন: {toBn(HOTLINE_NUMBER)}
               </a>
@@ -578,17 +578,17 @@ export default function Home({ onNavigate }) {
       <FarmerOpinions />
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-          <div className="grid gap-8 bg-gradient-to-r from-emerald-50 to-white p-6 sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
+        <div className="overflow-hidden rounded-2xl border border-blue-100 bg-white shadow-sm">
+          <div className="grid gap-8 bg-gradient-to-r from-blue-50 to-white p-6 sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">কৃষক ও ডিলারদের পাশে</span>
+              <span className="text-xs font-bold uppercase tracking-wider text-blue-700">কৃষক ও ডিলারদের পাশে</span>
               <h2 className="mt-2 text-2xl font-black text-slate-900 sm:text-3xl">আপনাদের আস্থাই আমাদের অনুপ্রেরণা</h2>
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-600">
                 পণ্য, সরবরাহ ও মাঠপর্যায়ের সহায়তা নিয়ে আপনার প্রকৃত অভিজ্ঞতা আমাদের জানান।
                 আপনাদের মতামত ভবিষ্যতে সেবার মান উন্নত করতে সাহায্য করবে।
               </p>
             </div>
-            <a href={`tel:${HOTLINE_NUMBER}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-800">
+            <a href={`tel:${HOTLINE_NUMBER}`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-blue-800">
               <Phone className="h-4 w-4" /> মতামত জানাতে কল করুন
             </a>
           </div>

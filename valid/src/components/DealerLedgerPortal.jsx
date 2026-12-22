@@ -62,10 +62,10 @@ export default function DealerLedgerPortal() {
 
   return (
     <main className="dealer-ledger-dashboard mx-auto min-w-0 max-w-6xl space-y-5 px-4 py-8">
-      <header className="rounded-2xl bg-emerald-900 p-6 text-white shadow-lg">
-        <p className="text-xs font-bold text-emerald-200">ডিলার অ্যাকাউন্ট</p>
+      <header className="rounded-2xl bg-blue-900 p-6 text-white shadow-lg">
+        <p className="text-xs font-bold text-blue-200">ডিলার অ্যাকাউন্ট</p>
         <h1 className="mt-1 text-2xl font-black">{ledger?.dealer?.shopName || 'আপনার লেজার'}</h1>
-        {ledger?.dealer?.code && <p className="mt-1 text-sm text-emerald-100">ডিলার কোড: {ledger.dealer.code}</p>}
+        {ledger?.dealer?.code && <p className="mt-1 text-sm text-blue-100">ডিলার কোড: {ledger.dealer.code}</p>}
       </header>
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
       {loading && <p className="text-sm text-slate-500">লেজার লোড হচ্ছে…</p>}

@@ -629,8 +629,8 @@ export default function InvoiceGenerator({
                 key={type.value}
                 className={`flex cursor-pointer items-center gap-3 rounded-lg border p-4 text-sm font-bold transition ${
                   invoiceType === type.value
-                    ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600'
-                    : 'border-slate-300 text-slate-700 hover:border-emerald-400'
+                    ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
+                    : 'border-slate-300 text-slate-700 hover:border-blue-400'
                 }`}
               >
                 <input
@@ -655,7 +655,7 @@ export default function InvoiceGenerator({
                     setSavedInvoice(null);
                     setSuccess('');
                   }}
-                  className="accent-emerald-700"
+                  className="accent-blue-700"
                 />
                 {type.label}
               </label>
@@ -665,7 +665,7 @@ export default function InvoiceGenerator({
       )}
 
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {success && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{success}</p>}
+      {success && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{success}</p>}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {settingsError && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{settingsError}</p>}
@@ -764,7 +764,7 @@ export default function InvoiceGenerator({
             />
           )}
           {!isDepotFactoryReturn && selectedDealer && (
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-950 sm:col-span-2 lg:col-span-4">
+            <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950 sm:col-span-2 lg:col-span-4">
               <div className="grid gap-2 text-xs sm:grid-cols-2 lg:grid-cols-3">
                 <p><strong>ডিলার কোড:</strong> {selectedDealerCode || '—'}</p>
                 <p><strong>প্রতিষ্ঠান:</strong> {selectedDealerName || '—'}</p>
@@ -790,7 +790,7 @@ export default function InvoiceGenerator({
               const sessionCode = event.target.value;
               updateForm('session', getSessionLabelForCode(sessionCode, sessionOptions));
               updateForm('sessionCode', sessionCode);
-            }} className="mt-1 w-full rounded-lg border-2 border-emerald-600 bg-emerald-50 px-3 py-3 text-base font-bold text-emerald-900">
+            }} className="mt-1 w-full rounded-lg border-2 border-blue-600 bg-blue-50 px-3 py-3 text-base font-bold text-blue-900">
               <option value="">সেশন নির্বাচন করুন</option>
               {sessionOptions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
             </select>
@@ -809,7 +809,7 @@ export default function InvoiceGenerator({
                     : 'ইউনিট অনুযায়ী ফেরত পরিমাণ, কমিশন ও নেট মূল্য গণনা হবে; ভালো/ডেমেজ অবস্থা নির্বাচন করুন।'}
               </p>
             </div>
-            <button type="button" onClick={addItem} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white">+ পণ্য যোগ করুন</button>
+            <button type="button" onClick={addItem} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">+ পণ্য যোগ করুন</button>
           </div>
           <div className="space-y-4 p-5">
             {sortedFormItems.map(({ item, index }) => (
@@ -956,8 +956,8 @@ export default function InvoiceGenerator({
                       key={method.value}
                       className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
                         isSelected
-                          ? 'border-emerald-600 bg-emerald-50 text-emerald-900 ring-1 ring-emerald-600'
-                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-400'
+                          ? 'border-blue-600 bg-blue-50 text-blue-900 ring-1 ring-blue-600'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-blue-400'
                       }`}
                     >
                       <input
@@ -966,7 +966,7 @@ export default function InvoiceGenerator({
                         value={method.value}
                         checked={isSelected}
                         onChange={(event) => updateForm('paymentMethod', event.target.value)}
-                        className="accent-emerald-700"
+                        className="accent-blue-700"
                       />
                       {method.label}
                     </label>
@@ -1035,7 +1035,7 @@ export default function InvoiceGenerator({
         )}
 
         <div className="flex justify-end gap-3">
-          <button type="submit" disabled={saving || settingsLoading || Boolean(settingsError)} className="rounded-lg bg-emerald-700 px-5 py-3 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+          <button type="submit" disabled={saving || settingsLoading || Boolean(settingsError)} className="rounded-lg bg-blue-700 px-5 py-3 font-bold text-white hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60">
             <Printer className="mr-2 inline h-4 w-4" /> প্রিভিউ দেখুন
           </button>
         </div>
@@ -1070,7 +1070,7 @@ export default function InvoiceGenerator({
                   type="button"
                   disabled={saving}
                   onClick={handleFinalSave}
-                  className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <Save className="mr-2 inline h-4 w-4" />
                   {saving ? 'সংরক্ষণ হচ্ছে…' : editInvoiceData ? 'চূড়ান্তভাবে আপডেট করুন' : 'চূড়ান্তভাবে সংরক্ষণ করুন'}

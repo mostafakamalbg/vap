@@ -51,7 +51,7 @@ const percentage = (numerator, denominator) => (
 function ReportMetricCard({ label, value, icon: Icon, detail }) {
   return (
     <article className="flex min-h-24 items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
         <Icon className="h-5 w-5" />
       </span>
       <div className="min-w-0">
@@ -195,13 +195,13 @@ export default function LogisticDashboard({ onNavigate }) {
 
   return (
     <main className="logistic-dashboard min-w-0 mx-auto max-w-7xl space-y-6 px-4 py-8">
-      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-950 to-emerald-800 p-6 text-white shadow-lg sm:flex-row sm:items-center">
+      <header className="flex flex-col justify-between gap-4 rounded-2xl bg-gradient-to-r from-slate-950 to-blue-800 p-6 text-white shadow-lg sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-200">{company.displayName}</p>
-          <p className="text-[11px] text-emerald-100">{company.address} • {company.hotline}</p>
+          <p className="text-xs font-bold uppercase tracking-widest text-blue-200">{company.displayName}</p>
+          <p className="text-[11px] text-blue-100">{company.address} • {company.hotline}</p>
           <h1 className="mt-1 text-2xl font-black">লজিস্টিক অপারেশন ড্যাশবোর্ড</h1>
-          <p className="mt-1 text-sm text-emerald-100">নির্ধারিত ডিপোর লাইভ স্টক, চালান ও আর্থিক প্রতিবেদন</p>
-          <span className="mt-3 inline-flex rounded-full border border-emerald-300/40 bg-emerald-950/40 px-3 py-1 text-sm font-bold text-emerald-100">
+          <p className="mt-1 text-sm text-blue-100">নির্ধারিত ডিপোর লাইভ স্টক, চালান ও আর্থিক প্রতিবেদন</p>
+          <span className="mt-3 inline-flex rounded-full border border-blue-300/40 bg-blue-950/40 px-3 py-1 text-sm font-bold text-blue-100">
             সক্রিয় ডিপো: {depotName}
           </span>
         </div>
@@ -372,7 +372,7 @@ export default function LogisticDashboard({ onNavigate }) {
               title={stockBreakdown || undefined}
               className="flex min-h-28 items-center gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
             >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
                 <Icon className="h-5 w-5" />
               </span>
               <div>
@@ -414,7 +414,7 @@ export default function LogisticDashboard({ onNavigate }) {
       />
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => onNavigate?.('inventory')} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">
+        <button type="button" onClick={() => onNavigate?.('inventory')} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">
           স্টক ও স্টক-ইন চালান
         </button>
         <button type="button" onClick={() => onNavigate?.('admin-access')} className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">

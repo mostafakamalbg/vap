@@ -618,10 +618,10 @@ export default function MonthlyTargetReports() {
 
   return (
     <main className="report-print mx-auto max-w-7xl space-y-6 px-4 py-8">
-      <header className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-emerald-950 to-emerald-700 p-6 text-white">
+      <header className="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-blue-950 to-blue-700 p-6 text-white">
         <div>
           <h1 className="text-2xl font-black">ডিলার টার্গেট দেখতে</h1>
-          <p className="mt-1 text-sm text-emerald-100">ডিলার টার্গেট ও অগ্রগতি</p>
+          <p className="mt-1 text-sm text-blue-100">ডিলার টার্গেট ও অগ্রগতি</p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {currentUser?.role === RSM_ROLE && <label className="text-xs font-bold text-white">
@@ -644,7 +644,7 @@ export default function MonthlyTargetReports() {
             type="button"
             onClick={() => { setActiveReport(id); setError(''); setMessage(''); }}
             aria-pressed={activeReport === id}
-            className={`rounded-lg px-4 py-2 text-sm font-bold ${activeReport === id ? 'bg-emerald-800 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}
+            className={`rounded-lg px-4 py-2 text-sm font-bold ${activeReport === id ? 'bg-blue-800 text-white' : 'border border-slate-300 bg-white text-slate-700'}`}
           >
             {label}
           </button>
@@ -652,7 +652,7 @@ export default function MonthlyTargetReports() {
       </nav>
 
       {error && <p role="alert" className="no-print rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="no-print rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="no-print rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       {activeReport === 'officer' && (
         <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -691,14 +691,14 @@ export default function MonthlyTargetReports() {
               <input required disabled={officerTargetLocked} min="0" step="1" type="number" value={officerDraft.targetAmount} onChange={(event) => setOfficerDraft((draft) => ({ ...draft, targetAmount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100" />
               {officerTargetLocked && <span className="mt-1 block text-rose-700">অলরেডি ইমপোর্ট করা আছে</span>}
             </label>
-            <button disabled={busy || officerTargetLocked} type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button disabled={busy || officerTargetLocked} type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               <Save className="h-4 w-4" /> {busy ? 'সংরক্ষণ হচ্ছে…' : 'টার্গেট সংরক্ষণ'}
             </button>
           </form>}
           <PeriodFilter value={officerFilter} onChange={setOfficerFilter} years={years} months={[]} sessions={sessions} />
           <FilteredReportTable>
             <table className="w-full min-w-[1450px] text-left text-xs monthly-stock-table">
-              <thead className="bg-emerald-900 text-white"><tr>
+              <thead className="bg-blue-900 text-white"><tr>
                 {['অফিসার', 'টার্গেট', 'বিক্রয়', 'রিটার্ন', 'নিট সেলস', 'পূর্বের বাকি + নিট সেলস', 'পেমেন্ট অর্জন', 'পেমেন্ট বাকি', 'সেলস বাকি', 'সেলস %', 'পেমেন্ট %'].map((label) => <th key={label} className="px-3 py-2">{label}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -717,7 +717,7 @@ export default function MonthlyTargetReports() {
                     <td className="px-3 py-2 text-right">{row.paymentPercentage || 0}%</td>
                   </tr>
                 ))}
-                <tr className="bg-emerald-50 font-black">
+                <tr className="bg-blue-50 font-black">
                   <td className="px-3 py-2">মোট</td>
                   <td className="px-3 py-2 text-right">{money(officerReport.totals?.target)}</td>
                   <td className="px-3 py-2 text-right">{money(officerReport.totals?.sales)}</td>
@@ -771,14 +771,14 @@ export default function MonthlyTargetReports() {
               <input required disabled={dealerTargetLocked} min="0" step="1" type="number" value={dealerDraft.targetAmount} onChange={(event) => setDealerDraft((draft) => ({ ...draft, targetAmount: event.target.value }))} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 disabled:bg-slate-100" />
               {dealerTargetLocked && <span className="mt-1 block text-rose-700">অলরেডি ইমপোর্ট করা আছে</span>}
             </label>
-            <button disabled={busy || dealerTargetLocked} type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
+            <button disabled={busy || dealerTargetLocked} type="submit" className="self-end inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">
               <Save className="h-4 w-4" /> {busy ? 'সংরক্ষণ হচ্ছে…' : 'টার্গেট সংরক্ষণ'}
             </button>
           </form>}
           <PeriodFilter value={dealerFilter} onChange={setDealerFilter} years={years} months={[]} sessions={sessions} />
           <FilteredReportTable>
             <table className="w-full min-w-[1100px] text-left text-xs monthly-stock-table">
-              <thead className="bg-emerald-900 text-white"><tr>
+              <thead className="bg-blue-900 text-white"><tr>
                 {['ডিলার', 'টার্গেট', 'বিক্রয়', 'রিটার্ন', 'নিট সেলস', 'পেমেন্ট অর্জন', 'পেমেন্ট বাকি', 'সেলস %', 'পেমেন্ট %'].map((label) => <th key={label} className="px-3 py-2">{label}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -795,7 +795,7 @@ export default function MonthlyTargetReports() {
                     <td className="px-3 py-2 text-right">{row.paymentPercentage}%</td>
                   </tr>
                 ))}
-                <tr className="bg-emerald-50 font-black">
+                <tr className="bg-blue-50 font-black">
                   <td className="px-3 py-2">মোট</td>
                   <td className="px-3 py-2 text-right">{money(dealerReport.totals?.target)}</td>
                   <td className="px-3 py-2 text-right">{money(dealerReport.totals?.sales)}</td>
@@ -824,7 +824,7 @@ export default function MonthlyTargetReports() {
           {stockReport.error && <p role="alert" className="text-sm font-semibold text-rose-700">{stockReport.error}</p>}
           <FilteredReportTable>
             <table className="w-full min-w-[1200px] text-left text-xs monthly-stock-table">
-              <thead className="bg-emerald-900 text-white"><tr>
+              <thead className="bg-blue-900 text-white"><tr>
                 {['সিরিয়াল নাম্বার', 'প্রোডাক্ট কোড', 'প্রোডাক্ট নাম', 'প্যাক সাইজ', 'লাষ্ট মাস স্টক', 'ফ্যাক্টরি রিসিভ', 'মার্কেট রিটার্ন', 'টোটাল স্টক', 'ফ্যাক্টরি রিটার্ন', 'সেলস', 'নিট স্টক'].map((label) => <th key={label} className="px-2 py-2">{label}</th>)}
               </tr></thead>
               <tbody className="divide-y divide-slate-100">
@@ -843,7 +843,7 @@ export default function MonthlyTargetReports() {
                     <td className="px-2 py-1 text-right font-bold">{row.netStock}</td>
                   </tr>
                 ))}
-                <tr className="bg-emerald-50 font-black">
+                <tr className="bg-blue-50 font-black">
                   <td colSpan="4" className="px-2 py-1 text-right">মোট</td>
                   <td className="px-2 py-1 text-right">{stockReport.totals?.lastMonthStock || 0}</td>
                   <td className="px-2 py-1 text-right">{stockReport.totals?.factoryReceive || 0}</td>

@@ -236,7 +236,7 @@ export default function SoldProductCartonSummary({
             {!rows.length && (
               <tr><td colSpan={aggregateByProduct ? 6 : 7} className="px-4 py-8 text-center text-slate-500">কোনো বিক্রিত পণ্যের তথ্য পাওয়া যায়নি।</td></tr>
             )}
-            <tr className="bg-emerald-50 font-black">
+            <tr className="bg-blue-50 font-black">
               <td colSpan={aggregateByProduct ? 3 : 4} className="px-4 py-2">মোট</td>
               <td className="px-4 py-2 text-right">{formatBDNumber(totals.packages)}</td>
               <td className="px-4 py-2 text-right">{formatBDNumber(totals.units)}</td>

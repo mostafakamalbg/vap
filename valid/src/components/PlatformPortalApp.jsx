@@ -110,13 +110,13 @@ export default function PlatformPortalApp() {
       <div translate="no" className="notranslate min-h-screen bg-slate-100">
         <main className="flex min-h-screen items-center justify-center px-4">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 text-center shadow-sm">
-            <LoaderCircle className="mx-auto h-6 w-6 animate-spin text-emerald-700" />
+            <LoaderCircle className="mx-auto h-6 w-6 animate-spin text-blue-700" />
             <p className="mt-3 text-sm font-bold text-slate-700">
               {authLoading ? 'প্ল্যাটফর্ম সেশন যাচাই হচ্ছে...' : 'প্ল্যাটফর্ম সেশন যাচাই করা যায়নি।'}
             </p>
             {error && <p role="alert" className="mt-2 text-sm text-rose-700">{error}</p>}
             {!authLoading && (
-              <button type="button" onClick={retrySession} className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white">
+              <button type="button" onClick={retrySession} className="mt-4 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">
                 আবার চেষ্টা করুন
               </button>
             )}
@@ -132,11 +132,11 @@ export default function PlatformPortalApp() {
         <main className="flex min-h-screen items-center justify-center px-4 py-10">
           <form onSubmit={handleLogin} className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-7 shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-xl bg-emerald-100 text-emerald-800">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-100 text-blue-800">
                 <ShieldCheck className="h-6 w-6" />
               </span>
               <div>
-                <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Developer / Platform</p>
+                <p className="text-xs font-black uppercase tracking-wide text-blue-800">Developer / Platform</p>
                 <h1 className="text-xl font-black text-slate-900">{PORTAL_NAME}</h1>
                 <p className="text-xs text-slate-600">Platform Admin Login</p>
                 <p className="text-xs text-slate-500">Valid Agro tenant data থেকে পৃথক প্ল্যাটফর্ম অ্যাক্সেস</p>
@@ -168,13 +168,13 @@ export default function PlatformPortalApp() {
                   onClick={() => setShowPassword((visible) => !visible)}
                   aria-label={showPassword ? 'Hide platform password' : 'Show platform password'}
                   aria-pressed={showPassword}
-                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-emerald-700"
+                  className="absolute inset-y-0 right-0 flex items-center px-3 text-slate-500 hover:text-blue-700"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </span>
             </label>
-            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-3 text-sm font-black text-white hover:bg-emerald-800 disabled:opacity-60">
+            <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-3 text-sm font-black text-white hover:bg-blue-800 disabled:opacity-60">
               {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogIn className="h-4 w-4" />}
               {busy ? 'যাচাই হচ্ছে...' : 'Platform Admin Login'}
             </button>
@@ -190,9 +190,9 @@ export default function PlatformPortalApp() {
       <header className="sticky top-0 z-10 border-b border-slate-200 bg-white shadow-sm">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-100 text-emerald-800"><Building2 className="h-5 w-5" /></span>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-blue-100 text-blue-800"><Building2 className="h-5 w-5" /></span>
             <div className="min-w-0">
-              <p className="text-xs font-black uppercase tracking-wide text-emerald-800">Developer / Platform</p>
+              <p className="text-xs font-black uppercase tracking-wide text-blue-800">Developer / Platform</p>
               <h1 className="truncate font-black text-slate-900">{PORTAL_NAME}</h1>
               <p className="truncate text-xs font-semibold text-slate-600">Company & Domain Management</p>
               <p className="truncate text-xs text-slate-500">{user.email}</p>

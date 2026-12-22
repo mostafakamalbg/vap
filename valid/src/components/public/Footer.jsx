@@ -31,13 +31,13 @@ export default function Footer({ onNavigate }) {
             </div>
             {company.secondaryName && <div className="flex items-center gap-2">
               {company.isDefaultCompany && <img src="/logos/mahananda-logo-transparent.png" alt="" className="brand-logo-image h-7 w-8 object-contain shrink-0" />}
-              <span className="whitespace-nowrap text-[10px] font-semibold text-emerald-800 sm:text-xs">{company.secondaryName}</span>
+              <span className="whitespace-nowrap text-[10px] font-semibold text-blue-800 sm:text-xs">{company.secondaryName}</span>
             </div>}
           </div>
           <p className="text-xs text-slate-400 leading-relaxed">
             {t('footer.summary')}
           </p>
-          <p className="text-xs text-emerald-400 font-semibold">
+          <p className="text-xs text-blue-400 font-semibold">
             হেড অফিস: {company.address}
           </p>
         </div>
@@ -47,17 +47,17 @@ export default function Footer({ onNavigate }) {
           <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.quickLinks')}</h4>
           <ul className="space-y-2 text-xs">
             <li>
-              <button onClick={() => onNavigate('website-home')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('website-home')} className="hover:text-blue-400 transition">
                 {t('nav.home')}
               </button>
             </li>
             <li>
-              <button onClick={() => onNavigate('website-products')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('website-products')} className="hover:text-blue-400 transition">
                 {t('footer.approvedProducts')}
               </button>
             </li>
             <li>
-              <button onClick={() => onNavigate('website-about')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('website-about')} className="hover:text-blue-400 transition">
                 {t('nav.about')}
               </button>
             </li>
@@ -69,22 +69,22 @@ export default function Footer({ onNavigate }) {
           <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.inventorySales')}</h4>
           <ul className="space-y-2 text-xs">
             <li>
-              <button onClick={() => onNavigate('new-invoice')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('new-invoice')} className="hover:text-blue-400 transition">
                 {t('footer.createInvoice')}
               </button>
             </li>
             <li>
-              <button onClick={() => onNavigate('inventory')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('inventory')} className="hover:text-blue-400 transition">
                 {t('footer.warehouse')}
               </button>
             </li>
             <li>
-              <button onClick={() => onNavigate('dealer-ledger')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('dealer-ledger')} className="hover:text-blue-400 transition">
                 {t('footer.dealerLedger')}
               </button>
             </li>
             <li>
-              <button onClick={() => onNavigate('officer-tracking')} className="hover:text-emerald-400 transition">
+              <button onClick={() => onNavigate('officer-tracking')} className="hover:text-blue-400 transition">
                 {t('footer.officerTracking')}
               </button>
             </li>
@@ -96,12 +96,12 @@ export default function Footer({ onNavigate }) {
           <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.contact')}</h4>
           <div className="space-y-2.5 text-xs text-slate-400">
             <p className="flex items-start gap-2">
-              <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+              <MapPin className="w-3.5 h-3.5 text-blue-400 shrink-0 mt-0.5" />
               <span>হেড অফিস: {company.address}</span>
             </p>
             <p className="flex items-center gap-2">
-              <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <a href={`tel:${company.hotline}`} className="hover:text-white font-mono text-emerald-300 font-bold">
+              <Phone className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <a href={`tel:${company.hotline}`} className="hover:text-white font-mono text-blue-300 font-bold">
                 {toBn(company.hotline)} • {company.hotlineAddress}
               </a>
             </p>
@@ -117,7 +117,7 @@ export default function Footer({ onNavigate }) {
           <p>© {new Date().getFullYear()} {company.name}{company.secondaryName ? ` • ${company.secondaryName}` : ''}. {t('footer.rights')}</p>
           <p data-app="valid" className="flex flex-wrap items-center justify-center gap-x-1 text-[11px] sm:justify-start">
             <span>{t('footer.developerCredit')}</span>
-            <a href="tel:01867912167" dir="ltr" className="whitespace-nowrap hover:text-emerald-300">
+            <a href="tel:01867912167" dir="ltr" className="whitespace-nowrap hover:text-blue-300">
               {developerPhone}
             </a>
           </p>

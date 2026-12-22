@@ -142,7 +142,7 @@ export default function CompanySettingsPage() {
         <p className="mt-1 text-sm text-slate-600">শুধু এই কোম্পানির ফর্ম, পেমেন্ট পদ্ধতি ও ইনভয়েস হেডার কনফিগার করুন।</p>
       </header>
       {(loadError || error) && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{error || loadError}</p>}
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm text-blue-800">{message}</p>}
 
       <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <h2 className="text-lg font-bold">কাস্টম ফিল্ড যোগ করুন</h2>
@@ -170,7 +170,7 @@ export default function CompanySettingsPage() {
           </label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.required} onChange={(event) => setDraft({ ...draft, required: event.target.checked })} /> আবশ্যক</label>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={draft.enabled} onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} /> সক্রিয়</label>
-          <button disabled={saving} className="flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white disabled:opacity-50"><Plus size={16} />ফিল্ড যোগ করুন</button>
+          <button disabled={saving} className="flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-4 py-2 font-bold text-white disabled:opacity-50"><Plus size={16} />ফিল্ড যোগ করুন</button>
         </form>
 
         <div className="divide-y divide-slate-100">
@@ -191,7 +191,7 @@ export default function CompanySettingsPage() {
         <h2 className="text-lg font-bold">কোম্পানির পেমেন্ট পদ্ধতি</h2>
         <p className="text-xs text-slate-500">প্রতি লাইনে value|লেবেল লিখুন (যেমন cash|ক্যাশ, bkash|বিকাশ)।</p>
         <textarea rows="5" value={paymentText} onChange={(event) => setPaymentText(event.target.value)} className="w-full rounded border p-3 font-mono text-sm" />
-        <button type="button" disabled={saving} onClick={saveCompanyOptions} className="flex items-center gap-2 rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white"><Save size={16} />পেমেন্ট পদ্ধতি সংরক্ষণ</button>
+        <button type="button" disabled={saving} onClick={saveCompanyOptions} className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 font-bold text-white"><Save size={16} />পেমেন্ট পদ্ধতি সংরক্ষণ</button>
       </section>
 
       <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">

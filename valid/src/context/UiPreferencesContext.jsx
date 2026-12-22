@@ -5,8 +5,7 @@ const AUTHENTICATED_THEME_KEY = 'vap-authenticated-theme-v1';
 
 export const UI_THEMES = [
   { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'agro-green', label: 'Agro Green' }
+  { value: 'dark', label: 'Dark' }
 ];
 
 const translations = {
@@ -42,7 +41,6 @@ const translations = {
   'settings.language': ['ভাষা', 'Language'],
   'settings.light': ['লাইট', 'Light'],
   'settings.dark': ['ডার্ক', 'Dark'],
-  'settings.agro-green': ['এগ্রো গ্রিন', 'Agro Green'],
   'brand.address': ['হেড অফিস: নিশিন্দারা, বগুড়া সদর, বগুড়া।', 'Head Office: Nishindara, Bogura Sadar, Bogura.'],
   'brand.hotline': ['হটলাইন: ০১৭১৩৭৩৬৩২০', 'Hotline: 01713736320'],
   'brand.slogan': ['উন্নত ফসল সুরক্ষা ও বালাইনাশক', 'Advanced Crop Protection & Pesticides'],

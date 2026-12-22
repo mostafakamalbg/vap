@@ -167,8 +167,8 @@ export default function DamageReturns() {
       </div>
 
       {successMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl flex items-center gap-2">
+          <CheckCircle className="w-5 h-5 text-blue-600" />
           <span className="font-semibold text-sm">{successMsg}</span>
         </div>
       )}
@@ -203,7 +203,7 @@ export default function DamageReturns() {
             <p className="text-xs font-semibold text-slate-500 uppercase">ডিলার লেজারে প্রভাব নেই</p>
             <p className="text-2xl font-black text-slate-700 mt-1">{formatBDNumber(damageLogs.length)} টি রেকর্ড</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
             <CheckCircle className="w-5 h-5" />
           </div>
         </div>
@@ -449,7 +449,7 @@ export default function DamageReturns() {
                     <span
                       className={`inline-block px-2 py-0.5 rounded text-[11px] font-semibold ${
                         log.actionType === 'damage_stock'
-                          ? 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-blue-100 text-blue-800'
                           : 'bg-blue-100 text-blue-800'
                       }`}
                     >

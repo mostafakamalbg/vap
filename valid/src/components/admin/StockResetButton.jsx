@@ -63,7 +63,7 @@ export default function StockResetButton({ className = '', disabled = false }) {
             aria-labelledby="stock-reset-result-title"
             className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
           >
-            <div className={`flex items-center gap-2 ${result.success ? 'text-emerald-800' : 'text-rose-800'}`}>
+            <div className={`flex items-center gap-2 ${result.success ? 'text-blue-800' : 'text-rose-800'}`}>
               {result.success
                 ? <CheckCircle className="h-6 w-6" />
                 : <AlertTriangle className="h-6 w-6" />}

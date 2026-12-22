@@ -16,6 +16,7 @@ test('company branding preserves the Valid Agro default and supports tenant fiel
   const defaultBranding = getCompanyBranding({});
   assert.equal(defaultBranding.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
   assert.equal(defaultBranding.secondaryName, 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ');
+  assert.equal(defaultBranding.themeColor, '#f8fafc');
 
   const validTenantBranding = getCompanyBranding({
     companyId: 'valid-agro',

@@ -333,7 +333,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
     <div className="space-y-6">
 
       {error && <p role="alert" className="no-print rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="no-print rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="no-print rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       <section className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="no-print flex flex-wrap items-end justify-between gap-3">
@@ -362,7 +362,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
                 {availableSessions.map((option) => <option key={option.sessionCode} value={option.sessionCode}>{option.label}</option>)}
               </select>
             </label>
-            {canEditReports && <button type="button" onClick={() => { manuallyCreatingRef.current = true; setReportDraft(createReportDraft(selectedDepotId)); setSelectedReportId(''); setError(''); setMessage(''); }} className="rounded-lg border border-emerald-700 px-3 py-2 text-xs font-bold text-emerald-800">নতুন রিপোর্ট</button>}
+            {canEditReports && <button type="button" onClick={() => { manuallyCreatingRef.current = true; setReportDraft(createReportDraft(selectedDepotId)); setSelectedReportId(''); setError(''); setMessage(''); }} className="rounded-lg border border-blue-700 px-3 py-2 text-xs font-bold text-blue-800">নতুন রিপোর্ট</button>}
           </div>
         </div>
 
@@ -434,7 +434,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
                         <td className="px-2 py-2"><input type="number" step="1" value={party.lastMonthDues} onChange={(event) => updateParty(index, 'lastMonthDues', event.target.value)} onBlur={(event) => updateParty(index, 'lastMonthDues', String(roundAmount(event.target.value)))} className="w-28 rounded border border-slate-300 px-2 py-1.5 text-right" /></td>
                         <td className="px-2 py-2"><input type="number" step="1" value={party.presentMonth.sales} onChange={(event) => updateParty(index, 'presentMonth.sales', event.target.value)} onBlur={(event) => updateParty(index, 'presentMonth.sales', String(roundAmount(event.target.value)))} className="w-28 rounded border border-slate-300 px-2 py-1.5 text-right" /></td>
                         <td className="px-2 py-2"><input type="number" step="1" value={party.presentMonth.return} onChange={(event) => updateParty(index, 'presentMonth.return', event.target.value)} onBlur={(event) => updateParty(index, 'presentMonth.return', String(roundAmount(event.target.value)))} className="w-28 rounded border border-slate-300 px-2 py-1.5 text-right" /></td>
-                      <td className="px-2 py-2 text-right font-bold text-emerald-800">{amount(totals.netSales)}</td>
+                      <td className="px-2 py-2 text-right font-bold text-blue-800">{amount(totals.netSales)}</td>
                       <td className="px-2 py-2 text-right">{amount(totals.balance)}</td>
                       {['salary', 'collection', 'fare', 'l_c'].map((field) => <td key={field} className="px-2 py-2"><input type="number" step="1" value={party.lastAndPresent[field]} onChange={(event) => updateParty(index, `lastAndPresent.${field}`, event.target.value)} onBlur={(event) => updateParty(index, `lastAndPresent.${field}`, String(roundAmount(event.target.value)))} className="w-24 rounded border border-slate-300 px-2 py-1.5 text-right" /></td>)}
                       <td className="px-2 py-2 text-right">{amount(totals.collection)}</td>
@@ -450,7 +450,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
             <button type="button" onClick={() => setReportDraft((current) => ({ ...current, parties: [...current.parties, { ...emptyParty(), slNo: current.parties.length + 1 }] }))} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-bold text-slate-700">+ পার্টি যোগ করুন</button>
             <div className="flex gap-2">
               {reportDraft._id && selectedReport?._id && <button type="button" disabled={busy} onClick={deleteReport} className="rounded-lg border border-rose-300 px-4 py-2 text-sm font-bold text-rose-700 disabled:opacity-50">রিপোর্ট মুছুন</button>}
-              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-emerald-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50"><Save className="h-4 w-4" />{busy ? 'সংরক্ষণ হচ্ছে…' : 'রিপোর্ট সংরক্ষণ'}</button>
+              <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-blue-700 px-5 py-2 text-sm font-bold text-white disabled:opacity-50"><Save className="h-4 w-4" />{busy ? 'সংরক্ষণ হচ্ছে…' : 'রিপোর্ট সংরক্ষণ'}</button>
             </div>
           </div>
         </form> : selectedReport ? (
@@ -471,7 +471,7 @@ export default function MonthlySalesReports({ selectedAsm = '', hierarchyOfficer
                     <td className="px-3 py-2 text-right">{amount(totals.dues)}</td>
                   </tr>;
                 })}
-                <tr className="bg-emerald-50 font-black">
+                <tr className="bg-blue-50 font-black">
                   <td className="px-3 py-2">মোট</td>
                   <td className="px-3 py-2 text-right">{amount(selectedReportTotals.sales)}</td>
                   <td className="px-3 py-2 text-right">{amount(selectedReportTotals.returns)}</td>

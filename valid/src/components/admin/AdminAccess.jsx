@@ -267,7 +267,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <header className="flex flex-col justify-between gap-3 rounded-2xl bg-slate-900 p-6 text-white sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+          <p className="text-xs font-bold uppercase tracking-wider text-blue-300">
             {isSuperAdmin ? 'SuperAdmin' : currentUser?.role} • অ্যাডমিন নিয়ন্ত্রণ
           </p>
           <h1 className="mt-1 text-2xl font-black">অফিসার অ্যাকাউন্ট ও অর্ডার</h1>
@@ -279,11 +279,11 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
       </header>
 
       {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-700">{error}</p>}
-      {message && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+      {message && <p role="status" className="rounded-lg bg-blue-50 p-3 text-sm font-semibold text-blue-800">{message}</p>}
 
       {canManageUsers && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-          <div className="flex items-center gap-2"><Users className="h-5 w-5 text-emerald-700" /><div><h2 className="font-black text-slate-900">অনুমোদনের অপেক্ষায় থাকা অফিসার</h2><p className="text-xs text-slate-500">{pendingUsers.length}টি আবেদন</p></div></div>
+          <div className="flex items-center gap-2"><Users className="h-5 w-5 text-blue-700" /><div><h2 className="font-black text-slate-900">অনুমোদনের অপেক্ষায় থাকা অফিসার</h2><p className="text-xs text-slate-500">{pendingUsers.length}টি আবেদন</p></div></div>
         </div>
         <div className="divide-y divide-slate-100">
           {pendingUsers.map((user) => (
@@ -298,7 +298,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                 )}
               </div>
               <div className="flex gap-2">
-                <button disabled={busyId === user.id} onClick={() => updateOfficer(user.id, 'active')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Check className="h-4 w-4" /> অনুমোদন</button>
+                <button disabled={busyId === user.id} onClick={() => updateOfficer(user.id, 'active')} className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Check className="h-4 w-4" /> অনুমোদন</button>
                 <button disabled={busyId === user.id} onClick={() => updateOfficer(user.id, 'rejected')} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50"><ShieldX className="h-4 w-4" /> বাতিল</button>
               </div>
             </div>
@@ -309,7 +309,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
 
       {canManageUsers && <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
-          <KeyRound className="h-5 w-5 text-emerald-700" />
+          <KeyRound className="h-5 w-5 text-blue-700" />
           <div><h2 className="font-black text-slate-900">অফিসার পাসওয়ার্ড রিসেট</h2><p className="text-xs text-slate-500">পরিচয় যাচাই করে নতুন পাসওয়ার্ড সেট করুন এবং ব্যক্তিগতভাবে জানান।</p></div>
         </div>
         <div className="divide-y divide-slate-100">
@@ -390,11 +390,11 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                     onChange={(event) => setNewPassword(event.target.value)}
                     className="min-w-60 rounded-lg border border-slate-300 px-3 py-2 text-sm"
                   />
-                  <button disabled={busyId === user.id} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">সেট করুন</button>
+                  <button disabled={busyId === user.id} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">সেট করুন</button>
                   <button type="button" onClick={() => { setResettingUserId(''); setNewPassword(''); }} className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">বাতিল</button>
                 </form>
               ) : (
-                <button type="button" onClick={() => setResettingUserId(user.id)} className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800">
+                <button type="button" onClick={() => setResettingUserId(user.id)} className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
                   <KeyRound className="h-4 w-4" /> পাসওয়ার্ড রিসেট
                 </button>
               )}
@@ -406,7 +406,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
 
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex items-center gap-2 border-b border-slate-100 px-5 py-4">
-          <ClipboardCheck className="h-5 w-5 text-emerald-700" />
+          <ClipboardCheck className="h-5 w-5 text-blue-700" />
           <div><h2 className="font-black text-slate-900">পণ্যের অর্ডার অনুমোদন</h2><p className="text-xs text-slate-500">{pendingOrders.length}টি অর্ডার অপেক্ষায়</p></div>
         </div>
         {!canApproveOrders && pendingOrders.length > 0 && (
@@ -426,7 +426,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                 <span className="h-fit rounded-full bg-amber-100 px-2.5 py-1 text-[10px] font-bold text-amber-800">অনুমোদনের অপেক্ষায়</span>
               </div>
               {canApproveOrders && editingOrderId === order.id ? (
-                <div className="space-y-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+                <div className="space-y-3 rounded-lg border border-blue-200 bg-blue-50/50 p-3">
                   {editedItems.map((item, index) => {
                     const selectedVariant = products.find((product) => product.id === item.productId)
                       ?.variants.find((variant) => variant.sku === item.sku);
@@ -480,7 +480,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                   <button
                     type="button"
                     onClick={() => setEditedItems((previous) => [...previous, { productId: '', sku: '', cartons: 1 }])}
-                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-bold text-emerald-800"
+                    className="inline-flex items-center gap-1 rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-bold text-blue-800"
                   >
                     <Plus className="h-4 w-4" /> পণ্য যোগ করুন
                   </button>
@@ -502,7 +502,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
               {canApproveOrders && (
                 <div className="flex gap-2">
                   {editingOrderId !== order.id && <button type="button" onClick={() => editOrder(order)} className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800"><Pencil className="h-4 w-4" /> এডিট</button>}
-                  <button disabled={busyId === order.id || (editingOrderId === order.id && !editedItems.length)} onClick={() => updateOrder(order.id, 'approved')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Check className="h-4 w-4" /> {editingOrderId === order.id ? 'এডিট করে অনুমোদন' : 'অর্ডার অনুমোদন'}</button>
+                  <button disabled={busyId === order.id || (editingOrderId === order.id && !editedItems.length)} onClick={() => updateOrder(order.id, 'approved')} className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"><Check className="h-4 w-4" /> {editingOrderId === order.id ? 'এডিট করে অনুমোদন' : 'অর্ডার অনুমোদন'}</button>
                   <button disabled={busyId === order.id} onClick={() => updateOrder(order.id, 'rejected')} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50"><ShieldX className="h-4 w-4" /> প্রত্যাখ্যান</button>
                   {editingOrderId === order.id && <button type="button" onClick={() => { setEditingOrderId(''); setEditedItems([]); }} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-bold text-slate-600">বাতিল</button>}
                 </div>
@@ -576,8 +576,8 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                     </div>
                   )}
                 {request.requestType === 'officer_payment_submission' && (
-                  <section className="space-y-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3">
-                    <h3 className="text-xs font-black text-emerald-950">
+                  <section className="space-y-2 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                    <h3 className="text-xs font-black text-blue-950">
                       ডিলার ডিপোজিট ও কমিশন / ছাড় • {request.proposed?.payments?.[0]?.dealerName || 'ডিলার'}
                     </h3>
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -589,7 +589,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                             : PAYMENT_TYPES.find((type) => type.value === payment.paymentType)?.label
                               || payment.paymentType;
                         return (
-                          <div key={payment.id} className="rounded border border-emerald-100 bg-white px-3 py-2 text-xs">
+                          <div key={payment.id} className="rounded border border-blue-100 bg-white px-3 py-2 text-xs">
                             <span className="font-semibold text-slate-600">{label}</span>
                             <span className="float-right font-black text-slate-900">
                               ৳{formatBDNumber(payment.amount)}
@@ -602,7 +602,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                         );
                       })}
                     </div>
-                    <p className="text-[11px] text-emerald-900">
+                    <p className="text-[11px] text-blue-900">
                       অনুমোদনের পরেই উপরোক্ত জমা ও ছাড় ডিলারের মেইন লেজারে প্রয়োগ হবে।
                     </p>
                   </section>
@@ -614,7 +614,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                   </div>
                 )}
                 <div className="flex gap-2">
-                  <button disabled={busyId === request.id || request.status !== 'pending_super_admin_approval'} onClick={() => decideApprovalRequest(request, 'approved')} className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+                  <button disabled={busyId === request.id || request.status !== 'pending_super_admin_approval'} onClick={() => decideApprovalRequest(request, 'approved')} className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
                     <Check className="h-4 w-4" /> অনুমোদন ও প্রয়োগ
                   </button>
                   <button disabled={busyId === request.id || request.status !== 'pending_super_admin_approval'} onClick={() => decideApprovalRequest(request, 'rejected')} className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">
@@ -646,7 +646,7 @@ export default function AdminAccess({ onInvoiceCreated, onStockInApproved }) {
                 </div>
                 {opinion.photo?.dataUrl && <img src={opinion.photo.dataUrl} alt="পর্যালোচনার জন্য জমাকৃত ছবি" className="max-h-64 rounded-lg object-contain" />}
                 <div className="flex gap-2">
-                  <button disabled={busyId === opinion.id} onClick={() => decideFarmerOpinion(opinion, 'approved')} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">অনুমোদন ও প্রকাশ</button>
+                  <button disabled={busyId === opinion.id} onClick={() => decideFarmerOpinion(opinion, 'approved')} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">অনুমোদন ও প্রকাশ</button>
                   <button disabled={busyId === opinion.id} onClick={() => decideFarmerOpinion(opinion, 'rejected')} className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700 disabled:opacity-50">প্রত্যাখ্যান ও সরান</button>
                 </div>
               </article>

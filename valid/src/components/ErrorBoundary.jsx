@@ -43,7 +43,7 @@ export default class ErrorBoundary extends React.Component {
               type="button"
               onClick={this.resetSessionAndReload}
               disabled={this.state.resetting}
-              className="mt-5 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
+              className="mt-5 rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-60"
             >
               {this.state.resetting ? 'রিসেট হচ্ছে...' : 'Reset Session & Reload'}
             </button>

@@ -79,14 +79,15 @@ export function buildCompanyManifest({
 } = {}) {
   const appName = String(name || 'Valid Agro').trim().slice(0, 160) || 'Valid Agro';
   const appShortName = String(shortName || appName).trim().slice(0, 24) || appName.slice(0, 24);
-  const color = /^#[0-9a-f]{6}$/i.test(String(themeColor)) ? themeColor : '#065f46';
+  const appId = String(companyId || '').trim();
+  const isSaraBrand = iconBrand === 'sara-erp'
+    || (iconBrand !== 'valid-agro' && appId && appId !== 'valid-agro');
+  const color = /^#[0-9a-f]{6}$/i.test(String(themeColor))
+    ? themeColor
+    : isSaraBrand ? '#065f46' : '#f8fafc';
   const version = String(iconVersion || PWA_ICON_VERSION).trim() || PWA_ICON_VERSION;
   const companyLogo = getVersionedLogoUrl(String(logoUrl || '').trim(), version);
-  const appId = String(companyId || '').trim();
-  const staticIcons = iconBrand === 'sara-erp'
-    || (iconBrand !== 'valid-agro' && appId && appId !== 'valid-agro')
-    ? SARA_ERP_ICONS
-    : VALID_AGRO_ICONS;
+  const staticIcons = isSaraBrand ? SARA_ERP_ICONS : VALID_AGRO_ICONS;
   const icons = companyLogo
     ? [{ src: companyLogo, purpose: 'any' }, ...staticIcons]
     : staticIcons;

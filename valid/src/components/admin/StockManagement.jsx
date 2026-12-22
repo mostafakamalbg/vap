@@ -615,7 +615,7 @@ export default function StockManagement({
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
               <Package className="w-5 h-5" />
             </span>
             ইনভেন্টরি ও ডিস্ট্রিবিউশন স্টক ম্যানেজমেন্ট
@@ -646,7 +646,7 @@ export default function StockManagement({
             onClick={() => setActiveTab('inventory')}
             className={`px-3.5 py-2 text-xs font-bold rounded-lg transition ${
               activeTab === 'inventory'
-                ? 'bg-emerald-700 text-white shadow'
+                ? 'bg-blue-700 text-white shadow'
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
@@ -658,8 +658,8 @@ export default function StockManagement({
               onClick={() => setActiveTab('stock-in-history')}
               className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg transition ${
                 activeTab === 'stock-in-history'
-                  ? 'bg-emerald-700 text-white shadow'
-                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                  ? 'bg-blue-700 text-white shadow'
+                  : 'bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100'
               }`}
             >
               স্টক ইন চালান / ইনভয়েস হিস্ট্রি
@@ -671,8 +671,8 @@ export default function StockManagement({
               onClick={() => setActiveTab('stock-in')}
               className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg transition ${
                 activeTab === 'stock-in'
-                  ? 'bg-emerald-700 text-white shadow'
-                  : 'bg-emerald-50 text-emerald-800 border border-emerald-200 hover:bg-emerald-100'
+                  ? 'bg-blue-700 text-white shadow'
+                  : 'bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100'
               }`}
             >
               <ArrowDownLeft className="w-3.5 h-3.5" />
@@ -685,7 +685,7 @@ export default function StockManagement({
               onClick={() => setActiveTab('new-product')}
               className={`flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold rounded-lg transition ${
                 activeTab === 'new-product'
-                  ? 'bg-emerald-700 text-white shadow'
+                  ? 'bg-blue-700 text-white shadow'
                   : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
               }`}
             >
@@ -697,8 +697,8 @@ export default function StockManagement({
       </div>
 
       {statusMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl flex items-center gap-2">
+          <CheckCircle className="w-5 h-5 text-blue-600" />
           <span className="font-semibold text-sm">{statusMsg}</span>
         </div>
       )}
@@ -716,7 +716,7 @@ export default function StockManagement({
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট পণ্য লাইন</p>
             <p className="text-2xl font-black text-slate-800 mt-1">{products.length} টি</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
             <Layers className="w-5 h-5" />
           </div>
         </div>
@@ -724,7 +724,7 @@ export default function StockManagement({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">স্টক সামারি (নির্বাচিত ডিপো)</p>
-            <p className="mt-1 text-sm font-bold text-emerald-700">
+            <p className="mt-1 text-sm font-bold text-blue-700">
               অবশিষ্ট স্টক: {formatBDNumber(stockSummary.remaining)} কার্টুন/বস্তা
             </p>
             <p className="text-sm font-bold text-rose-700">
@@ -739,9 +739,9 @@ export default function StockManagement({
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট স্টক মূল্য (টিপি)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1">৳{formatBDNumber(totalStockValue)}</p>
+            <p className="text-2xl font-black text-blue-700 mt-1">৳{formatBDNumber(totalStockValue)}</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
             <span className="text-base font-bold">৳</span>
           </div>
         </div>
@@ -769,7 +769,7 @@ export default function StockManagement({
                 placeholder="পণ্যের নাম বা জেনেরিক দিয়ে খুঁজুন..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
 
@@ -780,7 +780,7 @@ export default function StockManagement({
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition ${
                     selectedCategory === cat
-                      ? 'bg-emerald-700 text-white'
+                      ? 'bg-blue-700 text-white'
                       : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                   }`}
                 >
@@ -797,7 +797,7 @@ export default function StockManagement({
             </div>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs font-semibold text-slate-600" aria-label="স্টকের রঙের অর্থ">
-            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />পর্যাপ্ত স্টক</span>
+            <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-blue-500" />পর্যাপ্ত স্টক</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-amber-400" />সর্বনিম্ন স্টক (২০ বা কম)</span>
             <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-rose-500" />স্টক শেষ / ঘাটতি</span>
           </div>
@@ -847,7 +847,7 @@ export default function StockManagement({
                       ? 'bg-rose-100 text-rose-900'
                       : isLowStock
                         ? 'bg-amber-100 text-amber-900'
-                        : 'bg-emerald-100 text-emerald-900';
+                        : 'bg-blue-100 text-blue-900';
 
                     return (
                       <tr key={`${prod.id}-${v.sku}`} className="hover:bg-slate-50 transition">
@@ -864,7 +864,7 @@ export default function StockManagement({
                               className="py-3 px-3 font-bold text-slate-800 align-top border-r border-slate-100 break-words"
                             >
                               <div>{prod.name}</div>
-                              <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              <span className="inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200">
                                 {prod.category}
                               </span>
                             </td>
@@ -992,7 +992,7 @@ export default function StockManagement({
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4 sm:p-5">
           <div className="border-b border-slate-200 pb-2">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <ArrowDownLeft className="w-5 h-5 text-emerald-700" />
+              <ArrowDownLeft className="w-5 h-5 text-blue-700" />
               ডিস্ট্রিবিউশন অফিসে স্টক ইন (কারখানা হতে মালামাল চালান রিসিভ)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1001,10 +1001,10 @@ export default function StockManagement({
           </div>
 
           <form onSubmit={handleStockInSubmit} className="space-y-3">
-            <section aria-label="লাইভ স্টক-ইন মোট" aria-live="polite" className="sticky top-0 z-20 grid grid-cols-2 gap-2 rounded-lg border border-emerald-200 bg-emerald-50/95 p-2 shadow-sm backdrop-blur sm:grid-cols-3">
+            <section aria-label="লাইভ স্টক-ইন মোট" aria-live="polite" className="sticky top-0 z-20 grid grid-cols-2 gap-2 rounded-lg border border-blue-200 bg-blue-50/95 p-2 shadow-sm backdrop-blur sm:grid-cols-3">
               <div>
                 <p className="text-[11px] font-semibold text-slate-600">মোট কার্টুন/বস্তা (পিস বাদে)</p>
-                <p className="text-base font-black text-emerald-800">{formatBDNumber(stockInInputTotal)}</p>
+                <p className="text-base font-black text-blue-800">{formatBDNumber(stockInInputTotal)}</p>
               </div>
               <p className="col-span-1 self-center text-[11px] text-slate-500 sm:col-span-2">
                 কার্টুন/বস্তা ও জারসহ অন্য ইউনিট—সব একই মোটে গণনা হবে
@@ -1054,14 +1054,14 @@ export default function StockManagement({
               </div>
             </div>
 
-            <section className="space-y-2 rounded-xl border border-emerald-100 bg-emerald-50/50 p-3">
+            <section className="space-y-2 rounded-xl border border-blue-100 bg-blue-50/50 p-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 className="text-sm font-bold text-slate-800">সব পণ্যের প্যাক সাইজ</h3>
                   <p className="mt-0.5 text-xs text-slate-500">যে কার্টুন/বস্তা এসেছে শুধু সেগুলোর সংখ্যা লিখুন; ফাঁকা ও শূন্য পরিমাণ বাদ যাবে।</p>
                 </div>
               </div>
-              <div className="max-h-[52vh] overflow-auto rounded-lg border border-emerald-100">
+              <div className="max-h-[52vh] overflow-auto rounded-lg border border-blue-100">
                 <table className="w-full min-w-[480px] text-left text-xs">
                   <thead className="sticky top-0 bg-slate-100 text-slate-700">
                     <tr>
@@ -1083,7 +1083,7 @@ export default function StockManagement({
                           onBlur={(event) => {
                             if (!event.currentTarget.contains(event.relatedTarget)) setActiveStockInRow(null);
                           }}
-                          className={`h-8 transition-colors ${activeStockInRow === rowKey ? 'bg-emerald-100' : 'hover:bg-amber-100'}`}
+                          className={`h-8 transition-colors ${activeStockInRow === rowKey ? 'bg-blue-100' : 'hover:bg-amber-100'}`}
                         >
                           <td className="px-2 py-0.5 font-semibold text-slate-800">{product?.name || 'পণ্য'}</td>
                           <td className="px-2 py-0.5 text-slate-600">
@@ -1103,7 +1103,7 @@ export default function StockManagement({
                                 onChange={(event) => setStockInItems((previous) => previous.map((row, rowIndex) => (
                                   rowIndex === index ? { ...row, quantity: event.target.value } : row
                                 )))}
-                                className="h-7 w-20 rounded border border-slate-300 bg-white px-2 text-center text-xs font-bold text-emerald-800 focus:bg-amber-50 focus:outline-none focus:ring-1 focus:ring-amber-400"
+                                className="h-7 w-20 rounded border border-slate-300 bg-white px-2 text-center text-xs font-bold text-blue-800 focus:bg-amber-50 focus:outline-none focus:ring-1 focus:ring-amber-400"
                               />
                             </label>
                           </td>
@@ -1170,7 +1170,7 @@ export default function StockManagement({
               <button
                 type="submit"
                 disabled={companySettingsLoading || Boolean(companySettingsError)}
-                className="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow transition"
+                className="bg-blue-700 hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow transition"
               >
                 প্রিভিউ দেখুন
               </button>
@@ -1189,9 +1189,9 @@ export default function StockManagement({
                       ['এইবার কার্টুন/বস্তা যোগ হবে', incomingPackageCount],
                       ['যোগের পর মোট কার্টুন/বস্তা', currentStockPackages + incomingPackageCount]
                     ].map(([label, count]) => (
-                      <div key={label} className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2">
+                      <div key={label} className="rounded-lg border border-blue-100 bg-blue-50 px-3 py-2">
                         <p className="text-xs font-semibold text-slate-600">{label}</p>
-                        <p className="mt-0.5 text-lg font-black text-emerald-800">{formatBDNumber(count)} কার্টুন/বস্তা</p>
+                        <p className="mt-0.5 text-lg font-black text-blue-800">{formatBDNumber(count)} কার্টুন/বস্তা</p>
                       </div>
                     ))}
                   </div>
@@ -1210,7 +1210,7 @@ export default function StockManagement({
                         <tr key={`${entry.productId}-${entry.sku}`}>
                           <td className="p-2 font-semibold text-slate-800">{entry.productName}</td>
                           <td className="p-2 text-slate-600">{entry.size}</td>
-                          <td className="p-2 text-right font-bold text-emerald-800">{formatBDNumber(entry.quantity)} {entry.quantityUnit}</td>
+                          <td className="p-2 text-right font-bold text-blue-800">{formatBDNumber(entry.quantity)} {entry.quantityUnit}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -1220,7 +1220,7 @@ export default function StockManagement({
                 </div>
                 <div className="flex justify-end gap-2 border-t border-slate-200 px-4 py-3 sm:px-6">
                   <button type="button" onClick={() => { setStockInPreview(null); setFormError(''); }} disabled={stockInSaving} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 disabled:opacity-50">ফিরে যান</button>
-                  <button type="button" onClick={handleStockInConfirm} disabled={stockInSaving} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{stockInSaving ? 'সংরক্ষণ হচ্ছে…' : 'কনফার্ম করে সাবমিট'}</button>
+                  <button type="button" onClick={handleStockInConfirm} disabled={stockInSaving} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{stockInSaving ? 'সংরক্ষণ হচ্ছে…' : 'কনফার্ম করে সাবমিট'}</button>
                 </div>
               </section>
             </div>
@@ -1247,7 +1247,7 @@ export default function StockManagement({
             <div className="fixed inset-0 z-[90] flex items-center justify-center bg-slate-950/60 p-4" role="presentation">
               <section role="dialog" aria-modal="true" aria-labelledby="stock-in-success-title" className="w-full max-w-md rounded-xl bg-white p-6 shadow-2xl">
                 <div className="flex items-start gap-3">
-                  <CheckCircle className="mt-0.5 h-7 w-7 shrink-0 text-emerald-600" />
+                  <CheckCircle className="mt-0.5 h-7 w-7 shrink-0 text-blue-600" />
                   <div>
                     <h3 id="stock-in-success-title" className="text-lg font-black text-slate-900">
                       {stockInSuccess.pendingApproval
@@ -1270,7 +1270,7 @@ export default function StockManagement({
                             : `${formatBDNumber(stockInSuccess.productLines)}টি পণ্য চালানে সংরক্ষণ হয়েছে।`}
                     </p>
                     {!stockInSuccess.pendingApproval && !stockInSuccess.unchanged && (
-                      <p className="mt-2 text-sm font-semibold text-emerald-800">
+                      <p className="mt-2 text-sm font-semibold text-blue-800">
                         চালানের মোট {formatBDNumber(stockInSuccess.packages)}টি কার্টুন/বস্তা।
                       </p>
                     )}
@@ -1282,7 +1282,7 @@ export default function StockManagement({
                   </div>
                 </div>
                 <div className="mt-5 flex justify-end">
-                  <button type="button" onClick={() => setStockInSuccess(null)} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white">ঠিক আছে</button>
+                  <button type="button" onClick={() => setStockInSuccess(null)} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white">ঠিক আছে</button>
                 </div>
               </section>
             </div>
@@ -1335,7 +1335,7 @@ export default function StockManagement({
                     <td className="px-3 py-3">{group.session || '—'}</td>
                     <td className="px-3 py-3">
                       <details>
-                        <summary className="cursor-pointer font-semibold text-emerald-800">
+                        <summary className="cursor-pointer font-semibold text-blue-800">
                           {formatBDNumber(group.totalProducts)}টি পণ্য
                         </summary>
                         <ul className="mt-2 space-y-1 text-[11px] text-slate-600">
@@ -1398,7 +1398,7 @@ export default function StockManagement({
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm p-6 space-y-6">
           <div className="border-b border-slate-200 pb-3">
             <h2 className="text-lg font-bold text-slate-800 flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-700" />
+              <Sparkles className="w-5 h-5 text-blue-700" />
               ক্যাটালগে সম্পূর্ণ নতুন কৃষি পণ্য যুক্ত করুন
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -1539,7 +1539,7 @@ export default function StockManagement({
                   min="0"
                   value={newProdForm.initialStock}
                   onChange={(e) => setNewProdForm({ ...newProdForm, initialStock: e.target.value })}
-                  className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold text-center text-emerald-800"
+                  className="w-full bg-white border border-slate-300 rounded px-2.5 py-1.5 text-xs font-bold text-center text-blue-800"
                   required
                 />
               </div>
@@ -1555,7 +1555,7 @@ export default function StockManagement({
               </button>
               <button
                 type="submit"
-                className="bg-emerald-700 hover:bg-emerald-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow transition"
+                className="bg-blue-700 hover:bg-blue-800 text-white px-6 py-2 rounded-lg text-sm font-bold shadow transition"
               >
                 নতুন পণ্য সংরক্ষণ করুন
               </button>
@@ -1605,7 +1605,7 @@ export default function StockManagement({
             <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h4 className="text-sm font-bold text-slate-800">চালানের পণ্যসমূহ</h4>
-                <button type="button" onClick={addStockInEditItem} className="inline-flex items-center gap-1 rounded border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-800">
+                <button type="button" onClick={addStockInEditItem} className="inline-flex items-center gap-1 rounded border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-800">
                   <PlusCircle className="h-4 w-4" /> পণ্য যোগ করুন
                 </button>
               </div>
@@ -1650,7 +1650,7 @@ export default function StockManagement({
             {stockInEditError && <p role="alert" className="rounded bg-rose-50 p-2 text-xs font-semibold text-rose-700">{stockInEditError}</p>}
             <div className="flex justify-end gap-2 border-t border-slate-200 pt-3">
               <button type="button" onClick={() => { setEditingStockIn(null); setStockInActionPassword(''); }} className="rounded border border-slate-300 px-3 py-2 text-xs font-bold text-slate-600">বাতিল</button>
-              <button type="submit" disabled={stockInEditBusy} aria-busy={stockInEditBusy} className="rounded bg-emerald-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
+              <button type="submit" disabled={stockInEditBusy} aria-busy={stockInEditBusy} className="rounded bg-blue-700 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">
                 {stockInEditBusy ? 'জমা হচ্ছে…' : canEditStockInDirectlyUser ? 'চালান সংরক্ষণ করুন' : 'অনুমোদনের জন্য জমা দিন'}
               </button>
             </div>

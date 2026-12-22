@@ -135,7 +135,7 @@ export default function OfficerPerformance() {
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
         <div>
           <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
-            <span className="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center">
+            <span className="w-9 h-9 rounded-lg bg-blue-100 text-blue-800 flex items-center justify-center">
               <UserCheck className="w-5 h-5" />
             </span>
             অফিসার সেলস ও কার্টুন বিক্রয় ট্র্যাকিং
@@ -151,7 +151,7 @@ export default function OfficerPerformance() {
           </button>
           <button
             onClick={() => setShowAddOfficerModal(true)}
-            className="flex items-center gap-2 bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-2 rounded-lg font-bold text-xs shadow transition"
+            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg font-bold text-xs shadow transition"
           >
             <PlusCircle className="w-4 h-4" />
             <span>নতুন অফিসার নিয়োগ / এন্ট্রি</span>
@@ -160,8 +160,8 @@ export default function OfficerPerformance() {
       </div>
 
       {statusMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2 no-print">
-          <Award className="w-5 h-5 text-emerald-600" />
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 p-4 rounded-xl flex items-center gap-2 no-print">
+          <Award className="w-5 h-5 text-blue-600" />
           <span className="font-semibold text-sm">{statusMsg}</span>
         </div>
       )}
@@ -171,10 +171,10 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট কার্টুন বিক্রয় (Total Cartons)</p>
-            <p className="text-2xl font-black text-emerald-700 mt-1 font-mono">{formatBDNumber(totalCompanyCartons)} কার্টুন</p>
-            <p className="text-[11px] text-emerald-600 mt-0.5">সকল টেরিটরি মিলে সরবরাহকৃত কার্টুন</p>
+            <p className="text-2xl font-black text-blue-700 mt-1 font-mono">{formatBDNumber(totalCompanyCartons)} কার্টুন</p>
+            <p className="text-[11px] text-blue-600 mt-0.5">সকল টেরিটরি মিলে সরবরাহকৃত কার্টুন</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
             <Package className="w-5 h-5" />
           </div>
         </div>
@@ -203,10 +203,10 @@ export default function OfficerPerformance() {
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase">মোট আদায়কৃত কালেকশন</p>
-            <p className="text-2xl font-black text-emerald-800 mt-1 font-mono">৳{formatBDNumber(totalCompanyCollected)}</p>
+            <p className="text-2xl font-black text-blue-800 mt-1 font-mono">৳{formatBDNumber(totalCompanyCollected)}</p>
             <p className="text-[11px] text-slate-400 mt-0.5">নগদ ও ব্যাংক পরিশোধ</p>
           </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-lg bg-blue-50 text-blue-800 flex items-center justify-center">
             <span className="font-bold text-base">৳</span>
           </div>
         </div>
@@ -231,7 +231,7 @@ export default function OfficerPerformance() {
             placeholder="অফিসারের নাম, কোড বা এলাকা দিয়ে খুঁজুন..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            className="w-full pl-9 pr-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
           />
         </div>
 
@@ -288,14 +288,14 @@ export default function OfficerPerformance() {
                   </td>
 
                   <td className="px-1.5 py-1">
-                    <span className="inline-block bg-emerald-100 text-emerald-900 font-mono font-black px-2.5 py-0.5 rounded text-xs">
+                    <span className="inline-block bg-blue-100 text-blue-900 font-mono font-black px-2.5 py-0.5 rounded text-xs">
                       কোড: {formatOfficerCode(off.code, off.designation)}
                     </span>
                   </td>
 
                   <td className="px-1.5 py-1">
                     <div className="font-bold text-slate-800 text-sm">{off.name}</div>
-                    <div className="text-[11px] text-emerald-700 font-medium">{off.designation}</div>
+                    <div className="text-[11px] text-blue-700 font-medium">{off.designation}</div>
                   </td>
 
                   <td className="px-1.5 py-1 text-slate-600 font-medium">
@@ -316,7 +316,7 @@ export default function OfficerPerformance() {
 
                   {/* DISPLAY CARTONS ONLY */}
                   <td className="px-1.5 py-1 text-center">
-                    <span className="inline-block rounded bg-emerald-50 px-1.5 py-0.5 font-mono font-black text-[10px] text-emerald-800 border border-emerald-200">
+                    <span className="inline-block rounded bg-blue-50 px-1.5 py-0.5 font-mono font-black text-[10px] text-blue-800 border border-blue-200">
                       {off.totalCartonsSold} কার্টুন
                     </span>
                   </td>
@@ -337,7 +337,7 @@ export default function OfficerPerformance() {
                     ৳{formatBDNumber(off.annualSalesTarget)}
                   </td>
 
-                  <td className="px-1.5 py-1 text-right font-mono font-bold text-emerald-700">
+                  <td className="px-1.5 py-1 text-right font-mono font-bold text-blue-700">
                     ৳{formatBDNumber(off.totalCollected)}
                   </td>
 
@@ -370,7 +370,7 @@ export default function OfficerPerformance() {
                 </tr>
               ))}
             </tbody>
-            <tfoot className="bg-emerald-50 font-black text-slate-900">
+            <tfoot className="bg-blue-50 font-black text-slate-900">
               <tr>
                 <td colSpan="5" className="px-1.5 py-1 text-right">মোট</td>
                 <td className="px-1.5 py-1 text-center">
@@ -407,7 +407,7 @@ export default function OfficerPerformance() {
                   {selectedOfficerDetail.name} ({selectedOfficerDetail.designation})
                 </h3>
                 <p className="text-xs text-slate-500">
-                  অফিসার কোড: <span className="font-bold text-emerald-800 font-mono">{formatOfficerCode(selectedOfficerDetail.code, selectedOfficerDetail.designation)}</span> | টেরিটরি: {selectedOfficerDetail.territory} | মোবাইল: {selectedOfficerDetail.phone}
+                  অফিসার কোড: <span className="font-bold text-blue-800 font-mono">{formatOfficerCode(selectedOfficerDetail.code, selectedOfficerDetail.designation)}</span> | টেরিটরি: {selectedOfficerDetail.territory} | মোবাইল: {selectedOfficerDetail.phone}
                 </p>
               </div>
               <button
@@ -419,10 +419,10 @@ export default function OfficerPerformance() {
             </div>
 
             {/* Officer Performance Stats */}
-            <div className="grid grid-cols-2 gap-3 bg-emerald-50 p-3 rounded-lg text-xs border border-emerald-200 sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-3 bg-blue-50 p-3 rounded-lg text-xs border border-blue-200 sm:grid-cols-3">
               <div>
                 <p className="text-slate-500 font-medium">মোট কার্টুন বিক্রয়</p>
-                <p className="text-base font-black text-emerald-800 font-mono">{selectedOfficerDetail.totalCartonsSold} কার্টুন</p>
+                <p className="text-base font-black text-blue-800 font-mono">{selectedOfficerDetail.totalCartonsSold} কার্টুন</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট সেলস ভ্যালু</p>
@@ -434,7 +434,7 @@ export default function OfficerPerformance() {
               </div>
               <div>
                 <p className="text-slate-500 font-medium">আদায়কৃত কালেকশন</p>
-                <p className="text-base font-black text-emerald-700 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalCollected)}</p>
+                <p className="text-base font-black text-blue-700 font-mono">৳{formatBDNumber(selectedOfficerDetail.totalCollected)}</p>
               </div>
               <div>
                 <p className="text-slate-500 font-medium">মোট পাওনা</p>
@@ -457,7 +457,7 @@ export default function OfficerPerformance() {
                   ['ভাড়া', selectedOfficerDetail.paymentAndExpense.fare],
                   ['LC', selectedOfficerDetail.paymentAndExpense.lc]
                 ].map(([label, amount]) => (
-                  <div key={label} className="rounded border border-emerald-200 bg-white p-2">
+                  <div key={label} className="rounded border border-blue-200 bg-white p-2">
                     <p className="text-slate-500">{label}</p>
                     <p className="font-bold text-slate-800">৳{formatBDNumber(amount)}</p>
                   </div>
@@ -485,12 +485,12 @@ export default function OfficerPerformance() {
                   <tbody className="divide-y divide-slate-200">
                     {selectedOfficerDetail.invoices.map((inv) => (
                       <tr key={inv.id}>
-                        <td className="p-2 font-mono font-bold text-emerald-800">{inv.id}</td>
+                        <td className="p-2 font-mono font-bold text-blue-800">{inv.id}</td>
                         <td className="p-2">{inv.date}</td>
                         <td className="p-2 font-medium">{inv.dealerName}</td>
-                        <td className="p-2 text-center font-bold text-emerald-800 font-mono">{getInvoicePackageCount(inv)} কার্টুন</td>
+                        <td className="p-2 text-center font-bold text-blue-800 font-mono">{getInvoicePackageCount(inv)} কার্টুন</td>
                         <td className="p-2 text-right font-mono font-bold">৳{formatBDNumber(getInvoiceSalesAmount(inv))}</td>
-                        <td className="p-2 text-right font-mono text-emerald-700">৳{formatBDNumber(inv.paidAmount)}</td>
+                        <td className="p-2 text-right font-mono text-blue-700">৳{formatBDNumber(inv.paidAmount)}</td>
                       </tr>
                     ))}
                     {selectedOfficerDetail.invoices.length === 0 && (
@@ -521,7 +521,7 @@ export default function OfficerPerformance() {
           <div className="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
             <div className="flex justify-between items-center border-b border-slate-200 pb-3">
               <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <PlusCircle className="w-5 h-5 text-emerald-700" />
+                <PlusCircle className="w-5 h-5 text-blue-700" />
                 নতুন সেলস অফিসার নিয়োগ এন্ট্রি
               </h3>
               <button onClick={() => setShowAddOfficerModal(false)} className="text-slate-400 hover:text-slate-600">
@@ -539,7 +539,7 @@ export default function OfficerPerformance() {
                     placeholder={getNextOfficerCode(officers, newOfficer.designation).split('-')[1]}
                     value={newOfficer.code}
                     onChange={(e) => setNewOfficer({ ...newOfficer, code: e.target.value })}
-                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs font-mono font-bold text-emerald-800"
+                    className="w-full bg-slate-50 border border-slate-300 rounded p-2 text-xs font-mono font-bold text-blue-800"
                   />
                   <p className="mt-1 text-[10px] text-slate-500">
                     কোড: {createOfficerCode(newOfficer.code || getNextOfficerCode(officers, newOfficer.designation), newOfficer.designation)}
@@ -629,7 +629,7 @@ export default function OfficerPerformance() {
                 </button>
                 <button
                   type="submit"
-                  className="bg-emerald-700 hover:bg-emerald-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
+                  className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-2 rounded text-xs font-bold shadow"
                 >
                   অফিসার সংরক্ষণ করুন
                 </button>

@@ -48,7 +48,7 @@ export default function FactoryDataReset() {
           </div>
         </div>
         {error && <p role="alert" className="rounded-lg bg-white p-3 text-sm font-semibold text-rose-700">{error}</p>}
-        {message && <p role="status" className="rounded-lg bg-white p-3 text-sm font-semibold text-emerald-800">{message}</p>}
+        {message && <p role="status" className="rounded-lg bg-white p-3 text-sm font-semibold text-blue-800">{message}</p>}
         {!cloudReady && <p role="status" className="text-sm font-semibold text-amber-900">ডেটাবেস সংযোগ সম্পন্ন হওয়ার অপেক্ষায়…</p>}
         <button
           type="button"
