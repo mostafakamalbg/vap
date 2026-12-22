@@ -12,12 +12,53 @@ import { useUiPreferences } from '../../context/UiPreferencesContext';
 import { useAgro } from '../../context/AgroContext';
 import { toBn } from '../../utils/bengali';
 import { getCompanyBranding } from '../../../shared/companyBranding';
+import {
+  ASM_ROLE,
+  DEALER_ROLE,
+  RSM_ROLE,
+  isAdminRole,
+  isLogisticOfficerRole
+} from '../../../shared/roles';
 
-export default function Footer({ onNavigate }) {
+const footerLinkClass = 'footer-link border-0 bg-transparent p-0 text-left text-slate-300 shadow-none hover:bg-transparent hover:text-blue-400 transition';
+
+export default function Footer({ onNavigate, onStartNewInvoice }) {
   const { t, language } = useUiPreferences();
   const { currentUser } = useAgro();
   const company = getCompanyBranding(currentUser);
   const developerPhone = language === 'bn' ? toBn('01867912167') : '01867912167';
+  const role = currentUser?.role;
+  const isAdmin = isAdminRole(role);
+  const canViewInventory = isAdmin
+    || isLogisticOfficerRole(role)
+    || [ASM_ROLE, RSM_ROLE].includes(role);
+  const canViewDealerLedger = canViewInventory || role === DEALER_ROLE;
+  const quickLinks = [
+    ...(company.isDefaultCompany ? [{ label: t('nav.home'), target: 'website-home' }] : []),
+    { label: t('footer.approvedProducts'), target: 'website-products' },
+    ...(company.isDefaultCompany ? [{ label: t('nav.about'), target: 'website-about' }] : [])
+  ];
+  const inventorySalesLinks = [
+    ...((isAdmin || isLogisticOfficerRole(role))
+      ? [{
+          label: t('footer.createInvoice'),
+          target: 'new-invoice',
+          onClick: onStartNewInvoice || (() => onNavigate('new-invoice'))
+        }]
+      : []),
+    ...(canViewInventory
+      ? [{ label: t('footer.warehouse'), target: 'inventory' }]
+      : []),
+    ...(canViewDealerLedger
+      ? [{
+          label: t('footer.dealerLedger'),
+          target: role === DEALER_ROLE ? 'dealer-ledger-portal' : 'dealer-ledger'
+        }]
+      : []),
+    ...(isAdmin
+      ? [{ label: t('footer.officerTracking'), target: 'officer-tracking' }]
+      : [])
+  ];
 
   return (
     <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800 no-print">
@@ -46,50 +87,35 @@ export default function Footer({ onNavigate }) {
         <div>
           <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.quickLinks')}</h4>
           <ul className="space-y-2 text-xs">
-            <li>
-              <button onClick={() => onNavigate('website-home')} className="hover:text-blue-400 transition">
-                {t('nav.home')}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => onNavigate('website-products')} className="hover:text-blue-400 transition">
-                {t('footer.approvedProducts')}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => onNavigate('website-about')} className="hover:text-blue-400 transition">
-                {t('nav.about')}
-              </button>
-            </li>
+            {quickLinks.map((link) => (
+              <li key={link.target}>
+                <button type="button" onClick={() => onNavigate(link.target)} className={footerLinkClass}>
+                  {link.label}
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
 
         {/* ERP & Business modules */}
-        <div>
-          <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.inventorySales')}</h4>
-          <ul className="space-y-2 text-xs">
-            <li>
-              <button onClick={() => onNavigate('new-invoice')} className="hover:text-blue-400 transition">
-                {t('footer.createInvoice')}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => onNavigate('inventory')} className="hover:text-blue-400 transition">
-                {t('footer.warehouse')}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => onNavigate('dealer-ledger')} className="hover:text-blue-400 transition">
-                {t('footer.dealerLedger')}
-              </button>
-            </li>
-            <li>
-              <button onClick={() => onNavigate('officer-tracking')} className="hover:text-blue-400 transition">
-                {t('footer.officerTracking')}
-              </button>
-            </li>
-          </ul>
-        </div>
+        {inventorySalesLinks.length > 0 && (
+          <div>
+            <h4 className="text-white font-bold text-xs uppercase tracking-wider mb-3">{t('footer.inventorySales')}</h4>
+            <ul className="space-y-2 text-xs">
+              {inventorySalesLinks.map((link) => (
+                <li key={link.target}>
+                  <button
+                    type="button"
+                    onClick={link.onClick || (() => onNavigate(link.target))}
+                    className={footerLinkClass}
+                  >
+                    {link.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {/* Contact info */}
         <div>

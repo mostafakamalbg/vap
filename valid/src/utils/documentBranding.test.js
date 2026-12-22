@@ -47,6 +47,10 @@ test('Valid Agro and Mohananda use brand-specific fallback icons', () => {
   );
   assert.equal(resolveFavicon('mohananda.example.com', {}), '/logos/mahananda-logo.png');
   assert.equal(resolveFavicon('tenant.example.com', { name: 'Mohananda Industries' }), '/logos/mahananda-logo.png');
+  assert.equal(
+    getInitialDocumentBranding('valid-agro.example.com').title,
+    'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড'
+  );
 });
 
 test('custom tenants use their configured logo and otherwise get a neutral icon', () => {

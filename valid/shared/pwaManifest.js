@@ -77,8 +77,12 @@ export function buildCompanyManifest({
   iconVersion = '',
   iconBrand = ''
 } = {}) {
-  const appName = String(name || 'Valid Agro').trim().slice(0, 160) || 'Valid Agro';
-  const appShortName = String(shortName || appName).trim().slice(0, 24) || appName.slice(0, 24);
+  const defaultCompanyName = 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড';
+  const defaultCompanyShortName = 'ভ্যালিড এগ্রো';
+  const appName = String(name || defaultCompanyName).trim().slice(0, 160) || defaultCompanyName;
+  const appShortName = String(shortName || (name ? appName : defaultCompanyShortName))
+    .trim()
+    .slice(0, 24) || defaultCompanyShortName;
   const appId = String(companyId || '').trim();
   const isSaraBrand = iconBrand === 'sara-erp'
     || (iconBrand !== 'valid-agro' && appId && appId !== 'valid-agro');

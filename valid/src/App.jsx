@@ -466,7 +466,12 @@ function AppContent() {
                 </div>
               )}
               <main className="flex-grow">{renderActivePage()}</main>
-              {currentUser && !isAuthPage && <Footer onNavigate={handleNavigate} />}
+              {currentUser && !isAuthPage && (
+                <Footer
+                  onNavigate={handleNavigate}
+                  onStartNewInvoice={handleStartNewInvoice}
+                />
+              )}
             </>
           )}
       </div>

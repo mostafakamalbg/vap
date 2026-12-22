@@ -121,6 +121,13 @@ textarea:focus-visible {
   outline-offset: -3px;
 }
 
+footer button.footer-link,
+footer button.footer-link:hover {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
 button,
 a {
   max-width: 100%;
@@ -686,7 +693,7 @@ html:not([data-theme="dark"]) .dashboard-shell main :is([class*="bg-slate-900"],
   }
 
   .invoice-items-table {
-    min-width: 34rem;
+    min-width: 680px;
   }
 }
 
@@ -1593,6 +1600,10 @@ html:not([data-theme="dark"]) .dashboard-shell main :is([class*="bg-slate-900"],
   font-size: 0.72rem;
 }
 
+.invoice-items-table {
+  min-width: 680px;
+}
+
 .invoice-items-table th,
 .invoice-items-table td,
 .invoice-returns-table th,
@@ -1811,7 +1822,7 @@ html:not([data-theme="dark"]) .dashboard-shell main :is([class*="bg-slate-900"],
   }
 
   .invoice-items-table {
-    min-width: 40rem;
+    min-width: 680px;
   }
 
   .invoice-returns-table {

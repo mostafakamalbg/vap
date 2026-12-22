@@ -9,6 +9,7 @@ import {
 } from './pwaManifest.js';
 
 export const DEFAULT_COMPANY_NAME = 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড';
+const DEFAULT_COMPANY_SHORT_NAME = 'ভ্যালিড এগ্রো';
 export const DEFAULT_COMPANY_SECONDARY_NAME = 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ';
 export const PORTAL_NAME = import.meta.env?.VITE_PORTAL_NAME?.trim() || 'Sara ERP Business Management';
 
@@ -16,13 +17,23 @@ export function getCompanyBranding(company) {
   const companyData = company && typeof company === 'object' ? company : null;
   const companyId = String(companyData?.companyId || companyData?._id || '').trim();
   const companyName = String(companyData?.companyName || companyData?.name || '').trim();
+  const normalizedCompanyName = companyName.toLowerCase().replace(/\s+/g, ' ');
+  const isLegacyDefaultCompanyName = [
+    'valid agro limited',
+    'valid agro product limited',
+    'valid agro products limited'
+  ].includes(normalizedCompanyName);
   const isDefaultCompany = Boolean(companyData)
-    && (companyId ? companyId === 'valid-agro' : !companyName);
+    && (companyId
+      ? companyId === 'valid-agro'
+      : !companyName || isLegacyDefaultCompanyName);
   const name = String(
-    companyName || (isDefaultCompany ? DEFAULT_COMPANY_NAME : PORTAL_NAME)
+    isDefaultCompany ? DEFAULT_COMPANY_NAME : companyName || PORTAL_NAME
   ).trim();
   const shortName = String(
-    companyData?.companyShortName || companyData?.shortName || name
+    isDefaultCompany
+      ? DEFAULT_COMPANY_SHORT_NAME
+      : companyData?.companyShortName || companyData?.shortName || name
   ).trim();
   const logoUrl = String(companyData?.companyLogoUrl || companyData?.logoUrl || '').trim();
   const defaultIconVersion = companyId && companyId !== 'valid-agro'
@@ -32,7 +43,7 @@ export function getCompanyBranding(company) {
     companyId: companyId || (isDefaultCompany ? 'valid-agro' : ''),
     name,
     shortName,
-    displayName: isDefaultCompany ? 'Valid Agro Product Limited' : name,
+    displayName: isDefaultCompany ? DEFAULT_COMPANY_NAME : name,
     secondaryName: String(
       companyData?.companySecondaryName
         || companyData?.secondaryName

@@ -15,13 +15,26 @@ test('company branding safely falls back for null or missing company state', () 
 test('company branding preserves the Valid Agro default and supports tenant fields', () => {
   const defaultBranding = getCompanyBranding({});
   assert.equal(defaultBranding.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
+  assert.equal(defaultBranding.shortName, 'ভ্যালিড এগ্রো');
+  assert.equal(defaultBranding.displayName, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
   assert.equal(defaultBranding.secondaryName, 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ');
   assert.equal(defaultBranding.themeColor, '#f8fafc');
 
+  const legacyDefaultBranding = getCompanyBranding({
+    companyName: 'Valid Agro Limited',
+    companyShortName: 'Valid Agro'
+  });
+  assert.equal(legacyDefaultBranding.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
+  assert.equal(legacyDefaultBranding.shortName, 'ভ্যালিড এগ্রো');
+  assert.equal(legacyDefaultBranding.isDefaultCompany, true);
+
   const validTenantBranding = getCompanyBranding({
     companyId: 'valid-agro',
-    companyName: 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড'
+    companyName: 'Valid Agro Product Limited',
+    companyShortName: 'Valid Agro'
   });
+  assert.equal(validTenantBranding.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
+  assert.equal(validTenantBranding.shortName, 'ভ্যালিড এগ্রো');
   assert.equal(validTenantBranding.isDefaultCompany, true);
   assert.equal(validTenantBranding.secondaryName, 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ');
   assert.equal(validTenantBranding.companyId, 'valid-agro');

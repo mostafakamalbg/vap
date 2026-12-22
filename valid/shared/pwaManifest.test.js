@@ -43,10 +43,13 @@ test('invalid external logos and theme colors fall back to the versioned app ico
 test('Valid Agro and SARA use separate fallback icon sets', () => {
   const validManifest = buildCompanyManifest({ companyId: 'valid-agro' });
   const saraManifest = buildCompanyManifest({ companyId: 'sara-platform' });
+  const defaultManifest = buildCompanyManifest();
 
   assert.ok(validManifest.icons.every((icon) => icon.src.includes('/logos/valid-agro-app-')));
   assert.ok(validManifest.icons.every((icon) => icon.src.includes(VALID_AGRO_PWA_VERSION)));
   assert.ok(saraManifest.icons.every((icon) => icon.src.includes('/logos/sara-erp-app-')));
   assert.ok(saraManifest.icons.every((icon) => icon.src.includes(SARA_ERP_PWA_VERSION)));
   assert.equal(saraManifest.theme_color, '#065f46');
+  assert.equal(defaultManifest.name, 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড');
+  assert.equal(defaultManifest.short_name, 'ভ্যালিড এগ্রো');
 });

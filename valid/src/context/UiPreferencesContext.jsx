@@ -46,7 +46,7 @@ const translations = {
   'brand.address': ['হেড অফিস: নিশিন্দারা, বগুড়া সদর, বগুড়া।', 'Head Office: Nishindara, Bogura Sadar, Bogura.'],
   'brand.hotline': ['হটলাইন: ০১৭১৩৭৩৬৩২০', 'Hotline: 01713736320'],
   'brand.slogan': ['উন্নত ফসল সুরক্ষা ও বালাইনাশক', 'Advanced Crop Protection & Pesticides'],
-  'brand.first': ['ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড', 'Valid Agro Products Limited'],
+  'brand.first': ['ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড', 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড'],
   'brand.second': ['মহানন্দা এগ্রো ইন্ডাস্ট্রিজ', 'Mahananda Agro Industries'],
   'about.profile': ['কোম্পানি প্রোফাইল ও পরিচিতি', 'Company Profile'],
   'about.intro': [

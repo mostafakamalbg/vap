@@ -151,7 +151,7 @@ export function getInitialDocumentBranding(hostname) {
   }
   if (/valid[-]?agro/.test(host)) {
     return {
-      title: 'Valid Agro Product Limited',
+      title: 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড',
       favicon: '/logos/valid-agro-app-192.png',
       manifest: `/manifest.webmanifest?v=${PWA_ICON_VERSION}`
     };

@@ -25,11 +25,14 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: 'Company branding was not found.' });
   }
 
+  const isValidAgroCompany = companyId === VALID_COMPANY_ID;
+  const validAgroName = 'ভ্যালিড এগ্রো প্রোডাক্ট লিমিটেড';
+  const companyName = isValidAgroCompany ? validAgroName : company?.name || validAgroName;
   const manifest = buildCompanyManifest({
     companyId,
-    name: company?.name || 'Valid Agro Product Limited',
-    shortName: company?.shortName || '',
-    description: company?.tagline || company?.name || 'Valid Agro Product Limited',
+    name: companyName,
+    shortName: isValidAgroCompany ? 'ভ্যালিড এগ্রো' : company?.shortName || '',
+    description: company?.tagline || companyName,
     logoUrl: company?.logoUrl || '',
     themeColor: company?.themeColor || '',
     iconVersion: company?.iconVersion
