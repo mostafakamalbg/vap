@@ -18,11 +18,6 @@ import {
   publicUser
 } from '../lib/auth.js';
 import { runWithCompanyId } from '../lib/companyContext.js';
-import {
-  runTenantTransactionWithProvisioningFallback,
-  transactionOptions,
-  withTransactionFallback
-} from '../lib/transactions.js';
 import { normalizePortalCompanyEdit } from '../lib/portalCompanyEdit.js';
 import {
   normalizeCompanySlug,
@@ -30,7 +25,6 @@ import {
 } from '../lib/portalCompanyCreate.js';
 import { ADMIN_ROLE, ADMIN_ROLE_VALUES } from '../shared/roles.js';
 import {
-  createTenantDatabaseName,
   isTenantDatabaseUnavailableError,
   resolveCompanyTenantDatabase,
   resolveTenantDatabaseName
@@ -39,6 +33,10 @@ import {
   classifyCompanyCreationError,
   safeMongoErrorDetails
 } from '../lib/companyCreationErrors.js';
+import {
+  ensureTenantCollectionsAndIndexes,
+  seedTenantCompany
+} from '../lib/tenantProvisioning.js';
 
 const LEGACY_COMPANY_ID = 'valid-agro';
 
@@ -243,7 +241,7 @@ export default async function handler(req, res) {
 
       const companyId = `c_${randomUUID().replace(/-/g, '')}`;
       const slug = requestedSlug || normalizeCompanySlug(companyName) || companyId.slice(-12);
-      const databaseName = createTenantDatabaseName(companyName, companyId);
+      const databaseName = slug;
       createStage = 'databaseNameLookup';
       const existingDatabase = await Company.findOne({ databaseName })
         .select('_id')
@@ -251,6 +249,17 @@ export default async function handler(req, res) {
       if (existingDatabase) {
         return res.status(409).json({
           error: 'এই ডাটাবেস নামটি ইতোমধ্যে একটি কোম্পানির জন্য ব্যবহৃত হয়েছে।',
+          field: 'databaseName',
+          reason: 'duplicateDatabaseName'
+        });
+      }
+      createStage = 'databaseAvailability';
+      const databaseList = await mongoose.connection.db.admin().listDatabases({
+        nameOnly: true
+      });
+      if (databaseList.databases.some((entry) => entry.name === databaseName)) {
+        return res.status(409).json({
+          error: 'এই ডাটাবেস নামটি ইতোমধ্যে ব্যবহৃত হয়েছে।',
           field: 'databaseName',
           reason: 'duplicateDatabaseName'
         });
@@ -264,12 +273,6 @@ export default async function handler(req, res) {
           reason: 'duplicateSlug'
         });
       }
-      createStage = 'ownerUserLookup';
-      const existingUser = await mongoose.models.User.findOne({ email: ownerEmail })
-        .setOptions({ skipTenantIsolation: true })
-        .select('_id')
-        .lean();
-      if (existingUser) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
       if (primaryHost) {
         createStage = 'domainLookup';
         const duplicateDomain = await TenantDomain.findOne({ host: primaryHost }).select('_id').lean();
@@ -284,83 +287,44 @@ export default async function handler(req, res) {
 
       createStage = 'passwordHash';
       const passwordHash = await hashPassword(password);
-      let createdUser;
-      let createdCompany;
-      let dbProvisioning = 'ready';
-      let provisioningWarning = '';
-      createStage = 'tenantTransaction';
-      const provisioningResult = await runTenantTransactionWithProvisioningFallback(
-        () => runWithCompanyId(companyId, () => withTransactionFallback(async (session) => {
-          createdUser = new User({
-            name: ownerName,
-            email: ownerEmail,
-            passwordHash,
-            role: ADMIN_ROLE,
-            companyRole: 'SuperAdmin',
-            status: 'active',
-            companyId
-          });
-          createdCompany = new Company({
-            _id: companyId,
-            databaseName,
-            slug,
-            name: companyName,
-            secondaryName,
-            tagline,
-            logoUrl,
-            address,
-            hotline,
-            status: 'active',
-            dbProvisioning: 'ready',
-            ownerUserId: createdUser._id
-          });
-          await createdUser.save(transactionOptions(session));
-          await createdCompany.save(transactionOptions(session));
-        }), databaseName),
-        async () => {
-          if (!createdUser) {
-            createdUser = new User({
-              name: ownerName,
-              email: ownerEmail,
-              passwordHash,
-              role: ADMIN_ROLE,
-              companyRole: 'SuperAdmin',
-              status: 'active',
-              companyId
-            });
-          }
-          createdCompany = await Company.findOneAndUpdate(
-            { _id: companyId },
-            {
-              $set: {
-                databaseName,
-                slug,
-                name: companyName,
-                secondaryName,
-                tagline,
-                logoUrl,
-                address,
-                hotline,
-                status: 'active',
-                dbProvisioning: 'pendingProvisioning'
-              },
-              $setOnInsert: {
-                ownerUserId: createdUser._id
-              }
-            },
-            {
-              upsert: true,
-              new: true,
-              runValidators: true,
-              setDefaultsOnInsert: true
-            }
-          );
+      createStage = 'tenantProvisioning';
+      const tenantConnection = mongoose.connection.useDb(databaseName, { useCache: true });
+      await ensureTenantCollectionsAndIndexes(tenantConnection.db);
+      const createdUser = await seedTenantCompany(
+        tenantConnection.db,
+        {
+          companyId,
+          name: companyName,
+          secondaryName,
+          tagline,
+          address,
+          hotline,
+          logoUrl
+        },
+        {
+          name: ownerName,
+          email: ownerEmail,
+          passwordHash,
+          role: ADMIN_ROLE
         }
       );
-      if (provisioningResult.deferred) {
-        dbProvisioning = 'deferred';
-        provisioningWarning = 'Tenant database provisioning is deferred; it will initialize on first runtime access.';
-      }
+
+      createStage = 'companyRegistryCreate';
+      const createdCompany = new Company({
+        _id: companyId,
+        databaseName,
+        slug,
+        name: companyName,
+        secondaryName,
+        tagline,
+        logoUrl,
+        address,
+        hotline,
+        status: 'active',
+        dbProvisioning: 'ready',
+        ownerUserId: createdUser._id
+      });
+      await createdCompany.save();
 
       let domain = null;
       if (primaryHost) {
@@ -392,8 +356,7 @@ export default async function handler(req, res) {
       createStage = 'responseBuild';
       return res.status(201).json({
         message: 'নতুন কোম্পানি ও প্রাথমিক কোম্পানি সুপার অ্যাডমিন তৈরি হয়েছে।',
-        dbProvisioning,
-        provisioningWarning: provisioningWarning || undefined,
+        dbProvisioning: 'ready',
         company: {
           ...createdCompany.toObject(),
           isLegacy: false,
