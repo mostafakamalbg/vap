@@ -93,3 +93,9 @@ test('target uniqueness stays scoped to dealer identity and session', () => {
     .map(([fields]) => fields);
   assert.deepEqual(officerUniqueIndexes, [{ slNo: 1 }]);
 });
+
+test('officer code has a single non-duplicate schema index', () => {
+  const officerCodeIndexes = SalesOfficer.schema.indexes()
+    .filter(([fields]) => Object.keys(fields).length === 1 && fields.officerCode === 1);
+  assert.equal(officerCodeIndexes.length, 1);
+});

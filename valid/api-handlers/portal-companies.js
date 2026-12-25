@@ -29,7 +29,10 @@ import {
   resolveCompanyTenantDatabase,
   resolveTenantDatabaseName
 } from '../lib/tenantResolver.js';
-import { classifyCompanyCreationError } from '../lib/companyCreationErrors.js';
+import {
+  classifyCompanyCreationError,
+  safeMongoErrorDetails
+} from '../lib/companyCreationErrors.js';
 
 const LEGACY_COMPANY_ID = 'valid-agro';
 
@@ -83,11 +86,15 @@ function emptyCompanyMetrics() {
 }
 
 function safeCompanyDiagnostic(error, stage) {
-  return {
+  const mongo = safeMongoErrorDetails(error);
+  const diagnostic = {
     stage,
-    code: String(error?.code || 'UNKNOWN'),
+    code: String(error?.code || mongo.code),
     name: error instanceof Error ? error.name : 'UnknownError'
   };
+  if (mongo.codeName) diagnostic.codeName = mongo.codeName;
+  if (mongo.keyPattern.length) diagnostic.keyPattern = mongo.keyPattern;
+  return diagnostic;
 }
 
 export async function listCompanies({
@@ -154,6 +161,8 @@ export async function listCompanies({
         stage,
         name: diagnostic.name,
         code: diagnostic.code,
+        codeName: diagnostic.codeName || '',
+        keyPattern: diagnostic.keyPattern || [],
         statusCode: error?.statusCode || 500
       });
       return {
@@ -214,6 +223,17 @@ export default async function handler(req, res) {
       const companyId = `c_${randomUUID().replace(/-/g, '')}`;
       const slug = requestedSlug || normalizeCompanySlug(companyName) || companyId.slice(-12);
       const databaseName = createTenantDatabaseName(companyName, companyId);
+      createStage = 'databaseNameLookup';
+      const existingDatabase = await Company.findOne({ databaseName })
+        .select('_id')
+        .lean();
+      if (existingDatabase) {
+        return res.status(409).json({
+          error: 'এই ডাটাবেস নামটি ইতোমধ্যে একটি কোম্পানির জন্য ব্যবহৃত হয়েছে।',
+          field: 'databaseName',
+          reason: 'duplicateDatabaseName'
+        });
+      }
       createStage = 'slugLookup';
       const existingSlug = await Company.findOne({ slug }).select('_id').lean();
       if (existingSlug) {
@@ -314,7 +334,7 @@ export default async function handler(req, res) {
       const company = await Company.findByIdAndUpdate(
         companyId,
         { $set: { status } },
-        { new: true, runValidators: true }
+        { returnDocument: 'after', runValidators: true }
       ).lean();
       if (!company) return res.status(404).json({ error: 'Company not found.' });
       return res.status(200).json({ company: { ...company, status: company.status || 'active' } });
@@ -493,6 +513,7 @@ export default async function handler(req, res) {
   } catch (error) {
     if (String(req.query?.action || req.body?.action || 'list') === 'create') {
       const response = classifyCompanyCreationError(error);
+      const mongo = safeMongoErrorDetails(error);
       const diagnostic = {
         stage: createStage,
         code: response.code,
@@ -501,6 +522,9 @@ export default async function handler(req, res) {
       console.error('Portal company creation failed:', {
         name: diagnostic.name,
         code: diagnostic.code,
+        mongoCode: mongo.code,
+        mongoCodeName: mongo.codeName,
+        keyPattern: mongo.keyPattern,
         statusCode: error?.statusCode || 500,
         stage: diagnostic.stage
       });

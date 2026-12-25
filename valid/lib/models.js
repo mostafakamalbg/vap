@@ -248,7 +248,6 @@ const salesOfficerSchema = new Schema({
   salesPercentage: { type: Number, default: 0 },
   paymentPercentage: { type: Number, default: 0 }
 }, flexibleOptions);
-salesOfficerSchema.index({ officerCode: 1 });
 tenantSchemas.push(salesOfficerSchema);
 
 const officerDirectorySchema = new Schema({

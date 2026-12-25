@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   classifyCompanyCreationError,
-  COMPANY_CREATION_ERROR_CODES
+  COMPANY_CREATION_ERROR_CODES,
+  safeMongoErrorDetails
 } from './companyCreationErrors.js';
 
 test('portal action=create classifies duplicate Mongo errors without exposing details', () => {
@@ -13,6 +14,53 @@ test('portal action=create classifies duplicate Mongo errors without exposing de
   assert.equal(response.statusCode, 409);
   assert.equal(response.code, COMPANY_CREATION_ERROR_CODES.duplicate);
   assert.doesNotMatch(response.error, /mongodb|secret|private-host/i);
+});
+
+test('portal action=create classifies MongoServerError duplicate and constraint details', () => {
+  const duplicate = {
+    name: 'MongoServerError',
+    code: 11000,
+    codeName: 'DuplicateKey',
+    keyPattern: { slug: 1 },
+    message: 'mongodb://user:secret@private-host/company duplicate key'
+  };
+  const constraint = {
+    name: 'MongoServerError',
+    code: 121,
+    codeName: 'DocumentValidationFailure',
+    keyPattern: { companyName: 1 },
+    message: 'Document failed validation at private-host'
+  };
+
+  assert.equal(
+    classifyCompanyCreationError(duplicate).statusCode,
+    409
+  );
+  assert.equal(
+    classifyCompanyCreationError(constraint).statusCode,
+    400
+  );
+});
+
+test('portal action=create recognizes duplicate messages and sanitizes Mongo diagnostics', () => {
+  const error = {
+    name: 'MongoServerError',
+    code: 11000,
+    codeName: 'DuplicateKey',
+    keyPattern: { host: 1, companyId: 1 },
+    message: 'mongodb://user:secret@private-host/company E11000 duplicate key'
+  };
+
+  assert.equal(
+    classifyCompanyCreationError({ message: error.message }).statusCode,
+    409
+  );
+  assert.deepEqual(safeMongoErrorDetails(error), {
+    code: 11000,
+    codeName: 'DuplicateKey',
+    keyPattern: ['companyId', 'host']
+  });
+  assert.doesNotMatch(JSON.stringify(safeMongoErrorDetails(error)), /secret|private-host/i);
 });
 
 test('portal action=create classifies database outages and timeouts safely', () => {

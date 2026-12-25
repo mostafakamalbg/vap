@@ -100,6 +100,35 @@ test('company list keeps Bengali legacy records and isolates non-mapping records
   });
 });
 
+test('company list safely diagnoses MongoServerError details without exposing messages', async () => {
+  const error = new Error('mongodb://user:secret@private-host/company duplicate key');
+  error.name = 'MongoServerError';
+  error.code = 11000;
+  error.codeName = 'DuplicateKey';
+  error.keyPattern = { slug: 1 };
+  const companies = await listCompanies({
+    loadSavedCompanies: async () => [
+      { _id: VALID_COMPANY_ID, name: 'Valid Agro' }
+    ],
+    loadMetrics: async () => {
+      throw error;
+    },
+    loadDomains: async () => []
+  });
+
+  assert.deepEqual(companies[0].diagnostics.companyLoad, {
+    stage: 'tenantDataLoad',
+    code: '11000',
+    codeName: 'DuplicateKey',
+    keyPattern: ['slug'],
+    name: 'MongoServerError'
+  });
+  assert.doesNotMatch(
+    JSON.stringify(companies[0].diagnostics),
+    /secret|private-host/i
+  );
+});
+
 test('tenant models route to the selected database while platform models stay on the default connection', async () => {
   const validDatabase = await runWithCompanyId(VALID_COMPANY_ID, () => User.db.name);
   const dealerDatabase = await runWithCompanyId(VALID_COMPANY_ID, () => Dealer.db.name);
