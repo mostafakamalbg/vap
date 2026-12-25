@@ -29,6 +29,7 @@ import {
   resolveCompanyTenantDatabase,
   resolveTenantDatabaseName
 } from '../lib/tenantResolver.js';
+import { classifyCompanyCreationError } from '../lib/companyCreationErrors.js';
 
 const LEGACY_COMPANY_ID = 'valid-agro';
 
@@ -482,14 +483,24 @@ export default async function handler(req, res) {
 
     return res.status(404).json({ error: 'Not Found' });
   } catch (error) {
-    if (error?.code === 11000) return res.status(409).json({ error: 'স্লাগ, ইমেইল অথবা ডোমেইনটি ইতোমধ্যে ব্যবহৃত।' });
+    if (String(req.query?.action || req.body?.action || 'list') === 'create') {
+      const response = classifyCompanyCreationError(error);
+      console.error('Portal company creation failed:', {
+        name: error instanceof Error ? error.name : 'UnknownError',
+        code: error?.code || '',
+        statusCode: error?.statusCode || 500,
+        responseCode: response.code
+      });
+      return res.status(response.statusCode).json({
+        error: response.error,
+        code: response.code
+      });
+    }
     console.error('Portal company management failed:', {
       name: error instanceof Error ? error.name : 'UnknownError',
       code: error?.code || '',
       statusCode: error?.statusCode || 500,
-      step: String(req.query?.action || req.body?.action || 'list') === 'list'
-        ? 'listCompanies'
-        : 'portalCompanyAction',
+      step: 'portalCompanyAction',
       action: String(req.query?.action || req.body?.action || 'list'),
       method: req.method
     });

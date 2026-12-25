@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import dbConnect, { MongoConnectionError } from '../../lib/mongodb.js';
+import dbConnect from '../../lib/mongodb.js';
 import { Company, User } from '../../lib/models.js';
 import {
   hashPassword,
@@ -10,6 +10,7 @@ import { runWithCompanyId } from '../../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../../lib/transactions.js';
 import { ADMIN_ROLE } from '../../shared/roles.js';
 import { createTenantDatabaseName } from '../../lib/tenantResolver.js';
+import { classifyCompanyCreationError } from '../../lib/companyCreationErrors.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -83,11 +84,16 @@ export default async function handler(req, res) {
       }
     });
   } catch (error) {
-    if (error instanceof MongoConnectionError) {
-      return res.status(503).json({ error: 'ডাটাবেস সাময়িকভাবে উপলব্ধ নয়।' });
-    }
-    if (error?.code === 11000) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
-    console.error('Company creation failed:', error instanceof Error ? error.name : 'UnknownError');
-    return res.status(500).json({ error: 'কোম্পানি অ্যাকাউন্ট তৈরি করা যায়নি।' });
+    const response = classifyCompanyCreationError(error);
+    console.error('Company creation failed:', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      code: error?.code || '',
+      statusCode: error?.statusCode || 500,
+      responseCode: response.code
+    });
+    return res.status(response.statusCode).json({
+      error: response.error,
+      code: response.code
+    });
   }
 }
