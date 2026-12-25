@@ -131,6 +131,58 @@ test('company list falls back to legacy valid database for an unprovisioned tena
   ]);
 });
 
+test('company list falls back after a code 8000 tenant authorization failure', async () => {
+  const companyId = 'c_d5165cb81fe542afb0efc824a9a251ba';
+  const metricCalls = [];
+  const companies = await listCompanies({
+    loadSavedCompanies: async () => [{
+      _id: companyId,
+      name: 'Legacy Tenant'
+    }],
+    resolveTenantDatabase: async (requestedCompanyId) => (
+      requestedCompanyId === 'valid-agro'
+        ? 'valid'
+        : 'SARA ERP - legacy'
+    ),
+    loadMetrics: async (requestedCompanyId, databaseName) => {
+      metricCalls.push({ requestedCompanyId, databaseName });
+      if (requestedCompanyId === companyId && databaseName !== 'valid') {
+        const error = new Error('Tenant database authorization failed');
+        error.code = 8000;
+        error.codeName = 'Unauthorized';
+        throw error;
+      }
+      return requestedCompanyId === 'valid-agro'
+        ? [91, 2, 3, 4, 5, 6, {}, []]
+        : [7, 2, 3, 4, 5, 6, {}, []];
+    },
+    loadDomains: async () => []
+  });
+
+  assert.equal(
+    companies.find((company) => company._id === 'valid-agro').metrics.users,
+    91
+  );
+  assert.equal(
+    companies.find((company) => company._id === companyId).metrics.users,
+    7
+  );
+  assert.deepEqual(metricCalls, [
+    {
+      requestedCompanyId: 'valid-agro',
+      databaseName: 'valid'
+    },
+    {
+      requestedCompanyId: companyId,
+      databaseName: 'SARA ERP - legacy'
+    },
+    {
+      requestedCompanyId: companyId,
+      databaseName: 'valid'
+    }
+  ]);
+});
+
 test('company list safely diagnoses MongoServerError details without exposing messages', async () => {
   const error = new Error('mongodb://user:secret@private-host/company duplicate key');
   error.name = 'MongoServerError';

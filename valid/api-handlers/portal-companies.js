@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import mongoose from 'mongoose';
 import dbConnect from '../lib/mongodb.js';
 import {
   BusinessRecord,
@@ -260,12 +261,10 @@ export default async function handler(req, res) {
         });
       }
       createStage = 'ownerUserLookup';
-      const existingUser = await runWithCompanyId(companyId, () => (
-        User.findOne({ email: ownerEmail })
-          .setOptions({ skipTenantIsolation: true })
-          .select('_id')
-          .lean()
-      ), databaseName);
+      const existingUser = await mongoose.models.User.findOne({ email: ownerEmail })
+        .setOptions({ skipTenantIsolation: true })
+        .select('_id')
+        .lean();
       if (existingUser) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
       if (primaryHost) {
         createStage = 'domainLookup';

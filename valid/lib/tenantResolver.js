@@ -22,6 +22,7 @@ export function isTenantDatabaseUnavailableError(error) {
   const codeName = String(error?.codeName || '').toLowerCase();
   return error?.code === 13
     || error?.code === 26
+    || String(error?.code) === '8000'
     || error?.code === 'NO_DATABASE_MAPPING'
     || codeName === 'unauthorized'
     || codeName === 'namespacenotfound';
