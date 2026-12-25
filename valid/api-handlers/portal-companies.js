@@ -18,7 +18,11 @@ import {
   publicUser
 } from '../lib/auth.js';
 import { runWithCompanyId } from '../lib/companyContext.js';
-import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
+import {
+  runTenantTransactionWithProvisioningFallback,
+  transactionOptions,
+  withTransactionFallback
+} from '../lib/transactions.js';
 import { normalizePortalCompanyEdit } from '../lib/portalCompanyEdit.js';
 import {
   normalizeCompanySlug,
@@ -282,52 +286,114 @@ export default async function handler(req, res) {
       const passwordHash = await hashPassword(password);
       let createdUser;
       let createdCompany;
+      let dbProvisioning = 'ready';
+      let provisioningWarning = '';
       createStage = 'tenantTransaction';
-      await runWithCompanyId(companyId, () => withTransactionFallback(async (session) => {
-        createdUser = new User({
-          name: ownerName,
-          email: ownerEmail,
-          passwordHash,
-          role: ADMIN_ROLE,
-          companyRole: 'SuperAdmin',
-          status: 'active',
-          companyId
-        });
-        createdCompany = new Company({
-          _id: companyId,
-          databaseName,
-          slug,
-          name: companyName,
-          secondaryName,
-          tagline,
-          logoUrl,
-          address,
-          hotline,
-          status: 'active',
-          ownerUserId: createdUser._id
-        });
-        await createdUser.save(transactionOptions(session));
-        await createdCompany.save(transactionOptions(session));
-      }), databaseName);
+      const provisioningResult = await runTenantTransactionWithProvisioningFallback(
+        () => runWithCompanyId(companyId, () => withTransactionFallback(async (session) => {
+          createdUser = new User({
+            name: ownerName,
+            email: ownerEmail,
+            passwordHash,
+            role: ADMIN_ROLE,
+            companyRole: 'SuperAdmin',
+            status: 'active',
+            companyId
+          });
+          createdCompany = new Company({
+            _id: companyId,
+            databaseName,
+            slug,
+            name: companyName,
+            secondaryName,
+            tagline,
+            logoUrl,
+            address,
+            hotline,
+            status: 'active',
+            dbProvisioning: 'ready',
+            ownerUserId: createdUser._id
+          });
+          await createdUser.save(transactionOptions(session));
+          await createdCompany.save(transactionOptions(session));
+        }), databaseName),
+        async () => {
+          if (!createdUser) {
+            createdUser = new User({
+              name: ownerName,
+              email: ownerEmail,
+              passwordHash,
+              role: ADMIN_ROLE,
+              companyRole: 'SuperAdmin',
+              status: 'active',
+              companyId
+            });
+          }
+          createdCompany = await Company.findOneAndUpdate(
+            { _id: companyId },
+            {
+              $set: {
+                databaseName,
+                slug,
+                name: companyName,
+                secondaryName,
+                tagline,
+                logoUrl,
+                address,
+                hotline,
+                status: 'active',
+                dbProvisioning: 'pendingProvisioning'
+              },
+              $setOnInsert: {
+                ownerUserId: createdUser._id
+              }
+            },
+            {
+              upsert: true,
+              new: true,
+              runValidators: true,
+              setDefaultsOnInsert: true
+            }
+          );
+        }
+      );
+      if (provisioningResult.deferred) {
+        dbProvisioning = 'deferred';
+        provisioningWarning = 'Tenant database provisioning is deferred; it will initialize on first runtime access.';
+      }
 
       let domain = null;
       if (primaryHost) {
         createStage = 'domainCreate';
-        domain = await TenantDomain.create({
-          host: primaryHost,
-          companyId,
-          isPrimary: true,
-          registeredInDb: true,
-          connectedToVercel: false,
-          dnsConfigured: false,
-          ownershipVerified: false,
-          active: false
-        });
+        domain = await TenantDomain.findOneAndUpdate(
+          { host: primaryHost },
+          {
+            $set: {
+              companyId,
+              isPrimary: true,
+              registeredInDb: true,
+              connectedToVercel: false,
+              dnsConfigured: false,
+              ownershipVerified: false,
+              active: false,
+              removedAt: null
+            },
+            $setOnInsert: { host: primaryHost }
+          },
+          {
+            upsert: true,
+            new: true,
+            runValidators: true,
+            setDefaultsOnInsert: true
+          }
+        );
       }
 
       createStage = 'responseBuild';
       return res.status(201).json({
         message: 'নতুন কোম্পানি ও প্রাথমিক কোম্পানি সুপার অ্যাডমিন তৈরি হয়েছে।',
+        dbProvisioning,
+        provisioningWarning: provisioningWarning || undefined,
         company: {
           ...createdCompany.toObject(),
           isLegacy: false,

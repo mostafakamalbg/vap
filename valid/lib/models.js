@@ -352,6 +352,12 @@ const companySchema = new Schema({
   address: { type: String, default: '' },
   hotline: { type: String, default: '' },
   status: { type: String, enum: ['active', 'inactive'], default: 'active', index: true },
+  dbProvisioning: {
+    type: String,
+    enum: ['ready', 'pendingProvisioning', 'lazyInitialized'],
+    default: 'ready',
+    index: true
+  },
   ownerUserId: { type: Schema.Types.ObjectId, ref: 'User', required: true }
 }, { timestamps: true });
 

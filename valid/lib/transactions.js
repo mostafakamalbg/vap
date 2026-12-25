@@ -1,5 +1,25 @@
 import mongoose from 'mongoose';
 
+const TRANSIENT_TRANSACTION_CODES = new Set([
+  112,
+  251,
+  11600,
+  11602,
+  189
+]);
+
+export function isTransientTenantDatabaseTransactionError(error) {
+  const code = Number(error?.code);
+  const labels = error?.errorLabels instanceof Set
+    ? error.errorLabels
+    : new Set(Array.isArray(error?.errorLabels) ? error.errorLabels : []);
+  return error?.code === 8000
+    || String(error?.code) === '8000'
+    || TRANSIENT_TRANSACTION_CODES.has(code)
+    || labels.has('TransientTransactionError')
+    || labels.has('UnknownTransactionCommitResult');
+}
+
 function doesNotSupportTransactions(error) {
   const message = String(error?.message || '').toLowerCase();
   return error?.code === 20
@@ -17,6 +37,20 @@ export async function withTransactionFallback(operation) {
     await operation(null);
   } finally {
     await session.endSession();
+  }
+}
+
+export async function runTenantTransactionWithProvisioningFallback(
+  operation,
+  provisioningFallback
+) {
+  try {
+    await operation();
+    return { deferred: false };
+  } catch (error) {
+    if (!isTransientTenantDatabaseTransactionError(error)) throw error;
+    await provisioningFallback(error);
+    return { deferred: true };
   }
 }
 

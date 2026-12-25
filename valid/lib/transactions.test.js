@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import mongoose from 'mongoose';
-import { withTransactionFallback } from './transactions.js';
+import {
+  runTenantTransactionWithProvisioningFallback,
+  withTransactionFallback
+} from './transactions.js';
 
 test('transaction fallback retries without a session on unsupported sharded transaction errors', async () => {
   const originalStartSession = mongoose.startSession;
@@ -26,4 +29,25 @@ test('transaction fallback retries without a session on unsupported sharded tran
 
   assert.deepEqual(receivedSessions, [null]);
   assert.equal(sessionEnded, true);
+});
+
+test('tenant transaction code 8000 falls back to deferred provisioning', async () => {
+  const persisted = [];
+  const error = new Error('Tenant database authorization failed');
+  error.code = 8000;
+  error.codeName = 'Unauthorized';
+
+  const result = await runTenantTransactionWithProvisioningFallback(
+    async () => {
+      throw error;
+    },
+    async (fallbackError) => {
+      assert.equal(fallbackError, error);
+      persisted.push('company');
+      persisted.push('domain');
+    }
+  );
+
+  assert.deepEqual(result, { deferred: true });
+  assert.deepEqual(persisted, ['company', 'domain']);
 });
