@@ -55,7 +55,7 @@ test('existing company records resolve known databases from their name without m
 
 test('company list keeps Bengali legacy records and isolates non-mapping records', async () => {
   const mohanandaId = 'c_0123456789abcdef0123456789abcdef';
-  const unknownId = 'c_fedcba9876543210fedcba9876543210';
+  const unknownId = 'unknown-company';
   const mohananda = {
     _id: mohanandaId,
     name: 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ',
@@ -96,8 +96,39 @@ test('company list keeps Bengali legacy records and isolates non-mapping records
   assert.deepEqual(unresolvedCompany.diagnostics.companyLoad, {
     stage: 'tenantResolution',
     code: 'NO_DATABASE_MAPPING',
-    name: 'TenantResolutionError'
+    name: 'TenantResolutionError',
+    codeName: '',
+    errorLabels: [],
+    keyPattern: []
   });
+});
+
+test('company list falls back to legacy valid database for an unprovisioned tenant', async () => {
+  const companyId = 'c_d5165cb81fe542afb0efc824a9a251ba';
+  const metricCalls = [];
+  const companies = await listCompanies({
+    loadSavedCompanies: async () => [{
+      _id: companyId,
+      name: 'Legacy Tenant'
+    }],
+    loadMetrics: async (requestedCompanyId, databaseName) => {
+      metricCalls.push({ requestedCompanyId, databaseName });
+      return [1, 2, 3, 4, 5, 6, {}, []];
+    },
+    loadDomains: async () => []
+  });
+
+  assert.equal(companies[0].metrics.users, 1);
+  assert.deepEqual(metricCalls, [
+    {
+      requestedCompanyId: 'valid-agro',
+      databaseName: 'valid'
+    },
+    {
+      requestedCompanyId: companyId,
+      databaseName: 'valid'
+    }
+  ]);
 });
 
 test('company list safely diagnoses MongoServerError details without exposing messages', async () => {
@@ -120,6 +151,7 @@ test('company list safely diagnoses MongoServerError details without exposing me
     stage: 'tenantDataLoad',
     code: '11000',
     codeName: 'DuplicateKey',
+    errorLabels: [],
     keyPattern: ['slug'],
     name: 'MongoServerError'
   });

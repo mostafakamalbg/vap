@@ -58,9 +58,26 @@ test('portal action=create recognizes duplicate messages and sanitizes Mongo dia
   assert.deepEqual(safeMongoErrorDetails(error), {
     code: 11000,
     codeName: 'DuplicateKey',
+    errorLabels: [],
     keyPattern: ['companyId', 'host']
   });
   assert.doesNotMatch(JSON.stringify(safeMongoErrorDetails(error)), /secret|private-host/i);
+});
+
+test('portal action=create safely includes Mongo error labels', () => {
+  const error = {
+    code: 13,
+    codeName: 'Unauthorized',
+    errorLabels: new Set(['TransientTransactionError', 'RetryableWriteError']),
+    keyPattern: {}
+  };
+
+  assert.deepEqual(safeMongoErrorDetails(error), {
+    code: 13,
+    codeName: 'Unauthorized',
+    errorLabels: ['RetryableWriteError', 'TransientTransactionError'],
+    keyPattern: []
+  });
 });
 
 test('portal action=create classifies database outages and timeouts safely', () => {

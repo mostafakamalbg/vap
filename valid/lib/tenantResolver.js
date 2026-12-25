@@ -18,6 +18,15 @@ export class TenantResolutionError extends Error {
   }
 }
 
+export function isTenantDatabaseUnavailableError(error) {
+  const codeName = String(error?.codeName || '').toLowerCase();
+  return error?.code === 13
+    || error?.code === 26
+    || error?.code === 'NO_DATABASE_MAPPING'
+    || codeName === 'unauthorized'
+    || codeName === 'namespacenotfound';
+}
+
 function validateDatabaseName(databaseName) {
   const name = String(databaseName || '').trim();
   if (!name || name.length > 63 || /[\/\\."$*<>:|?]/.test(name)) {

@@ -26,6 +26,7 @@ import {
 import { ADMIN_ROLE, ADMIN_ROLE_VALUES } from '../shared/roles.js';
 import {
   createTenantDatabaseName,
+  isTenantDatabaseUnavailableError,
   resolveCompanyTenantDatabase,
   resolveTenantDatabaseName
 } from '../lib/tenantResolver.js';
@@ -87,14 +88,38 @@ function emptyCompanyMetrics() {
 
 function safeCompanyDiagnostic(error, stage) {
   const mongo = safeMongoErrorDetails(error);
-  const diagnostic = {
+  return {
     stage,
     code: String(error?.code || mongo.code),
-    name: error instanceof Error ? error.name : 'UnknownError'
+    name: error instanceof Error ? error.name : 'UnknownError',
+    codeName: mongo.codeName,
+    errorLabels: mongo.errorLabels,
+    keyPattern: mongo.keyPattern
   };
-  if (mongo.codeName) diagnostic.codeName = mongo.codeName;
-  if (mongo.keyPattern.length) diagnostic.keyPattern = mongo.keyPattern;
-  return diagnostic;
+}
+
+function buildCompanyResult(company, tenantMetrics, domains) {
+  const [
+    users,
+    invoices,
+    payments,
+    products,
+    dealers,
+    businessRecords,
+    settings,
+    admins
+  ] = tenantMetrics;
+  return {
+    ...company,
+    metrics: { users, invoices, payments, products, dealers, businessRecords },
+    domains,
+    admins,
+    brandingSummary: {
+      customFields: settings?.customFields?.length || 0,
+      paymentMethods: settings?.paymentMethods?.length || 0,
+      invoiceHeaderFields: settings?.invoiceHeaderFields?.length || 0
+    }
+  };
 }
 
 export async function listCompanies({
@@ -126,43 +151,34 @@ export async function listCompanies({
   return Promise.all(companies.map(async (company) => {
     const companyId = String(company._id);
     let stage = 'tenantResolution';
+    let databaseName = '';
     try {
-      const databaseName = await resolveTenantDatabase(companyId, company);
+      databaseName = await resolveTenantDatabase(companyId, company);
       stage = 'tenantDataLoad';
       const [tenantMetrics, domains] = await Promise.all([
         loadMetrics(companyId, databaseName),
         loadDomains(companyId)
       ]);
-      const [
-        users,
-        invoices,
-        payments,
-        products,
-        dealers,
-        businessRecords,
-        settings,
-        admins
-      ] = tenantMetrics;
-      return {
-        ...company,
-        metrics: { users, invoices, payments, products, dealers, businessRecords },
-        domains,
-        admins,
-        brandingSummary: {
-          customFields: settings?.customFields?.length || 0,
-          paymentMethods: settings?.paymentMethods?.length || 0,
-          invoiceHeaderFields: settings?.invoiceHeaderFields?.length || 0
-        }
-      };
+      return buildCompanyResult(company, tenantMetrics, domains);
     } catch (error) {
+      if (databaseName !== 'valid'
+        && /^c_[a-f0-9]{32}$/i.test(companyId)
+        && isTenantDatabaseUnavailableError(error)) {
+        try {
+          const [tenantMetrics, domains] = await Promise.all([
+            loadMetrics(companyId, 'valid'),
+            loadDomains(companyId)
+          ]);
+          return buildCompanyResult(company, tenantMetrics, domains);
+        } catch (fallbackError) {
+          error = fallbackError;
+          stage = 'tenantDataLoad';
+        }
+      }
       const diagnostic = safeCompanyDiagnostic(error, stage);
       console.error('Portal company item failed:', {
         companyId,
-        stage,
-        name: diagnostic.name,
-        code: diagnostic.code,
-        codeName: diagnostic.codeName || '',
-        keyPattern: diagnostic.keyPattern || [],
+        ...diagnostic,
         statusCode: error?.statusCode || 500
       });
       return {
@@ -513,24 +529,15 @@ export default async function handler(req, res) {
   } catch (error) {
     if (String(req.query?.action || req.body?.action || 'list') === 'create') {
       const response = classifyCompanyCreationError(error);
-      const mongo = safeMongoErrorDetails(error);
-      const diagnostic = {
-        stage: createStage,
-        code: response.code,
-        name: error instanceof Error ? error.name : 'UnknownError'
-      };
+      const diagnostic = safeCompanyDiagnostic(error, createStage);
       console.error('Portal company creation failed:', {
-        name: diagnostic.name,
-        code: diagnostic.code,
-        mongoCode: mongo.code,
-        mongoCodeName: mongo.codeName,
-        keyPattern: mongo.keyPattern,
-        statusCode: error?.statusCode || 500,
-        stage: diagnostic.stage
+        ...diagnostic,
+        statusCode: error?.statusCode || 500
       });
       return res.status(response.statusCode).json({
         error: response.error,
         code: response.code,
+        stage: createStage,
         diagnostic
       });
     }

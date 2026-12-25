@@ -46,10 +46,22 @@ export function safeMongoErrorDetails(error) {
   const codeName = typeof error?.codeName === 'string'
     ? error.codeName
     : '';
+  const errorLabels = error?.errorLabels instanceof Set
+    ? [...error.errorLabels]
+    : Array.isArray(error?.errorLabels)
+      ? error.errorLabels
+      : [];
   const keyPattern = error?.keyPattern && typeof error.keyPattern === 'object'
     ? Object.keys(error.keyPattern).sort()
     : [];
-  return { code, codeName, keyPattern };
+  return {
+    code,
+    codeName,
+    errorLabels: errorLabels
+      .filter((label) => typeof label === 'string')
+      .sort(),
+    keyPattern
+  };
 }
 
 export function classifyCompanyCreationError(error) {
