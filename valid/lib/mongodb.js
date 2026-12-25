@@ -1,6 +1,5 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
-import { ensurePlatformAndTenantCollections } from './tenantProvisioning.js';
 
 const globalConnection = globalThis;
 
@@ -48,7 +47,6 @@ function trackConnection(promise) {
 export default async function dbConnect() {
   const uri = process.env.MONGODB_URI?.trim() || process.env.MONGO_URI?.trim();
   if (mongoose.connection.readyState === 1) {
-    await ensureTenantSchemas();
     return true;
   }
 
@@ -57,7 +55,6 @@ export default async function dbConnect() {
       trackConnection(mongoose.connection.asPromise());
     }
     await globalConnection.mongoConnectionPromise;
-    await ensureTenantSchemas();
     return true;
   }
 
@@ -71,18 +68,5 @@ export default async function dbConnect() {
   }
 
   await globalConnection.mongoConnectionPromise;
-  await ensureTenantSchemas();
   return true;
-}
-
-async function ensureTenantSchemas() {
-  if (!globalConnection.tenantSchemaPromise) {
-    globalConnection.tenantSchemaPromise = ensurePlatformAndTenantCollections(
-      mongoose.connection.db
-    ).catch((error) => {
-      globalConnection.tenantSchemaPromise = null;
-      throw error;
-    });
-  }
-  await globalConnection.tenantSchemaPromise;
 }

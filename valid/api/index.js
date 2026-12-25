@@ -76,6 +76,7 @@ export function getApiErrorResponse(error) {
       message: error?.message || 'The request could not be completed.'
     };
   }
+
   if (error instanceof MongoConnectionError
     || ['MongoServerSelectionError', 'MongoNetworkError'].includes(error?.name)) {
     return { statusCode: 503, message: 'Database is temporarily unavailable.' };
@@ -88,6 +89,21 @@ export function getApiErrorResponse(error) {
     return { statusCode: 504, message: 'The request timed out. Please try again.' };
   }
   return { statusCode: 500, message: 'A server error occurred.' };
+}
+
+export function getSafeMongoLogDetails(error) {
+  const errmsg = String(error?.errmsg || '').replace(
+    /mongodb(?:\+srv)?:\/\/[^\s"'`,]+/gi,
+    '[redacted MongoDB URI]'
+  ).replace(
+    /([?&](?:authSource|user|username|password|pwd)=)[^&\s"'`,]+/gi,
+    '$1[redacted]'
+  );
+  return {
+    code: error?.code || '',
+    codeName: String(error?.codeName || ''),
+    errmsg
+  };
 }
 
 export function isAuthRouteAvailableOnHost(authRoute, isPlatformHost) {
@@ -228,7 +244,7 @@ export default async function handler(req, res) {
   } catch (error) {
     console.error(`Unhandled API failure for ${route}:`, {
       name: error instanceof Error ? error.name : 'UnknownError',
-      code: error?.code || '',
+      ...getSafeMongoLogDetails(error),
       statusCode: error?.statusCode || 500,
       step: 'apiDispatch'
     });
