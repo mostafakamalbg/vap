@@ -34,6 +34,7 @@ import portalCompanies from '../api-handlers/portal-companies.js';
 import manifest from '../api-handlers/manifest.js';
 import fosolSurokkha from '../api-handlers/fosol-surokkha.js';
 import { Company } from '../lib/models.js';
+import { resolveCompanyTenantDatabase } from '../lib/tenantResolver.js';
 
 const handlers = {
   backup,
@@ -142,6 +143,11 @@ export default async function handler(req, res) {
     };
     return await fosolSurokkha(req, res);
   }
+  if (req.method === 'DELETE') {
+    return res.status(403).json({
+      error: 'Zero Destructive Operations: MongoDB delete requests are disabled.'
+    });
+  }
 
   try {
     const requestHost = getRequestHost(req);
@@ -173,7 +179,9 @@ export default async function handler(req, res) {
         return res.status(404).json({ error: 'Not Found' });
       }
       if (authRoute) req.query = { ...req.query, route: authRoute };
-      let companyId = VALID_COMPANY_ID;
+      let companyId = ['primary', 'secondary'].includes(domainResolution.kind)
+        ? domainResolution.companyId
+        : VALID_COMPANY_ID;
       if (String(req.headers?.cookie || '').includes('vap_session=') && await dbConnect()) {
         const user = await getSessionUser(req);
         companyId = user?.companyId || VALID_COMPANY_ID;
@@ -185,7 +193,8 @@ export default async function handler(req, res) {
         const requestedCompanyId = String(req.body?.companyId || req.query?.companyId || '');
         if (/^c_[a-f0-9]{32}$/i.test(requestedCompanyId)) companyId = requestedCompanyId;
       }
-      return await runWithCompanyId(companyId, () => auth(req, res));
+      const databaseName = await resolveCompanyTenantDatabase(companyId);
+      return await runWithCompanyId(companyId, () => auth(req, res), databaseName);
     }
 
     const selectedHandler = Object.hasOwn(handlers, route) ? handlers[route] : null;
@@ -197,7 +206,9 @@ export default async function handler(req, res) {
     if (!isMainAppHost(requestHost) && route === 'portal-companies') {
       return res.status(404).json({ error: 'Not Found' });
     }
-    let companyId = VALID_COMPANY_ID;
+    let companyId = ['primary', 'secondary'].includes(domainResolution.kind)
+      ? domainResolution.companyId
+      : VALID_COMPANY_ID;
     if (String(req.headers?.cookie || '').includes('vap_session=')) {
       if (await dbConnect()) {
         const user = await getSessionUser(req);
@@ -208,7 +219,12 @@ export default async function handler(req, res) {
         }
       }
     }
-    return await runWithCompanyId(companyId, () => selectedHandler(req, res));
+    const databaseName = await resolveCompanyTenantDatabase(companyId);
+    return await runWithCompanyId(
+      companyId,
+      () => selectedHandler(req, res),
+      databaseName
+    );
   } catch (error) {
     console.error(`Unhandled API failure for ${route}:`, error);
     if (res.headersSent || res.writableEnded) return;

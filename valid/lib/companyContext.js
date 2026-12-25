@@ -4,12 +4,28 @@ export const VALID_COMPANY_ID = 'valid-agro';
 
 const companyContext = new AsyncLocalStorage();
 
-export function getCompanyId() {
-  return companyContext.getStore() || VALID_COMPANY_ID;
+export class DestructiveOperationError extends Error {
+  constructor(operation) {
+    super(`Destructive MongoDB operation "${operation}" is disabled by Zero Destructive Operations.`);
+    this.name = 'DestructiveOperationError';
+    this.statusCode = 403;
+  }
 }
 
-export function runWithCompanyId(companyId, callback) {
-  return companyContext.run(String(companyId || VALID_COMPANY_ID), callback);
+export function getCompanyId() {
+  const store = companyContext.getStore();
+  return store?.companyId || store || VALID_COMPANY_ID;
+}
+
+export function getTenantDatabaseName() {
+  return companyContext.getStore()?.databaseName || '';
+}
+
+export function runWithCompanyId(companyId, callback, databaseName = '') {
+  return companyContext.run({
+    companyId: String(companyId || VALID_COMPANY_ID),
+    databaseName: String(databaseName || '').trim()
+  }, callback);
 }
 
 export function getCompanyQueryFilter(companyId = getCompanyId()) {
@@ -90,7 +106,32 @@ function scopeAggregateStages(stages, companyId) {
   return stages;
 }
 
+export function zeroDestructiveOperationsPlugin(schema) {
+  const block = (operation) => {
+    throw new DestructiveOperationError(operation);
+  };
+  for (const operation of [
+    'deleteOne',
+    'deleteMany',
+    'findOneAndDelete',
+    'findOneAndRemove',
+    'remove'
+  ]) {
+    schema.pre(operation, function blockDestructiveOperation() {
+      block(operation);
+    });
+  }
+  schema.pre('bulkWrite', function blockDestructiveBulkWrite(operations) {
+    if (operations.some((operation) => (
+      operation?.deleteOne || operation?.deleteMany
+    ))) {
+      block('bulkWrite(delete)');
+    }
+  });
+}
+
 export function tenantIsolationPlugin(schema) {
+  zeroDestructiveOperationsPlugin(schema);
   schema.add({ companyId: { type: String, index: true } });
   schema.pre('save', function setTenantId() {
     this.companyId = getCompanyId();
@@ -102,7 +143,7 @@ export function tenantIsolationPlugin(schema) {
     });
     next();
   });
-  schema.pre('bulkWrite', function scopeBulkWrite(next, operations) {
+  schema.pre('bulkWrite', function scopeBulkWrite(operations) {
     const companyId = getCompanyId();
     operations.forEach((operation) => {
       const [operationName, definition] = Object.entries(operation)[0] || [];
@@ -113,6 +154,9 @@ export function tenantIsolationPlugin(schema) {
         definition.document.companyId = companyId;
         return;
       }
+      if (['deleteOne', 'deleteMany'].includes(operationName)) {
+        throw new DestructiveOperationError(operationName);
+      }
       definition.filter = scopeFilter(definition.filter || {}, companyId);
       if (['updateOne', 'updateMany'].includes(operationName)) {
         definition.update = scopeUpdate(definition.update, companyId, Boolean(definition.upsert));
@@ -121,7 +165,6 @@ export function tenantIsolationPlugin(schema) {
         definition.replacement.companyId = companyId;
       }
     });
-    next();
   });
 
   for (const operation of [

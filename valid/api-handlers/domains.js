@@ -15,7 +15,8 @@ import {
   normalizeHost,
   resolveDomain
 } from '../lib/domains.js';
-import { VALID_COMPANY_ID } from '../lib/companyContext.js';
+import { runWithCompanyId, VALID_COMPANY_ID } from '../lib/companyContext.js';
+import { resolveCompanyTenantDatabase } from '../lib/tenantResolver.js';
 
 const DOMAIN_ACTIONS = new Set([
   'context',
@@ -96,11 +97,16 @@ export default async function handler(req, res) {
           { new: true }
         ).lean();
         if (!redeemed) return res.status(400).json({ error: 'Invalid or expired handoff code.' });
-        const account = await User.findById(record.userId).setOptions({ skipTenantIsolation: true }).lean();
+        const databaseName = await resolveCompanyTenantDatabase(destination.companyId);
+        const account = await runWithCompanyId(destination.companyId, () => (
+          User.findById(record.userId)
+            .setOptions({ skipTenantIsolation: true })
+            .lean()
+        ), databaseName);
         if (!account || String(account.companyId || 'valid-agro') !== destination.companyId) {
           return res.status(403).json({ error: 'The account is not authorized for this domain.' });
         }
-        setSessionCookie(res, account._id);
+        setSessionCookie(res, account._id, destination.companyId);
         return res.status(200).json({ user: await publicUser(account) });
       }
     }

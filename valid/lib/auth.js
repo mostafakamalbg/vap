@@ -7,7 +7,11 @@ import {
 import { promisify } from 'node:util';
 import { AdminSeat, Company, User } from './models.js';
 import { normalizeOfficerCode } from '../shared/codes.js';
-import { VALID_COMPANY_ID } from './companyContext.js';
+import { runWithCompanyId, VALID_COMPANY_ID } from './companyContext.js';
+import {
+  resolveCompanyTenantDatabase,
+  resolveTenantDatabaseName
+} from './tenantResolver.js';
 import { getRequestHost, isMainAppHost } from './domains.js';
 import {
   ADMIN_ROLE_VALUES,
@@ -65,9 +69,10 @@ function parseCookies(header = '') {
   );
 }
 
-export function setSessionCookie(res, userId) {
+export function setSessionCookie(res, userId, companyId = VALID_COMPANY_ID) {
   const payload = Buffer.from(JSON.stringify({
     sub: String(userId),
+    companyId: String(companyId || VALID_COMPANY_ID),
     exp: Math.floor(Date.now() / 1000) + SESSION_DURATION_SECONDS
   })).toString('base64url');
   const value = `${payload}.${sign(payload)}`;
@@ -184,14 +189,54 @@ function readSession(req) {
 export async function getSessionUser(req) {
   const session = readSession(req);
   if (!session?.sub) return null;
-  const user = await User.findById(session.sub).setOptions({ skipTenantIsolation: true }).lean();
-  if (!user || !isActiveUserStatus(user.status)) return null;
-  const companyId = user.companyId || VALID_COMPANY_ID;
-  if (companyId !== VALID_COMPANY_ID) {
-    const company = await Company.findById(companyId).lean();
-    if (!company || company.status === 'inactive') return null;
+  const readTenantUser = async (companyId, databaseName) => runWithCompanyId(companyId, async () => {
+    const user = await User.findById(session.sub)
+      .setOptions({ skipTenantIsolation: true })
+      .lean();
+    if (!user || !isActiveUserStatus(user.status)) return null;
+    const resolvedCompanyId = user.companyId || VALID_COMPANY_ID;
+    if (resolvedCompanyId !== companyId) return null;
+    if (resolvedCompanyId !== VALID_COMPANY_ID) {
+      const company = await Company.findById(resolvedCompanyId).lean();
+      if (!company || company.status === 'inactive') return null;
+    }
+    return normalizeUser(user);
+  }, databaseName);
+
+  if (session.companyId) {
+    const databaseName = await resolveCompanyTenantDatabase(session.companyId);
+    return readTenantUser(session.companyId, databaseName);
   }
-  return normalizeUser(user);
+
+  const legacyUser = await readTenantUser(
+    VALID_COMPANY_ID,
+    await resolveCompanyTenantDatabase(VALID_COMPANY_ID)
+  );
+  if (legacyUser) return legacyUser;
+
+  const registeredCompanies = await Company.find({
+    databaseName: { $exists: true, $ne: '' }
+  }).select('_id databaseName').lean();
+  const candidates = [
+    ...registeredCompanies.map((company) => ({
+      companyId: String(company._id),
+      databaseName: company.databaseName
+    })),
+    {
+      companyId: 'mohananda-agro',
+      databaseName: resolveTenantDatabaseName('mohananda-agro')
+    }
+  ];
+  for (const candidate of candidates) {
+    if (candidate.companyId === VALID_COMPANY_ID) continue;
+    const databaseName = resolveTenantDatabaseName(
+      candidate.companyId,
+      candidate.databaseName
+    );
+    const user = await readTenantUser(candidate.companyId, databaseName);
+    if (user) return user;
+  }
+  return null;
 }
 
 export async function hasSuperAdminAccess(user) {

@@ -1,7 +1,11 @@
 import mongoose from 'mongoose';
 import { LEGACY_INVOICE_SESSION } from '../shared/sessions.js';
 import { USER_ROLE_VALUES, USER_STATUS_VALUES } from '../shared/roles.js';
-import { tenantIsolationPlugin } from './companyContext.js';
+import {
+  tenantIsolationPlugin,
+  zeroDestructiveOperationsPlugin
+} from './companyContext.js';
+import { createTenantModelProxy } from './tenantResolver.js';
 
 const { Schema } = mongoose;
 const tenantSchemas = [];
@@ -341,6 +345,7 @@ tenantSchemas.push(sessionCatalogSchema);
 const companySchema = new Schema({
   _id: { type: String, required: true },
   slug: { type: String, lowercase: true, trim: true, unique: true, sparse: true },
+  databaseName: { type: String, default: '' },
   name: { type: String, required: true, trim: true },
   secondaryName: { type: String, default: '' },
   tagline: { type: String, default: '' },
@@ -386,36 +391,56 @@ const domainExchangeCodeSchema = new Schema({
 
 tenantSchemas.forEach((schema) => schema.plugin(tenantIsolationPlugin));
 companySettingsSchema.plugin(tenantIsolationPlugin);
+companySchema.plugin(zeroDestructiveOperationsPlugin);
+adminSeatSchema.plugin(zeroDestructiveOperationsPlugin);
+tenantDomainSchema.plugin(zeroDestructiveOperationsPlugin);
+domainExchangeCodeSchema.plugin(zeroDestructiveOperationsPlugin);
 
-export const User = mongoose.models.User || mongoose.model('User', userSchema);
+const defaultUserModel = mongoose.models.User || mongoose.model('User', userSchema);
+export const User = createTenantModelProxy(defaultUserModel);
 export const Company = mongoose.models.Company || mongoose.model('Company', companySchema);
-export const CompanySettings = mongoose.models.CompanySettings
+const defaultCompanySettingsModel = mongoose.models.CompanySettings
   || mongoose.model('CompanySettings', companySettingsSchema);
+export const CompanySettings = createTenantModelProxy(defaultCompanySettingsModel);
 export const TenantDomain = mongoose.models.TenantDomain
   || mongoose.model('TenantDomain', tenantDomainSchema);
 export const DomainExchangeCode = mongoose.models.DomainExchangeCode
   || mongoose.model('DomainExchangeCode', domainExchangeCodeSchema);
 export const AdminSeat = mongoose.models.AdminSeat || mongoose.model('AdminSeat', adminSeatSchema);
-export const BusinessRecord = mongoose.models.BusinessRecord
+const defaultBusinessRecordModel = mongoose.models.BusinessRecord
   || mongoose.model('BusinessRecord', businessRecordSchema);
-export const Product = mongoose.models.Product || mongoose.model('Product', productSchema);
-export const Dealer = mongoose.models.Dealer || mongoose.model('Dealer', dealerSchema);
-export const Invoice = mongoose.models.Invoice || mongoose.model('Invoice', invoiceSchema);
-export const Payment = mongoose.models.Payment || mongoose.model('Payment', paymentSchema);
-export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);
-export const InvoiceSequence = mongoose.models.InvoiceSequence
+export const BusinessRecord = createTenantModelProxy(defaultBusinessRecordModel);
+const defaultProductModel = mongoose.models.Product || mongoose.model('Product', productSchema);
+export const Product = createTenantModelProxy(defaultProductModel);
+const defaultDealerModel = mongoose.models.Dealer || mongoose.model('Dealer', dealerSchema);
+export const Dealer = createTenantModelProxy(defaultDealerModel);
+const defaultInvoiceModel = mongoose.models.Invoice || mongoose.model('Invoice', invoiceSchema);
+export const Invoice = createTenantModelProxy(defaultInvoiceModel);
+const defaultPaymentModel = mongoose.models.Payment || mongoose.model('Payment', paymentSchema);
+export const Payment = createTenantModelProxy(defaultPaymentModel);
+const defaultOrderModel = mongoose.models.Order || mongoose.model('Order', orderSchema);
+export const Order = createTenantModelProxy(defaultOrderModel);
+const defaultInvoiceSequenceModel = mongoose.models.InvoiceSequence
   || mongoose.model('InvoiceSequence', invoiceSequenceSchema);
-export const SalesOfficer = mongoose.models.SalesOfficer
+export const InvoiceSequence = createTenantModelProxy(defaultInvoiceSequenceModel);
+const defaultSalesOfficerModel = mongoose.models.SalesOfficer
   || mongoose.model('SalesOfficer', salesOfficerSchema);
-export const OfficerDirectory = mongoose.models.OfficerDirectory
+export const SalesOfficer = createTenantModelProxy(defaultSalesOfficerModel);
+const defaultOfficerDirectoryModel = mongoose.models.OfficerDirectory
   || mongoose.model('OfficerDirectory', officerDirectorySchema);
-export const AdminDirectory = mongoose.models.AdminDirectory
+export const OfficerDirectory = createTenantModelProxy(defaultOfficerDirectoryModel);
+const defaultAdminDirectoryModel = mongoose.models.AdminDirectory
   || mongoose.model('AdminDirectory', adminDirectorySchema);
-export const DealerSalesTarget = mongoose.models.DealerSalesTarget
+export const AdminDirectory = createTenantModelProxy(defaultAdminDirectoryModel);
+const defaultDealerSalesTargetModel = mongoose.models.DealerSalesTarget
   || mongoose.model('DealerSalesTarget', dealerSalesTargetSchema);
-export const MonthlySalesCollection = mongoose.models.MonthlySalesCollection
+export const DealerSalesTarget = createTenantModelProxy(defaultDealerSalesTargetModel);
+const defaultMonthlySalesCollectionModel = mongoose.models.MonthlySalesCollection
   || mongoose.model('MonthlySalesCollection', monthlySalesCollectionSchema);
-export const PresenceSession = mongoose.models.PresenceSession
+export const MonthlySalesCollection = createTenantModelProxy(defaultMonthlySalesCollectionModel);
+const defaultPresenceSessionModel = mongoose.models.PresenceSession
   || mongoose.model('PresenceSession', presenceSessionSchema);
-export const SessionCatalog = mongoose.models.SessionCatalog
+export const PresenceSession = createTenantModelProxy(defaultPresenceSessionModel);
+const defaultSessionCatalogModel = mongoose.models.SessionCatalog
   || mongoose.model('SessionCatalog', sessionCatalogSchema);
+export const SessionCatalog = createTenantModelProxy(defaultSessionCatalogModel);

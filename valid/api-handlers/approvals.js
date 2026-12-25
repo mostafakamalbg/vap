@@ -54,6 +54,10 @@ async function applyRequest(request, session, user) {
   const options = transactionOptions(session);
   const { requestType, targetId, original, originalUpdatedAt, proposed } = request;
 
+  if (requestType === 'invoice_delete' || requestType === 'payment_delete') {
+    fail(403, 'Zero Destructive Operations: delete approvals are disabled.');
+  }
+
   if (requestType === 'invoice_delete') {
     const currentQuery = Invoice.findOne({ id: targetId });
     if (session) currentQuery.session(session);

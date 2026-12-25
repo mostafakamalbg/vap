@@ -46,7 +46,7 @@ export default async function handler(req, res) {
       dealerCode: formatDealerCode(dealer.code),
       phone
     });
-    setSessionCookie(res, user._id);
+    setSessionCookie(res, user._id, user.companyId || 'valid-agro');
     return res.status(201).json({
       message: 'ডিলার অ্যাকাউন্ট তৈরি হয়েছে।',
       user: await publicUser(user)

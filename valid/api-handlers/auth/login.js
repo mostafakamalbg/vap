@@ -42,7 +42,7 @@ export default async function handler(req, res) {
       return res.status(403).json({ error: 'নির্বাচিত লগইন ধরনের সঙ্গে এই অ্যাকাউন্টের ভূমিকা মিলছে না।' });
     }
 
-    setSessionCookie(res, user._id);
+    setSessionCookie(res, user._id, companyId);
     return res.status(200).json({
       user: await publicUser(user)
     });

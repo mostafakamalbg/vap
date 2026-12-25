@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "node --test lib/*.test.js shared/*.test.js",
+    "check:tenant-isolation": "node --env-file-if-exists=.env scripts/check-tenant-isolation.mjs --dry-run",
     "provision:admin": "node --env-file-if-exists=.env scripts/provision-admin.mjs",
     "sync:master-data-collections": "node --env-file-if-exists=.env scripts/sync-master-data-collections.mjs",
     "sync:tenant-domains": "node --env-file-if-exists=.env scripts/sync-tenant-domains.mjs",

@@ -19,7 +19,7 @@ export default async function handler(req, res) {
     if (!user || !await verifyPassword(password, user.passwordHash) || !isActiveUserStatus(user.status)) {
       return res.status(401).json({ error: 'ডিলার কোড, ফোন নম্বর অথবা পাসওয়ার্ড সঠিক নয়।' });
     }
-    setSessionCookie(res, user._id);
+    setSessionCookie(res, user._id, user.companyId || 'valid-agro');
     return res.status(200).json({ user: await publicUser(user) });
   } catch (error) {
     if (error instanceof MongoConnectionError) {

@@ -21,6 +21,11 @@ import { runWithCompanyId } from '../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { normalizePortalCompanyEdit } from '../lib/portalCompanyEdit.js';
 import { ADMIN_ROLE, ADMIN_ROLE_VALUES } from '../shared/roles.js';
+import {
+  createTenantDatabaseName,
+  resolveCompanyTenantDatabase,
+  resolveTenantDatabaseName
+} from '../lib/tenantResolver.js';
 
 const LEGACY_COMPANY_ID = 'valid-agro';
 
@@ -63,6 +68,29 @@ async function listCompanies() {
 
   return Promise.all(companies.map(async (company) => {
     const companyId = String(company._id);
+    const databaseName = await resolveCompanyTenantDatabase(companyId);
+    const [tenantMetrics, domains] = await Promise.all([
+      runWithCompanyId(companyId, () => Promise.all([
+        countForCompany(User, companyId),
+        countForCompany(Invoice, companyId),
+        countForCompany(Payment, companyId),
+        countForCompany(Product, companyId),
+        countForCompany(Dealer, companyId),
+        countForCompany(BusinessRecord, companyId),
+        CompanySettings.findOne({ _id: companyId }).lean(),
+        User.find({
+          ...companyFilter(companyId),
+          role: { $in: ADMIN_ROLE_VALUES }
+        })
+          .setOptions({ skipTenantIsolation: true })
+          .select('_id name email role companyRole status')
+          .sort({ name: 1, email: 1 })
+          .lean()
+      ]), databaseName),
+      TenantDomain.find({ companyId, removedAt: null })
+        .sort({ isPrimary: -1, host: 1 })
+        .lean()
+    ]);
     const [
       users,
       invoices,
@@ -70,27 +98,9 @@ async function listCompanies() {
       products,
       dealers,
       businessRecords,
-      domains,
       settings,
       admins
-    ] = await Promise.all([
-      countForCompany(User, companyId),
-      countForCompany(Invoice, companyId),
-      countForCompany(Payment, companyId),
-      countForCompany(Product, companyId),
-      countForCompany(Dealer, companyId),
-      countForCompany(BusinessRecord, companyId),
-      TenantDomain.find({ companyId, removedAt: null }).sort({ isPrimary: -1, host: 1 }).lean(),
-      CompanySettings.findOne({ _id: companyId }).lean(),
-      User.find({
-        ...companyFilter(companyId),
-        role: { $in: ADMIN_ROLE_VALUES }
-      })
-        .setOptions({ skipTenantIsolation: true })
-        .select('_id name email role companyRole status')
-        .sort({ name: 1, email: 1 })
-        .lean()
-    ]);
+    ] = tenantMetrics;
     return {
       ...company,
       metrics: { users, invoices, payments, products, dealers, businessRecords },
@@ -159,12 +169,15 @@ export default async function handler(req, res) {
 
       const companyId = `c_${randomUUID().replace(/-/g, '')}`;
       const slug = requestedSlug || slugify(companyName) || companyId.slice(-12);
+      const databaseName = createTenantDatabaseName(companyName, companyId);
       const existingSlug = await Company.findOne({ slug }).select('_id').lean();
       if (existingSlug) return res.status(409).json({ error: 'এই কোম্পানি স্লাগটি ইতোমধ্যে ব্যবহৃত হয়েছে।' });
-      const existingUser = await User.findOne({ email: ownerEmail })
-        .setOptions({ skipTenantIsolation: true })
-        .select('_id')
-        .lean();
+      const existingUser = await runWithCompanyId(companyId, () => (
+        User.findOne({ email: ownerEmail })
+          .setOptions({ skipTenantIsolation: true })
+          .select('_id')
+          .lean()
+      ), databaseName);
       if (existingUser) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
       if (primaryHost) {
         const duplicateDomain = await TenantDomain.findOne({ host: primaryHost }).select('_id').lean();
@@ -186,6 +199,7 @@ export default async function handler(req, res) {
         });
         createdCompany = new Company({
           _id: companyId,
+          databaseName,
           slug,
           name: companyName,
           secondaryName,
@@ -198,7 +212,7 @@ export default async function handler(req, res) {
         });
         await createdUser.save(transactionOptions(session));
         await createdCompany.save(transactionOptions(session));
-      }));
+      }), databaseName);
 
       let domain = null;
       if (primaryHost) {
@@ -263,37 +277,45 @@ export default async function handler(req, res) {
       } = edit;
       const setPrimary = req.body?.setPrimary === true;
 
+      const company = await Company.findById(companyId)
+        .setOptions({ skipTenantIsolation: true });
+      if (!company && companyId !== LEGACY_COMPANY_ID) {
+        return res.status(404).json({ error: 'কোম্পানি পাওয়া যায়নি।' });
+      }
+      const databaseName = company?.databaseName
+        ? resolveTenantDatabaseName(companyId, company.databaseName)
+        : await resolveCompanyTenantDatabase(companyId);
+
       const adminUser = adminUserId
-        ? await User.findOne({
-          _id: adminUserId,
-          role: { $in: ADMIN_ROLE_VALUES },
-          ...companyFilter(companyId)
-        })
-          .setOptions({ skipTenantIsolation: true })
-          .select('_id name email role companyRole status')
+        ? await runWithCompanyId(companyId, () => (
+          User.findOne({
+            _id: adminUserId,
+            role: { $in: ADMIN_ROLE_VALUES },
+            ...companyFilter(companyId)
+          })
+            .setOptions({ skipTenantIsolation: true })
+            .select('_id name email role companyRole status')
+        ), databaseName)
         : null;
       if (adminUserId && !adminUser) {
         return res.status(404).json({ error: 'নির্বাচিত কোম্পানি অ্যাডমিন পাওয়া যায়নি।' });
       }
 
       if (adminUser && adminEmail !== adminUser.email.toLowerCase()) {
-        const duplicateEmail = await User.findOne({
-          email: adminEmail,
-          _id: { $ne: adminUser._id }
-        })
-          .setOptions({ skipTenantIsolation: true })
-          .select('_id')
-          .lean();
+        const duplicateEmail = await runWithCompanyId(companyId, () => (
+          User.findOne({
+            email: adminEmail,
+            _id: { $ne: adminUser._id }
+          })
+            .setOptions({ skipTenantIsolation: true })
+            .select('_id')
+            .lean()
+        ), databaseName);
         if (duplicateEmail) {
           return res.status(409).json({ error: 'এই ইমেইল ঠিকানাটি অন্য একটি অ্যাকাউন্টে ব্যবহৃত হচ্ছে।' });
         }
       }
 
-      const company = await Company.findById(companyId)
-        .setOptions({ skipTenantIsolation: true });
-      if (!company && companyId !== LEGACY_COMPANY_ID) {
-        return res.status(404).json({ error: 'কোম্পানি পাওয়া যায়নি।' });
-      }
       if (!company && !adminUser) {
         return res.status(409).json({ error: 'কোম্পানির তথ্য সংরক্ষণের জন্য একটি কোম্পানি অ্যাডমিন অ্যাকাউন্ট প্রয়োজন।' });
       }
@@ -395,7 +417,7 @@ export default async function handler(req, res) {
             );
           }
         }
-      }));
+      }), databaseName);
 
       return res.status(200).json({
         message: 'কোম্পানি, ডোমেইন ও অ্যাডমিন তথ্য আপডেট হয়েছে।',

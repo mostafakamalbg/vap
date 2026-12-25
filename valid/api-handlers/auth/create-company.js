@@ -9,6 +9,7 @@ import {
 import { runWithCompanyId } from '../../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../../lib/transactions.js';
 import { ADMIN_ROLE } from '../../shared/roles.js';
+import { createTenantDatabaseName } from '../../lib/tenantResolver.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
@@ -31,15 +32,18 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'কোম্পানির তথ্য ও সঠিক মালিকের অ্যাকাউন্টের তথ্য দিন। পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।' });
     }
 
-    const existingUser = await User.findOne({ email: ownerEmail })
-      .setOptions({ skipTenantIsolation: true })
-      .select('_id')
-      .lean();
+    const companyId = `c_${randomUUID().replace(/-/g, '')}`;
+    const databaseName = createTenantDatabaseName(companyName, companyId);
+    const existingUser = await runWithCompanyId(companyId, () => (
+      User.findOne({ email: ownerEmail })
+        .setOptions({ skipTenantIsolation: true })
+        .select('_id')
+        .lean()
+    ), databaseName);
     if (existingUser) {
       return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
     }
 
-    const companyId = `c_${randomUUID().replace(/-/g, '')}`;
     const ownerPasswordHash = await hashPassword(password);
     const { user, company } = await runWithCompanyId(companyId, async () => {
       let createdUser;
@@ -55,6 +59,7 @@ export default async function handler(req, res) {
         });
         createdCompany = new Company({
           _id: companyId,
+          databaseName,
           name: companyName,
           address: companyAddress,
           hotline: companyHotline,
@@ -64,9 +69,9 @@ export default async function handler(req, res) {
         await createdCompany.save(transactionOptions(session));
       });
       return { user: createdUser, company: createdCompany };
-    });
+    }, databaseName);
 
-    setSessionCookie(res, user._id);
+    setSessionCookie(res, user._id, companyId);
     return res.status(201).json({
       message: 'কোম্পানি অ্যাকাউন্ট তৈরি হয়েছে।',
       user: await publicUser(user),

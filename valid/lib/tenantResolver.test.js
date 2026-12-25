@@ -1,0 +1,63 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import mongoose from 'mongoose';
+import {
+  Company,
+  Dealer,
+  User
+} from './models.js';
+import {
+  getTenantDatabaseName,
+  runWithCompanyId,
+  VALID_COMPANY_ID
+} from './companyContext.js';
+import {
+  resolveTenantDatabaseName,
+  TenantResolutionError
+} from './tenantResolver.js';
+
+test('tenant database mapping preserves the exact company database names', () => {
+  assert.equal(resolveTenantDatabaseName(VALID_COMPANY_ID), 'Valid Agro Product Limited');
+  assert.equal(resolveTenantDatabaseName('mohananda-agro'), 'Mohananda Agro');
+  assert.equal(
+    resolveTenantDatabaseName('future-company', 'SARA ERP - future-company'),
+    'SARA ERP - future-company'
+  );
+  assert.throws(
+    () => resolveTenantDatabaseName('future-company'),
+    TenantResolutionError
+  );
+});
+
+test('tenant models route to the selected database while platform models stay on the default connection', async () => {
+  const validDatabase = await runWithCompanyId(VALID_COMPANY_ID, () => User.db.name);
+  const dealerDatabase = await runWithCompanyId(VALID_COMPANY_ID, () => Dealer.db.name);
+  const explicitDatabase = await runWithCompanyId(
+    'c_12345678901234567890123456789012',
+    () => User.db.name,
+    'SARA ERP - explicit'
+  );
+
+  assert.equal(validDatabase, 'Valid Agro Product Limited');
+  assert.equal(dealerDatabase, 'Valid Agro Product Limited');
+  assert.equal(explicitDatabase, 'SARA ERP - explicit');
+  assert.equal(User.collection.collectionName, 'users');
+  assert.equal(Dealer.collection.collectionName, 'dealers');
+  assert.equal(Company.db, mongoose.connection);
+  assert.equal(getTenantDatabaseName(), '');
+});
+
+test('zero destructive operations rejects delete and drop-style model calls', async () => {
+  await assert.rejects(
+    User.deleteOne({ _id: 'test' }).exec(),
+    (error) => error?.statusCode === 403 && error?.name === 'DestructiveOperationError'
+  );
+  await assert.rejects(
+    Dealer.bulkWrite([{ deleteOne: { filter: { id: 'test' } } }]),
+    (error) => error?.statusCode === 403 && error?.name === 'DestructiveOperationError'
+  );
+  await assert.rejects(
+    Company.deleteMany({}).exec(),
+    (error) => error?.statusCode === 403 && error?.name === 'DestructiveOperationError'
+  );
+});
