@@ -47,8 +47,54 @@ async function countForCompany(Model, companyId) {
     .setOptions({ skipTenantIsolation: true });
 }
 
-async function listCompanies() {
-  const savedCompanies = await Company.find({}).sort({ createdAt: 1, _id: 1 }).lean();
+async function loadTenantMetrics(companyId, databaseName) {
+  return runWithCompanyId(companyId, () => Promise.all([
+    countForCompany(User, companyId),
+    countForCompany(Invoice, companyId),
+    countForCompany(Payment, companyId),
+    countForCompany(Product, companyId),
+    countForCompany(Dealer, companyId),
+    countForCompany(BusinessRecord, companyId),
+    CompanySettings.findOne({ _id: companyId }).lean(),
+    User.find({
+      ...companyFilter(companyId),
+      role: { $in: ADMIN_ROLE_VALUES }
+    })
+      .setOptions({ skipTenantIsolation: true })
+      .select('_id name email role companyRole status')
+      .sort({ name: 1, email: 1 })
+      .lean()
+  ]), databaseName);
+}
+
+function emptyCompanyMetrics() {
+  return {
+    users: 0,
+    invoices: 0,
+    payments: 0,
+    products: 0,
+    dealers: 0,
+    businessRecords: 0
+  };
+}
+
+function safeCompanyDiagnostic(error, stage) {
+  return {
+    stage,
+    code: String(error?.code || 'UNKNOWN'),
+    name: error instanceof Error ? error.name : 'UnknownError'
+  };
+}
+
+export async function listCompanies({
+  loadSavedCompanies = () => Company.find({}).sort({ createdAt: 1, _id: 1 }).lean(),
+  resolveTenantDatabase = resolveCompanyTenantDatabase,
+  loadMetrics = loadTenantMetrics,
+  loadDomains = (companyId) => TenantDomain.find({ companyId, removedAt: null })
+    .sort({ isPrimary: -1, host: 1 })
+    .lean()
+} = {}) {
+  const savedCompanies = await loadSavedCompanies();
   const companies = savedCompanies.map((company) => ({
     ...company,
     status: company.status || 'active',
@@ -68,50 +114,57 @@ async function listCompanies() {
 
   return Promise.all(companies.map(async (company) => {
     const companyId = String(company._id);
-    const databaseName = await resolveCompanyTenantDatabase(companyId, company);
-    const [tenantMetrics, domains] = await Promise.all([
-      runWithCompanyId(companyId, () => Promise.all([
-        countForCompany(User, companyId),
-        countForCompany(Invoice, companyId),
-        countForCompany(Payment, companyId),
-        countForCompany(Product, companyId),
-        countForCompany(Dealer, companyId),
-        countForCompany(BusinessRecord, companyId),
-        CompanySettings.findOne({ _id: companyId }).lean(),
-        User.find({
-          ...companyFilter(companyId),
-          role: { $in: ADMIN_ROLE_VALUES }
-        })
-          .setOptions({ skipTenantIsolation: true })
-          .select('_id name email role companyRole status')
-          .sort({ name: 1, email: 1 })
-          .lean()
-      ]), databaseName),
-      TenantDomain.find({ companyId, removedAt: null })
-        .sort({ isPrimary: -1, host: 1 })
-        .lean()
-    ]);
-    const [
-      users,
-      invoices,
-      payments,
-      products,
-      dealers,
-      businessRecords,
-      settings,
-      admins
-    ] = tenantMetrics;
-    return {
-      ...company,
-      metrics: { users, invoices, payments, products, dealers, businessRecords },
-      domains,
-      admins,
-      brandingSummary: {
-        customFields: settings?.customFields?.length || 0,
-        paymentMethods: settings?.paymentMethods?.length || 0,
-        invoiceHeaderFields: settings?.invoiceHeaderFields?.length || 0
-      }
-    };
+    let stage = 'tenantResolution';
+    try {
+      const databaseName = await resolveTenantDatabase(companyId, company);
+      stage = 'tenantDataLoad';
+      const [tenantMetrics, domains] = await Promise.all([
+        loadMetrics(companyId, databaseName),
+        loadDomains(companyId)
+      ]);
+      const [
+        users,
+        invoices,
+        payments,
+        products,
+        dealers,
+        businessRecords,
+        settings,
+        admins
+      ] = tenantMetrics;
+      return {
+        ...company,
+        metrics: { users, invoices, payments, products, dealers, businessRecords },
+        domains,
+        admins,
+        brandingSummary: {
+          customFields: settings?.customFields?.length || 0,
+          paymentMethods: settings?.paymentMethods?.length || 0,
+          invoiceHeaderFields: settings?.invoiceHeaderFields?.length || 0
+        }
+      };
+    } catch (error) {
+      const diagnostic = safeCompanyDiagnostic(error, stage);
+      console.error('Portal company item failed:', {
+        companyId,
+        stage,
+        name: diagnostic.name,
+        code: diagnostic.code,
+        statusCode: error?.statusCode || 500
+      });
+      return {
+        ...company,
+        metrics: emptyCompanyMetrics(),
+        domains: [],
+        admins: [],
+        brandingSummary: {
+          customFields: 0,
+          paymentMethods: 0,
+          invoiceHeaderFields: 0
+        },
+        diagnostics: { companyLoad: diagnostic }
+      };
+    }
   }));
 }
 
@@ -433,6 +486,9 @@ export default async function handler(req, res) {
       name: error instanceof Error ? error.name : 'UnknownError',
       code: error?.code || '',
       statusCode: error?.statusCode || 500,
+      step: String(req.query?.action || req.body?.action || 'list') === 'list'
+        ? 'listCompanies'
+        : 'portalCompanyAction',
       action: String(req.query?.action || req.body?.action || 'list'),
       method: req.method
     });

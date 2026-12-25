@@ -16,6 +16,7 @@ import {
   resolveTenantDatabaseName,
   TenantResolutionError
 } from './tenantResolver.js';
+import { listCompanies } from '../api-handlers/portal-companies.js';
 
 test('tenant database mapping preserves the exact company database names', () => {
   assert.equal(resolveTenantDatabaseName(VALID_COMPANY_ID), 'Valid Agro Product Limited');
@@ -40,6 +41,55 @@ test('existing company records resolve known databases from their name without m
   assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
     name: 'Mohananda Industries'
   }), 'Mohananda Agro');
+  assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
+    name: 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ'
+  }), 'Mohananda Agro');
+  assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
+    name: 'মহানন্দা এগ্রো'
+  }), 'Mohananda Agro');
+});
+
+test('company list keeps Bengali legacy records and isolates non-mapping records', async () => {
+  const mohanandaId = 'c_0123456789abcdef0123456789abcdef';
+  const unknownId = 'c_fedcba9876543210fedcba9876543210';
+  const mohananda = {
+    _id: mohanandaId,
+    name: 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ',
+    ownerUserId: 'owner'
+  };
+  const unknown = {
+    _id: unknownId,
+    name: 'Unknown Legacy Company',
+    ownerUserId: 'owner'
+  };
+  const metricsCalls = [];
+  const companies = await listCompanies({
+    loadSavedCompanies: async () => [
+      { _id: VALID_COMPANY_ID, name: 'Valid Agro' },
+      mohananda,
+      unknown
+    ],
+    loadMetrics: async (companyId, databaseName) => {
+      metricsCalls.push({ companyId, databaseName });
+      return [1, 2, 3, 4, 5, 6, {}, []];
+    },
+    loadDomains: async () => []
+  });
+
+  const resolvedMohananda = companies.find((company) => company._id === mohanandaId);
+  const unresolvedCompany = companies.find((company) => company._id === unknownId);
+  assert.equal(resolvedMohananda.databaseName, undefined);
+  assert.equal(resolvedMohananda.metrics.users, 1);
+  assert.equal(
+    metricsCalls.find((call) => call.companyId === mohanandaId)?.databaseName,
+    'Mohananda Agro'
+  );
+  assert.equal(unresolvedCompany.metrics.users, 0);
+  assert.deepEqual(unresolvedCompany.diagnostics.companyLoad, {
+    stage: 'tenantResolution',
+    code: 'NO_DATABASE_MAPPING',
+    name: 'TenantResolutionError'
+  });
 });
 
 test('tenant models route to the selected database while platform models stay on the default connection', async () => {

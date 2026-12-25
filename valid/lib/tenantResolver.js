@@ -88,6 +88,10 @@ export function createTenantDatabaseName(companyName, companyId) {
 
 function resolveKnownCompanyDatabaseName(companyId, company) {
   const normalizedCompanyId = String(companyId || '').trim();
+  const rawName = String(company?.name || '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
   const normalizedName = String(company?.name || '')
     .normalize('NFKD')
     .toLowerCase()
@@ -103,7 +107,11 @@ function resolveKnownCompanyDatabaseName(companyId, company) {
   if (normalizedCompanyId === 'mohananda-agro'
     || normalizedName === 'mohananda agro'
     || normalizedName === 'mohananda industries'
-    || normalizedName === 'mahananda agro') {
+    || normalizedName === 'mahananda agro'
+    || normalizedName === 'mohananda agro industries'
+    || normalizedName === 'mahananda agro industries'
+    || rawName === 'মহানন্দা এগ্রো ইন্ডাস্ট্রিজ'
+    || rawName === 'মহানন্দা এগ্রো') {
     return MOHANANDA_AGRO_DATABASE_NAME;
   }
   return '';
@@ -135,11 +143,13 @@ export async function resolveCompanyTenantDatabase(companyId, companyRecord = nu
   }
   if (!company) {
     throw new TenantResolutionError(
-      `Company "${companyId}" does not have a dedicated database mapping.`
+      `Company "${companyId}" does not have a dedicated database mapping.`,
+      'NO_DATABASE_MAPPING'
     );
   }
   throw new TenantResolutionError(
-    `Company "${companyId}" does not have a dedicated database mapping.`
+    `Company "${companyId}" does not have a dedicated database mapping.`,
+    'NO_DATABASE_MAPPING'
   );
 }
 
