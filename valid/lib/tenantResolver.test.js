@@ -4,6 +4,10 @@ import mongoose from 'mongoose';
 import {
   Company,
   Dealer,
+  Invoice,
+  Payment,
+  Product,
+  BusinessRecord,
   User
 } from './models.js';
 import {
@@ -106,6 +110,10 @@ test('tenant models route to the selected database while platform models stay on
   assert.equal(explicitDatabase, 'SARA ERP - explicit');
   assert.equal(User.collection.collectionName, 'users');
   assert.equal(Dealer.collection.collectionName, 'dealers');
+  assert.equal(Invoice.collection.collectionName, 'invoices');
+  assert.equal(Payment.collection.collectionName, 'payments');
+  assert.equal(Product.collection.collectionName, 'products');
+  assert.equal(BusinessRecord.collection.collectionName, 'businessrecords');
   assert.equal(Company.db, mongoose.connection);
   assert.equal(getTenantDatabaseName(), '');
 });

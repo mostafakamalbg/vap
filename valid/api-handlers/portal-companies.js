@@ -16,10 +16,13 @@ import {
   hashPassword,
   publicUser
 } from '../lib/auth.js';
-import { isMainAppHost, normalizeHost } from '../lib/domains.js';
 import { runWithCompanyId } from '../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { normalizePortalCompanyEdit } from '../lib/portalCompanyEdit.js';
+import {
+  normalizeCompanySlug,
+  normalizePortalCompanyCreate
+} from '../lib/portalCompanyCreate.js';
 import { ADMIN_ROLE, ADMIN_ROLE_VALUES } from '../shared/roles.js';
 import {
   createTenantDatabaseName,
@@ -168,16 +171,6 @@ export async function listCompanies({
   }));
 }
 
-function slugify(value) {
-  return String(value || '')
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 60);
-}
-
 export default async function handler(req, res) {
   if (!['GET', 'POST', 'PATCH'].includes(req.method)) {
     return res.status(405).json({ error: 'Method Not Allowed' });
@@ -194,37 +187,39 @@ export default async function handler(req, res) {
     }
 
     if (action === 'create' && req.method === 'POST') {
-      const companyName = String(req.body?.companyName || '').trim();
-      const secondaryName = String(req.body?.secondaryName || '').trim();
-      const tagline = String(req.body?.tagline || '').trim();
-      const address = String(req.body?.address || '').trim();
-      const hotline = String(req.body?.hotline || '').trim();
-      const logoUrl = String(req.body?.logoUrl || '').trim();
-      const ownerName = String(req.body?.ownerName || '').trim();
-      const ownerEmail = String(req.body?.ownerEmail || '').trim().toLowerCase();
-      const password = String(req.body?.password || '');
-      const requestedSlug = String(req.body?.slug || '').trim().toLowerCase();
-      const primaryHost = normalizeHost(req.body?.primaryDomain);
-
-      if (companyName.length < 2 || companyName.length > 160
-        || secondaryName.length > 160 || tagline.length > 240
-        || address.length > 500 || hotline.length > 64
-        || ownerName.length < 2 || ownerName.length > 120
-        || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(ownerEmail)
-        || password.length < 10 || password.length > 128
-        || (requestedSlug && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(requestedSlug))
-        || logoUrl.length > 2048
-        || (logoUrl && !/^https:\/\//i.test(logoUrl))
-        || (req.body?.primaryDomain && !primaryHost)
-        || (primaryHost && isMainAppHost(primaryHost))) {
-        return res.status(400).json({ error: 'কোম্পানি, স্লাগ, ডোমেইন ও প্রাথমিক অ্যাডমিনের সঠিক তথ্য দিন। পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।' });
+      const normalized = normalizePortalCompanyCreate(req.body);
+      if (normalized.field) {
+        return res.status(400).json({
+          error: normalized.error,
+          field: normalized.field,
+          reason: normalized.reason
+        });
       }
+      const {
+        companyName,
+        secondaryName,
+        tagline,
+        address,
+        hotline,
+        logoUrl,
+        ownerName,
+        ownerEmail,
+        password,
+        requestedSlug,
+        primaryHost
+      } = normalized;
 
       const companyId = `c_${randomUUID().replace(/-/g, '')}`;
-      const slug = requestedSlug || slugify(companyName) || companyId.slice(-12);
+      const slug = requestedSlug || normalizeCompanySlug(companyName) || companyId.slice(-12);
       const databaseName = createTenantDatabaseName(companyName, companyId);
       const existingSlug = await Company.findOne({ slug }).select('_id').lean();
-      if (existingSlug) return res.status(409).json({ error: 'এই কোম্পানি স্লাগটি ইতোমধ্যে ব্যবহৃত হয়েছে।' });
+      if (existingSlug) {
+        return res.status(409).json({
+          error: 'এই কোম্পানি স্লাগটি ইতোমধ্যে ব্যবহৃত হয়েছে।',
+          field: 'slug',
+          reason: 'duplicateSlug'
+        });
+      }
       const existingUser = await runWithCompanyId(companyId, () => (
         User.findOne({ email: ownerEmail })
           .setOptions({ skipTenantIsolation: true })
@@ -234,7 +229,13 @@ export default async function handler(req, res) {
       if (existingUser) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
       if (primaryHost) {
         const duplicateDomain = await TenantDomain.findOne({ host: primaryHost }).select('_id').lean();
-        if (duplicateDomain) return res.status(409).json({ error: 'এই ডোমেইনটি ইতোমধ্যে নিবন্ধিত।' });
+        if (duplicateDomain) {
+          return res.status(409).json({
+            error: 'এই ডোমেইনটি ইতোমধ্যে নিবন্ধিত।',
+            field: 'primaryDomain',
+            reason: 'duplicateDomain'
+          });
+        }
       }
 
       const passwordHash = await hashPassword(password);

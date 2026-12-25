@@ -26,6 +26,16 @@ const emptyForm = {
   password: ''
 };
 
+function normalizeSlug(value) {
+  return String(value || '')
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+}
+
 async function requestJson(url, options) {
   const response = await fetch(url, options);
   return readJsonResponse(response);
@@ -72,11 +82,18 @@ export default function PortalCompanyManagement() {
 
   const updateForm = (event) => {
     const { name, value } = event.target;
-    setForm((current) => ({ ...current, [name]: value }));
+    setForm((current) => ({
+      ...current,
+      [name]: name === 'slug' ? normalizeSlug(value) : value
+    }));
   };
 
   const createCompany = async (event) => {
     event.preventDefault();
+    if (form.password.length < 10) {
+      setError('পাসওয়ার্ড কমপক্ষে ১০ অক্ষরের হতে হবে।');
+      return;
+    }
     setSaving(true);
     setError('');
     setMessage('');
@@ -273,12 +290,13 @@ export default function PortalCompanyManagement() {
         <h2 className="mb-4 flex items-center gap-2 text-lg font-black text-slate-900">
           <Plus className="h-5 w-5 text-blue-700" /> নতুন কোম্পানি
         </h2>
-        <form onSubmit={createCompany} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <form onSubmit={createCompany} noValidate className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <label className="text-sm font-bold text-slate-700">কোম্পানির নাম *
             <input required name="companyName" value={form.companyName} onChange={updateForm} maxLength={160} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
           </label>
           <label className="text-sm font-bold text-slate-700">স্লাগ (ঐচ্ছিক)
             <input name="slug" value={form.slug} onChange={updateForm} placeholder="company-name" maxLength={60} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
+            <span className="mt-1 block text-xs font-normal text-slate-500">শুধু ইংরেজি অক্ষর, সংখ্যা ও হাইফেন ব্যবহার হবে। ফাঁকা রাখলে কোম্পানির নাম থেকে স্বয়ংক্রিয়ভাবে তৈরি হবে।</span>
           </label>
           <label className="text-sm font-bold text-slate-700">প্রাথমিক ডোমেইন (ঐচ্ছিক)
             <input name="primaryDomain" value={form.primaryDomain} onChange={updateForm} placeholder="companyname.com" className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 font-normal" />
