@@ -86,7 +86,30 @@ export function createTenantDatabaseName(companyName, companyId) {
   return validateDatabaseName(`SARA ERP - ${suffix || 'company'}`);
 }
 
-export async function resolveCompanyTenantDatabase(companyId) {
+function resolveKnownCompanyDatabaseName(companyId, company) {
+  const normalizedCompanyId = String(companyId || '').trim();
+  const normalizedName = String(company?.name || '')
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+  if (normalizedCompanyId === VALID_COMPANY_ID
+    || normalizedName === 'valid agro'
+    || normalizedName === 'valid agro product limited') {
+    return VALID_AGRO_DATABASE_NAME;
+  }
+  if (normalizedCompanyId === 'mohananda-agro'
+    || normalizedName === 'mohananda agro'
+    || normalizedName === 'mohananda industries'
+    || normalizedName === 'mahananda agro') {
+    return MOHANANDA_AGRO_DATABASE_NAME;
+  }
+  return '';
+}
+
+export async function resolveCompanyTenantDatabase(companyId, companyRecord = null) {
   try {
     return resolveTenantDatabaseName(companyId);
   } catch (error) {
@@ -100,13 +123,24 @@ export async function resolveCompanyTenantDatabase(companyId) {
   if (!Company) {
     throw new TenantResolutionError('The platform company registry is unavailable.');
   }
-  const company = await Company.findById(companyId).select('databaseName').lean();
-  if (!company?.databaseName) {
+  const company = companyRecord || await Company.findById(companyId)
+    .select('databaseName name')
+    .lean();
+  if (company?.databaseName) {
+    return resolveTenantDatabaseName(companyId, company.databaseName);
+  }
+  const knownDatabaseName = resolveKnownCompanyDatabaseName(companyId, company);
+  if (knownDatabaseName) {
+    return resolveTenantDatabaseName(companyId, knownDatabaseName);
+  }
+  if (!company) {
     throw new TenantResolutionError(
       `Company "${companyId}" does not have a dedicated database mapping.`
     );
   }
-  return resolveTenantDatabaseName(companyId, company.databaseName);
+  throw new TenantResolutionError(
+    `Company "${companyId}" does not have a dedicated database mapping.`
+  );
 }
 
 export function getTenantDatabase(explicitDatabaseName = '') {

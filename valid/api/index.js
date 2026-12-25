@@ -226,7 +226,11 @@ export default async function handler(req, res) {
       databaseName
     );
   } catch (error) {
-    console.error(`Unhandled API failure for ${route}:`, error);
+    console.error(`Unhandled API failure for ${route}:`, {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      code: error?.code || '',
+      statusCode: error?.statusCode || 500
+    });
     if (res.headersSent || res.writableEnded) return;
     const { statusCode, message } = getApiErrorResponse(error);
     return res.status(statusCode).json({

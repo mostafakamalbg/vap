@@ -12,6 +12,7 @@ import {
   VALID_COMPANY_ID
 } from './companyContext.js';
 import {
+  resolveCompanyTenantDatabase,
   resolveTenantDatabaseName,
   TenantResolutionError
 } from './tenantResolver.js';
@@ -27,6 +28,18 @@ test('tenant database mapping preserves the exact company database names', () =>
     () => resolveTenantDatabaseName('future-company'),
     TenantResolutionError
   );
+});
+
+test('existing company records resolve known databases from their name without mutation', async () => {
+  assert.equal(await resolveCompanyTenantDatabase('c_valid_legacy', {
+    name: 'Valid Agro Product Limited'
+  }), 'Valid Agro Product Limited');
+  assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
+    name: 'Mohananda Agro'
+  }), 'Mohananda Agro');
+  assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
+    name: 'Mohananda Industries'
+  }), 'Mohananda Agro');
 });
 
 test('tenant models route to the selected database while platform models stay on the default connection', async () => {
@@ -45,6 +58,12 @@ test('tenant models route to the selected database while platform models stay on
   assert.equal(Dealer.collection.collectionName, 'dealers');
   assert.equal(Company.db, mongoose.connection);
   assert.equal(getTenantDatabaseName(), '');
+});
+
+test('platform registry models remain on the default Mongoose connection', () => {
+  assert.equal(Company.db, mongoose.connection);
+  assert.equal(Company.db.name, mongoose.connection.name);
+  assert.equal(Company.collection.collectionName, 'companies');
 });
 
 test('zero destructive operations rejects delete and drop-style model calls', async () => {

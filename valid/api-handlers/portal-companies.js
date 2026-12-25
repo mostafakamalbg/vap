@@ -68,7 +68,7 @@ async function listCompanies() {
 
   return Promise.all(companies.map(async (company) => {
     const companyId = String(company._id);
-    const databaseName = await resolveCompanyTenantDatabase(companyId);
+    const databaseName = await resolveCompanyTenantDatabase(companyId, company);
     const [tenantMetrics, domains] = await Promise.all([
       runWithCompanyId(companyId, () => Promise.all([
         countForCompany(User, companyId),
@@ -429,7 +429,13 @@ export default async function handler(req, res) {
     return res.status(404).json({ error: 'Not Found' });
   } catch (error) {
     if (error?.code === 11000) return res.status(409).json({ error: 'স্লাগ, ইমেইল অথবা ডোমেইনটি ইতোমধ্যে ব্যবহৃত।' });
-    console.error('Portal company management failed:', error);
+    console.error('Portal company management failed:', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      code: error?.code || '',
+      statusCode: error?.statusCode || 500,
+      action: String(req.query?.action || req.body?.action || 'list'),
+      method: req.method
+    });
     return res.status(500).json({ error: 'কোম্পানি ব্যবস্থাপনার অনুরোধ সম্পন্ন করা যায়নি।' });
   }
 }
