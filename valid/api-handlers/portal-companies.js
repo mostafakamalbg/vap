@@ -181,6 +181,7 @@ export default async function handler(req, res) {
   const user = authorizePortalAdmin(req, res);
   if (!user) return;
 
+  let createStage = 'requestValidation';
   try {
     const action = String(req.query?.action || req.body?.action || 'list');
     if (action === 'list' && req.method === 'GET') {
@@ -213,6 +214,7 @@ export default async function handler(req, res) {
       const companyId = `c_${randomUUID().replace(/-/g, '')}`;
       const slug = requestedSlug || normalizeCompanySlug(companyName) || companyId.slice(-12);
       const databaseName = createTenantDatabaseName(companyName, companyId);
+      createStage = 'slugLookup';
       const existingSlug = await Company.findOne({ slug }).select('_id').lean();
       if (existingSlug) {
         return res.status(409).json({
@@ -221,6 +223,7 @@ export default async function handler(req, res) {
           reason: 'duplicateSlug'
         });
       }
+      createStage = 'ownerUserLookup';
       const existingUser = await runWithCompanyId(companyId, () => (
         User.findOne({ email: ownerEmail })
           .setOptions({ skipTenantIsolation: true })
@@ -229,6 +232,7 @@ export default async function handler(req, res) {
       ), databaseName);
       if (existingUser) return res.status(409).json({ error: 'এই ইমেইল ঠিকানায় ইতোমধ্যে একটি অ্যাকাউন্ট আছে।' });
       if (primaryHost) {
+        createStage = 'domainLookup';
         const duplicateDomain = await TenantDomain.findOne({ host: primaryHost }).select('_id').lean();
         if (duplicateDomain) {
           return res.status(409).json({
@@ -239,9 +243,11 @@ export default async function handler(req, res) {
         }
       }
 
+      createStage = 'passwordHash';
       const passwordHash = await hashPassword(password);
       let createdUser;
       let createdCompany;
+      createStage = 'tenantTransaction';
       await runWithCompanyId(companyId, () => withTransactionFallback(async (session) => {
         createdUser = new User({
           name: ownerName,
@@ -271,6 +277,7 @@ export default async function handler(req, res) {
 
       let domain = null;
       if (primaryHost) {
+        createStage = 'domainCreate';
         domain = await TenantDomain.create({
           host: primaryHost,
           companyId,
@@ -283,6 +290,7 @@ export default async function handler(req, res) {
         });
       }
 
+      createStage = 'responseBuild';
       return res.status(201).json({
         message: 'নতুন কোম্পানি ও প্রাথমিক কোম্পানি সুপার অ্যাডমিন তৈরি হয়েছে।',
         company: {
@@ -485,15 +493,21 @@ export default async function handler(req, res) {
   } catch (error) {
     if (String(req.query?.action || req.body?.action || 'list') === 'create') {
       const response = classifyCompanyCreationError(error);
+      const diagnostic = {
+        stage: createStage,
+        code: response.code,
+        name: error instanceof Error ? error.name : 'UnknownError'
+      };
       console.error('Portal company creation failed:', {
-        name: error instanceof Error ? error.name : 'UnknownError',
-        code: error?.code || '',
+        name: diagnostic.name,
+        code: diagnostic.code,
         statusCode: error?.statusCode || 500,
-        responseCode: response.code
+        stage: diagnostic.stage
       });
       return res.status(response.statusCode).json({
         error: response.error,
-        code: response.code
+        code: response.code,
+        diagnostic
       });
     }
     console.error('Portal company management failed:', {

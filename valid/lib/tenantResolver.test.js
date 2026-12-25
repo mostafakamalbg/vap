@@ -23,7 +23,7 @@ import {
 import { listCompanies } from '../api-handlers/portal-companies.js';
 
 test('tenant database mapping preserves the exact company database names', () => {
-  assert.equal(resolveTenantDatabaseName(VALID_COMPANY_ID), 'Valid Agro Product Limited');
+  assert.equal(resolveTenantDatabaseName(VALID_COMPANY_ID), 'valid');
   assert.equal(resolveTenantDatabaseName('mohananda-agro'), 'Mohananda Agro');
   assert.equal(
     resolveTenantDatabaseName('future-company', 'SARA ERP - future-company'),
@@ -38,7 +38,7 @@ test('tenant database mapping preserves the exact company database names', () =>
 test('existing company records resolve known databases from their name without mutation', async () => {
   assert.equal(await resolveCompanyTenantDatabase('c_valid_legacy', {
     name: 'Valid Agro Product Limited'
-  }), 'Valid Agro Product Limited');
+  }), 'valid');
   assert.equal(await resolveCompanyTenantDatabase('c_mohananda_legacy', {
     name: 'Mohananda Agro'
   }), 'Mohananda Agro');
@@ -88,6 +88,10 @@ test('company list keeps Bengali legacy records and isolates non-mapping records
     metricsCalls.find((call) => call.companyId === mohanandaId)?.databaseName,
     'Mohananda Agro'
   );
+  assert.equal(
+    metricsCalls.find((call) => call.companyId === VALID_COMPANY_ID)?.databaseName,
+    'valid'
+  );
   assert.equal(unresolvedCompany.metrics.users, 0);
   assert.deepEqual(unresolvedCompany.diagnostics.companyLoad, {
     stage: 'tenantResolution',
@@ -105,8 +109,8 @@ test('tenant models route to the selected database while platform models stay on
     'SARA ERP - explicit'
   );
 
-  assert.equal(validDatabase, 'Valid Agro Product Limited');
-  assert.equal(dealerDatabase, 'Valid Agro Product Limited');
+  assert.equal(validDatabase, 'valid');
+  assert.equal(dealerDatabase, 'valid');
   assert.equal(explicitDatabase, 'SARA ERP - explicit');
   assert.equal(User.collection.collectionName, 'users');
   assert.equal(Dealer.collection.collectionName, 'dealers');

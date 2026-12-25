@@ -6,7 +6,7 @@ import {
   VALID_COMPANY_ID
 } from './companyContext.js';
 
-export const VALID_AGRO_DATABASE_NAME = 'Valid Agro Product Limited';
+export const VALID_AGRO_DATABASE_NAME = 'valid';
 export const MOHANANDA_AGRO_DATABASE_NAME = 'Mohananda Agro';
 
 export class TenantResolutionError extends Error {
