@@ -44,6 +44,27 @@ function redactSensitiveErrorText(value) {
     .replace(/([?&](?:authSource|user|username|password|pwd)=)[^&\s"'`,]+/gi, '$1[redacted]');
 }
 
+function getErrorValidationDetails(errors) {
+  if (!errors) return null;
+  const entries = Array.isArray(errors)
+    ? errors.map((error, index) => [String(index), error])
+    : Object.entries(errors);
+  return Object.fromEntries(entries.map(([key, value]) => [
+    key,
+    value && typeof value === 'object'
+      ? {
+        name: String(value.name || ''),
+        kind: String(value.kind || ''),
+        path: String(value.path || ''),
+        code: typeof value.code === 'string' || typeof value.code === 'number'
+          ? value.code
+          : null,
+        message: redactSensitiveErrorText(value.message || value)
+      }
+      : redactSensitiveErrorText(value)
+  ]));
+}
+
 function logStockInError(operation, error, requestId) {
   const cause = error?.cause;
   const details = (value) => ({
@@ -51,10 +72,12 @@ function logStockInError(operation, error, requestId) {
     code: typeof value?.code === 'string' || typeof value?.code === 'number'
       ? value.code
       : null,
-    ...(value?.keyPattern && typeof value.keyPattern === 'object'
-      ? { keyPattern: value.keyPattern }
-      : {}),
+    codeName: String(value?.codeName || ''),
     message: redactSensitiveErrorText(value?.message || value),
+    errors: getErrorValidationDetails(value?.errors),
+    keyPattern: value?.keyPattern && typeof value.keyPattern === 'object'
+      ? value.keyPattern
+      : null,
     stack: redactSensitiveErrorText(value?.stack || '')
   });
   console.error(JSON.stringify({
@@ -64,7 +87,7 @@ function logStockInError(operation, error, requestId) {
     requestId,
     tenant: getCompanyId(),
     database: getTenantDatabaseName(),
-    err: details(error),
+    ...details(error),
     ...(cause ? { cause: details(cause) } : {})
   }));
 }
@@ -671,7 +694,6 @@ export default async function handler(req, res) {
     });
     return res.status(201).json({ entries });
   } catch (error) {
-    if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
     return sendStockInFailure(
       res,
       'save',
