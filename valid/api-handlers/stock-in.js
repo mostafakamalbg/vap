@@ -37,6 +37,98 @@ function isValidDate(value) {
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value;
 }
 
+function redactSensitiveErrorText(value) {
+  return String(value || '')
+    .replace(/mongodb(?:\+srv)?:\/\/[^\s"'`,]+/gi, '[redacted MongoDB URI]')
+    .replace(/([?&](?:authSource|user|username|password|pwd)=)[^&\s"'`,]+/gi, '$1[redacted]');
+}
+
+function logStockInError(operation, error, requestId) {
+  const cause = error?.cause;
+  const details = (value) => ({
+    name: String(value?.name || 'UnknownError'),
+    code: typeof value?.code === 'string' || typeof value?.code === 'number'
+      ? value.code
+      : null,
+    message: redactSensitiveErrorText(value?.message || value),
+    stack: redactSensitiveErrorText(value?.stack || '')
+  });
+  console.error(JSON.stringify({
+    event: 'stock_in.failure',
+    operation,
+    requestId,
+    err: details(error),
+    ...(cause ? { cause: details(cause) } : {})
+  }));
+}
+
+function getStockInFailure(error, fallbackMessage, fallbackCode) {
+  if ([400, 401, 403, 404, 409, 422].includes(Number(error?.statusCode))) {
+    return {
+      statusCode: Number(error.statusCode),
+      body: { code: 'STOCK_IN_REQUEST_REJECTED', message: error.message }
+    };
+  }
+  if (error?.code === 11000) {
+    return {
+      statusCode: 409,
+      body: {
+        code: 'STOCK_IN_DUPLICATE',
+        message: 'এই স্টক-ইন রেকর্ডটি আগে থেকেই আছে। আবার জমা দেওয়ার আগে হিস্ট্রি দেখুন।'
+      }
+    };
+  }
+  if (['ValidationError', 'CastError'].includes(error?.name)) {
+    return {
+      statusCode: 400,
+      body: {
+        code: 'STOCK_IN_INVALID_DATA',
+        message: 'স্টক-ইন তথ্য সঠিক নয়; পণ্য ও পরিমাণ যাচাই করুন।'
+      }
+    };
+  }
+  if ([
+    'MongoConnectionError',
+    'MongoServerSelectionError',
+    'MongoNetworkError'
+  ].includes(error?.name)) {
+    return {
+      statusCode: 503,
+      body: {
+        code: 'STOCK_IN_DATABASE_UNAVAILABLE',
+        message: 'ডাটাবেজে সাময়িক সমস্যা হয়েছে; কিছুক্ষণ পর আবার চেষ্টা করুন।'
+      }
+    };
+  }
+  if ([
+    'MongoNetworkTimeoutError',
+    'MongoOperationTimeoutError',
+    'ETIMEDOUT'
+  ].includes(error?.name) || error?.code === 'ETIMEDOUT') {
+    return {
+      statusCode: 504,
+      body: {
+        code: 'STOCK_IN_DATABASE_TIMEOUT',
+        message: 'ডাটাবেজে সংযোগের সময়সীমা শেষ হয়েছে; আবার চেষ্টা করুন।'
+      }
+    };
+  }
+  return {
+    statusCode: 500,
+    body: { code: fallbackCode, message: fallbackMessage }
+  };
+}
+
+function sendStockInFailure(res, operation, error, fallbackMessage, fallbackCode) {
+  const requestId = randomUUID();
+  logStockInError(operation, error, requestId);
+  const failure = getStockInFailure(error, fallbackMessage, fallbackCode);
+  return res.status(failure.statusCode).json({
+    ...failure.body,
+    requestId
+  });
+}
+
 function getCartons(input) {
   return Number(input?.cartons ?? input?.quantity);
 }
@@ -212,8 +304,13 @@ export default async function handler(req, res) {
   try {
     if (!await dbConnect()) return res.status(503).json({ error: 'MongoDB is not configured.' });
   } catch (error) {
-    console.error('Stock-in database connection failed:', error);
-    return res.status(503).json({ error: 'ডাটাবেজে সংযোগ করা যায়নি; পরে আবার চেষ্টা করুন।' });
+    return sendStockInFailure(
+      res,
+      'database_connect',
+      error,
+      'ডাটাবেজে সংযোগ করা যায়নি; পরে আবার চেষ্টা করুন।',
+      'STOCK_IN_DATABASE_UNAVAILABLE'
+    );
   }
   const user = await authorize(req, res, [...ADMIN_ROLES, LOGISTIC_OFFICER_ROLE]);
   if (!user) return;
@@ -237,8 +334,13 @@ export default async function handler(req, res) {
       }
       return res.status(200).json({ verified: true });
     } catch (error) {
-      console.error('Stock-in password verification failed:', error);
-      return res.status(500).json({ error: 'পাসওয়ার্ড যাচাই করা যায়নি।' });
+      return sendStockInFailure(
+        res,
+        'verify_password',
+        error,
+        'পাসওয়ার্ড যাচাই করা যায়নি।',
+        'STOCK_IN_PASSWORD_VERIFICATION_FAILED'
+      );
     }
   }
 
@@ -370,8 +472,13 @@ export default async function handler(req, res) {
       return res.status(202).json({ pendingApproval: true, approvalRequest });
     } catch (error) {
       if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-      console.error('Stock-in update request failed:', error);
-      return res.status(500).json({ error: 'স্টক-ইন সংশোধনের অনুরোধ জমা করা যায়নি।' });
+      return sendStockInFailure(
+        res,
+        'update',
+        error,
+        'স্টক-ইন সংশোধনের অনুরোধ জমা করা যায়নি।',
+        'STOCK_IN_UPDATE_FAILED'
+      );
     }
   }
 
@@ -456,8 +563,13 @@ export default async function handler(req, res) {
       return res.status(202).json({ pendingApproval: true, approvalRequest });
     } catch (error) {
       if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-      console.error('Stock-in deletion request failed:', error);
-      return res.status(500).json({ error: 'স্টক-ইন মুছে ফেলার অনুরোধ জমা করা যায়নি।' });
+      return sendStockInFailure(
+        res,
+        'delete',
+        error,
+        'স্টক-ইন মুছে ফেলার অনুরোধ জমা করা যায়নি।',
+        'STOCK_IN_DELETE_FAILED'
+      );
     }
   }
 
@@ -553,13 +665,12 @@ export default async function handler(req, res) {
     return res.status(201).json({ entries });
   } catch (error) {
     if (error.statusCode) return res.status(error.statusCode).json({ error: error.message });
-    if (error.code === 11000) {
-      return res.status(409).json({ error: 'এই স্টক-ইন রেকর্ডটি আগে থেকেই আছে। আবার জমা দেওয়ার আগে হিস্ট্রি দেখুন।' });
-    }
-    if (error.name === 'ValidationError') {
-      return res.status(400).json({ error: 'স্টক-ইন তথ্য সঠিক নয়; পণ্য ও পরিমাণ যাচাই করুন।' });
-    }
-    console.error('Stock-in save failed:', error);
-    return res.status(500).json({ error: 'স্টক-ইন ও পণ্যের মজুত সংরক্ষণ করা যায়নি।' });
+    return sendStockInFailure(
+      res,
+      'save',
+      error,
+      'স্টক-ইন ও পণ্যের মজুত সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন; সমস্যা চললে ত্রুটি কোডটি প্রশাসককে জানান।',
+      'STOCK_IN_SAVE_FAILED'
+    );
   }
 }
