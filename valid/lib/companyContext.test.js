@@ -4,8 +4,10 @@ import {
   getCompanyId,
   getCompanyQueryFilter,
   runWithCompanyId,
+  tenantIsolationPlugin,
   VALID_COMPANY_ID
 } from './companyContext.js';
+import mongoose from 'mongoose';
 
 test('legacy company reads include records without a company identifier', () => {
   assert.deepEqual(getCompanyQueryFilter(VALID_COMPANY_ID), {
@@ -33,4 +35,24 @@ test('tenant context stays isolated across asynchronous work', async () => {
   assert.deepEqual(getCompanyQueryFilter(companyIds[0]), { companyId: companyIds[0] });
   assert.deepEqual(getCompanyQueryFilter(companyIds[1]), { companyId: companyIds[1] });
   assert.equal(getCompanyId(), VALID_COMPANY_ID);
+});
+
+test('insertMany tenant middleware receives and scopes the documents array', async () => {
+  const schema = new mongoose.Schema({
+    name: { type: String }
+  });
+  tenantIsolationPlugin(schema);
+  const documents = [
+    { name: 'first' },
+    { name: 'second' }
+  ];
+
+  await runWithCompanyId('c_tenant_insert_many', async () => {
+    await schema.s.hooks.execPre('insertMany', {}, [documents]);
+  });
+
+  assert.deepEqual(documents, [
+    { name: 'first', companyId: 'c_tenant_insert_many' },
+    { name: 'second', companyId: 'c_tenant_insert_many' }
+  ]);
 });

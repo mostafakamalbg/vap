@@ -136,12 +136,16 @@ export function tenantIsolationPlugin(schema) {
   schema.pre('save', function setTenantId() {
     this.companyId = getCompanyId();
   });
-  schema.pre('insertMany', function setTenantIds(next, documents) {
+  schema.pre('insertMany', function setTenantIds(documents) {
     const companyId = getCompanyId();
-    documents.forEach((document) => {
-      document.companyId = companyId;
+    const rows = Array.isArray(documents) ? documents : [documents];
+    rows.filter(Boolean).forEach((document) => {
+      if (typeof document.set === 'function') {
+        document.set('companyId', companyId);
+      } else {
+        document.companyId = companyId;
+      }
     });
-    next();
   });
   schema.pre('bulkWrite', function scopeBulkWrite(operations) {
     const companyId = getCompanyId();
