@@ -394,7 +394,13 @@ const domainExchangeCodeSchema = new Schema({
   usedAt: { type: Date, default: null }
 }, { timestamps: true });
 
-tenantSchemas.forEach((schema) => schema.plugin(tenantIsolationPlugin));
+tenantSchemas.forEach((schema) => {
+  schema.set('autoCreate', false);
+  schema.set('autoIndex', false);
+  schema.plugin(tenantIsolationPlugin);
+});
+companySettingsSchema.set('autoCreate', false);
+companySettingsSchema.set('autoIndex', false);
 companySettingsSchema.plugin(tenantIsolationPlugin);
 companySchema.plugin(zeroDestructiveOperationsPlugin);
 adminSeatSchema.plugin(zeroDestructiveOperationsPlugin);

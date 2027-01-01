@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import dbConnect from '../lib/mongodb.js';
 import { authorize, hasSuperAdminAccess, verifyPassword } from '../lib/auth.js';
 import { BusinessRecord, Product, User } from '../lib/models.js';
+import { getCompanyId, getTenantDatabaseName } from '../lib/companyContext.js';
 import { transactionOptions, withTransactionFallback } from '../lib/transactions.js';
 import { getStockInQuantities, isValidStockInQuantities } from '../shared/quantityUnits.js';
 import { STOCK_RECONCILIATION_START_DATE } from '../shared/stockReconciliation.js';
@@ -50,13 +51,19 @@ function logStockInError(operation, error, requestId) {
     code: typeof value?.code === 'string' || typeof value?.code === 'number'
       ? value.code
       : null,
+    ...(value?.keyPattern && typeof value.keyPattern === 'object'
+      ? { keyPattern: value.keyPattern }
+      : {}),
     message: redactSensitiveErrorText(value?.message || value),
     stack: redactSensitiveErrorText(value?.stack || '')
   });
   console.error(JSON.stringify({
     event: 'stock_in.failure',
+    route: '/api/stock-in',
     operation,
     requestId,
+    tenant: getCompanyId(),
+    database: getTenantDatabaseName(),
     err: details(error),
     ...(cause ? { cause: details(cause) } : {})
   }));

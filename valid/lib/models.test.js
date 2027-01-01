@@ -3,12 +3,15 @@ import test from 'node:test';
 import {
   AdminSeat,
   AdminDirectory,
+  BusinessRecord,
+  CompanySettings,
   Dealer,
   DealerSalesTarget,
   InvoiceSequence,
   OfficerDirectory,
   Order,
   Payment,
+  Product,
   SalesOfficer,
   User
 } from './models.js';
@@ -39,6 +42,13 @@ test('organization directories use separate MongoDB collections', () => {
   assert.equal(Dealer.collection.collectionName, 'dealers');
   assert.equal(User.collection.collectionName, 'users');
   assert.equal(AdminDirectory.schema.path('passwordHash'), undefined);
+});
+
+test('tenant models rely on explicit provisioning instead of runtime DDL', () => {
+  for (const Model of [BusinessRecord, CompanySettings, Product]) {
+    assert.equal(Model.schema.options.autoCreate, false);
+    assert.equal(Model.schema.options.autoIndex, false);
+  }
 });
 
 test('invoice sequences support per-depot string keys and a nonnegative atomic counter field', () => {
