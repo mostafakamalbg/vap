@@ -616,7 +616,12 @@ export default async function handler(req, res) {
       : String(input.depotId).trim(),
     productId: String(input.productId).trim(),
     sku: String(input.sku).trim(),
-    cartons: getCartons(input)
+    cartons: getCartons(input),
+    quantity: getCartons(input),
+    receivedBy: String(input.receivedBy || user.name || '').trim(),
+    createdById: String(user._id || ''),
+    createdByName: String(user.name || ''),
+    createdByRole: String(user.role || '')
   }));
   if (entries.some((entry) => !isValidDepotId(entry.depotId))) {
     return res.status(400).json({ error: 'সঠিক ডিপো নির্বাচন করুন।' });

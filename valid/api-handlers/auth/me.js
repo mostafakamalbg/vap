@@ -24,7 +24,13 @@ export default async function handler(req, res) {
     if (error instanceof MongoConnectionError) {
       return res.status(503).json({ error: 'ডাটাবেস সাময়িকভাবে উপলব্ধ নয়।' });
     }
-    console.error('Session lookup failed:', error instanceof Error ? error.name : 'UnknownError');
+    console.error(JSON.stringify({
+      event: 'auth_me.failure',
+      route: '/api/auth/me',
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack || '' : ''
+    }));
     return res.status(500).json({ error: 'সেশন যাচাই করা যায়নি।' });
   }
 }

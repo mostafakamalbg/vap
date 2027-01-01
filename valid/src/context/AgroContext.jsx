@@ -419,7 +419,10 @@ export function AgroProvider({ children }) {
     let cancelled = false;
     const initializeSession = async () => {
       try {
-        const response = await fetch('/api/auth/me');
+        const response = await fetch('/api/auth/me', {
+          credentials: 'same-origin',
+          cache: 'no-store'
+        });
         if (response.status === 401) {
           if (!cancelled) {
             activeCompanyIdRef.current = legacyCompanyId;
@@ -1116,6 +1119,8 @@ export function AgroProvider({ children }) {
     const response = await fetch('/api/stock-in', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      cache: 'no-store',
       body: JSON.stringify({
         entries: stockEntries.map((entry) => ({
           ...entry,
@@ -1123,6 +1128,9 @@ export function AgroProvider({ children }) {
         }))
       })
     });
+    if (response.status === 401) {
+      throw new Error('সেশন শেষ হয়ে গেছে; আবার লগইন করে স্টক ইন জমা দিন।');
+    }
     const { entries } = await readJsonResponse(response);
     setStockInLogs((prev) => [...entries, ...prev]);
 

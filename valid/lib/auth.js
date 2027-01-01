@@ -325,7 +325,20 @@ export async function authorize(req, res, allowedRoles) {
     }
     return user;
   } catch (error) {
-    console.error('Authorization failed:', error);
+    console.error(JSON.stringify({
+      event: 'authorization.failure',
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? (error.stack || '') : ''
+    }));
+    if (error instanceof Error
+      && (
+        error.message.includes('SESSION_SECRET')
+        || ['MongoConnectionError', 'MongoServerSelectionError', 'MongoNetworkError'].includes(error.name)
+      )) {
+      res.status(503).json({ error: 'সার্ভার সেশন বা ডাটাবেজ সাময়িকভাবে উপলব্ধ নয়।' });
+      return null;
+    }
     res.status(500).json({ error: 'অনুমতি যাচাই করা যায়নি।' });
     return null;
   }
